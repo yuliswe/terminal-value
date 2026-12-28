@@ -4,6 +4,7 @@ import {
   INDUSTRIES,
   INDUSTRY_NAMES,
   MAX_DRIVERS_PER_OPERATE,
+  RISK_MAX,
   TURNAROUND_COST,
 } from '#src/game/constants';
 import { DRIVERS } from '#src/game/data/drivers';
@@ -12,6 +13,7 @@ import {
   growthRoom,
   reinvestCost,
   reinvestLimit,
+  riskOf,
   skillOf,
 } from '#src/game/rules';
 import type {
@@ -19,13 +21,19 @@ import type {
   DriverCard,
   DriverType,
   GameView,
+  Holding,
   Industry,
   OperateProgress,
   Stage,
 } from '#src/game/types';
 
 type TargetKind = 'none' | 'own' | 'ownPair' | 'industry' | 'rival';
-type TargetRule = { kind: TargetKind; stages?: Stage[] };
+type TargetRule = {
+  kind: TargetKind;
+  stages?: Stage[];
+  /** Leaves out companies the card would have no effect on. */
+  useful?: (holding: Holding) => boolean;
+};
 
 const EARLY: Stage[] = ['startup', 'growth'];
 const LATE: Stage[] = ['mature', 'decline'];
@@ -33,18 +41,32 @@ const LATE: Stage[] = ['mature', 'decline'];
 const TARGET_RULES: Record<DriverType, TargetRule> = {
   margin: { kind: 'own', stages: LATE },
   scale: { kind: 'own', stages: EARLY },
-  wacc: { kind: 'own' },
-  moat: { kind: 'own' },
-  rnd: { kind: 'own', stages: EARLY },
+  wacc: { kind: 'own', useful: holding => riskOf(holding) > 0 },
+  moat: {
+    kind: 'own',
+    useful: holding => !holding.moat || riskOf(holding) > 0,
+  },
+  rnd: {
+    kind: 'own',
+    stages: EARLY,
+    useful: holding => growthRoom(holding) > 0,
+  },
   synergy: { kind: 'ownPair' },
-  restructure: { kind: 'own', stages: ['decline'] },
-  normalize: { kind: 'own' },
+  restructure: {
+    kind: 'own',
+    stages: ['decline'],
+    useful: holding => !holding.restructured,
+  },
+  normalize: { kind: 'own', useful: holding => holding.impairment > 0 },
   workingCapital: { kind: 'none' },
   dividend: { kind: 'own', stages: LATE },
   dueDiligence: { kind: 'none' },
   upgrade: { kind: 'industry' },
   downgrade: { kind: 'industry' },
-  short: { kind: 'rival' },
+  short: {
+    kind: 'rival',
+    useful: holding => !holding.moat && riskOf(holding) < RISK_MAX,
+  },
   controlPremium: { kind: 'none' },
   illiquidity: { kind: 'none' },
 };
@@ -75,6 +97,7 @@ function Select({
 }
 
 function targetOptions(game: GameView, me: number, rule: TargetRule): Option[] {
+  const useful = rule.useful ?? (() => true);
   if (rule.kind === 'industry')
     return INDUSTRIES.map(industry => ({
       value: industry,
@@ -84,7 +107,7 @@ function targetOptions(game: GameView, me: number, rule: TargetRule): Option[] {
     return game.players.flatMap((player, index) =>
       index === me
         ? []
-        : player.holdings.map(holding => ({
+        : player.holdings.filter(useful).map(holding => ({
             value: holding.cardId,
             label: `${player.name} 的 ${companyOf(holding.cardId).name}`,
           }))
@@ -92,7 +115,9 @@ function targetOptions(game: GameView, me: number, rule: TargetRule): Option[] {
   return game.players[me].holdings
     .filter(
       holding =>
-        !rule.stages || rule.stages.includes(companyOf(holding.cardId).stage)
+        (!rule.stages ||
+          rule.stages.includes(companyOf(holding.cardId).stage)) &&
+        useful(holding)
     )
     .map(holding => ({
       value: holding.cardId,

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ActionPanel } from '#src/client/game/ActionPanel';
 import { Board } from '#src/client/game/Board';
 import { CardView } from '#src/client/game/Cards';
@@ -70,6 +71,37 @@ function seatOrder(game: GameView): number[] {
   );
 }
 
+type Pane = 'board' | 'players' | 'log';
+
+const PANES: { id: Pane; label: string }[] = [
+  { id: 'board', label: '牌桌' },
+  { id: 'players', label: '玩家' },
+  { id: 'log', label: '记录' },
+];
+
+/** On a phone one pane shows at a time; on a wide screen all of them do. */
+function PaneTabs({
+  pane,
+  onChange,
+}: {
+  pane: Pane;
+  onChange: (pane: Pane) => void;
+}) {
+  return (
+    <nav className='pane-tabs'>
+      {PANES.map(({ id, label }) => (
+        <button
+          key={id}
+          className={pane === id ? 'chosen' : ''}
+          onClick={() => onChange(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function GameScreen({
   room,
   game,
@@ -81,11 +113,15 @@ export function GameScreen({
   onAction: (action: Action) => void;
   onReset: () => void;
 }) {
+  const [pane, setPane] = useState<Pane>('board');
+  const [dockOpen, setDockOpen] = useState(true);
   const actor = actingPlayer(game);
   const yourTurn = actor !== null && actor === game.you;
+  const dockClasses = ['dock', yourTurn && 'yours', !dockOpen && 'closed'];
 
   return (
-    <div className='game'>
+    <div className={`game pane-${pane}`}>
+      <PaneTabs pane={pane} onChange={setPane} />
       <div className='table'>
         {game.result && (
           <ScoreBoard
@@ -95,26 +131,48 @@ export function GameScreen({
             onReset={onReset}
           />
         )}
-        <Board game={game} />
-        {seatOrder(game).map(playerIndex => (
-          <PlayerPanel
-            key={playerIndex}
-            game={game}
-            playerIndex={playerIndex}
-            acting={actor === playerIndex}
-          />
-        ))}
+        <div className='pane board-pane'>
+          <Board game={game} />
+        </div>
+        <div className='pane players-pane'>
+          {seatOrder(game).map(playerIndex => (
+            <PlayerPanel
+              key={playerIndex}
+              game={game}
+              playerIndex={playerIndex}
+              acting={actor === playerIndex}
+            />
+          ))}
+        </div>
         <div className='bottom-space' />
       </div>
-      <LogPanel log={game.log} />
+      <div className='pane log-pane'>
+        <LogPanel log={game.log} />
+      </div>
       {!game.result && (
-        <footer className={yourTurn ? 'dock yours' : 'dock'}>
+        <footer className={dockClasses.filter(Boolean).join(' ')}>
           <div className='dock-inner'>
-            {yourTurn && <div className='your-turn'>轮到你了</div>}
-            <div className='controls'>
-              <Controls game={game} onAction={onAction} />
+            <div className='dock-bar'>
+              {yourTurn ? (
+                <span className='your-turn'>轮到你了</span>
+              ) : (
+                <span className='muted bar-wait'>
+                  {actor !== null && `等 ${game.players[actor].name}`}
+                </span>
+              )}
+              <button
+                className='small dock-toggle'
+                onClick={() => setDockOpen(!dockOpen)}
+              >
+                {dockOpen ? '收起' : '展开'}
+              </button>
             </div>
-            <Hand game={game} />
+            <div className='dock-body'>
+              <div className='controls'>
+                <Controls game={game} onAction={onAction} />
+              </div>
+              <Hand game={game} />
+            </div>
           </div>
         </footer>
       )}
