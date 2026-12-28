@@ -869,7 +869,7 @@ export const COMPANIES: CompanyCard[] = [
     industry: 'resources',
     stage: 'mature',
     cashFlow: 4,
-    risk: 2,
+    risk: 1,
     growthCap: 0,
     reinvestCost: 0,
     liquidation: 4,

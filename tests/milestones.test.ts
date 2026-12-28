@@ -61,7 +61,7 @@ const CASES: Record<MilestoneId, { meets: Seat; misses: Seat }> = {
       '清源水务',
       '百年酱园',
       '金石信托',
-      '金沙矿业',
+      '青山铜业',
       '国望证券',
     ]),
   },

@@ -116,7 +116,9 @@ describe('macro cards and cash flow', () => {
   });
 
   it('市场恐慌 panic: companies at risk 2 or more with positive cash flow pay 1 less', () => {
-    expect(flow('金沙矿业', 'panic')).toBe(3);
+    expect(flow('青山铜业', 'panic')).toBe(3);
+    // Risk 1 is below the line: the panic leaves it alone.
+    expect(flow('金沙矿业', 'panic')).toBe(4);
     expect(flow('泰和保险', 'panic')).toBe(3);
     expect(flow('泰和保险', 'panic', { riskMod: 1 })).toBe(2);
     expect(flow('量子芽', 'panic')).toBe(-1);
