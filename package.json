@@ -1,7 +1,7 @@
 {
-  "name": "my-app",
+  "name": "terminal-value",
   "version": "0.0.1",
-  "description": "My App Template",
+  "description": "《终值》Terminal Value: an online board game about valuation",
   "type": "module",
   "scripts": {
     "test": "jest",
@@ -36,5 +36,9 @@
     "ts-jest": "^29.4.12",
     "tsx": "^4.23.1",
     "typescript": "^6.0.3"
+  },
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
   }
 }
