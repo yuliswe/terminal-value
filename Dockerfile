@@ -9,9 +9,9 @@ COPY . .
 RUN npm run build
 
 # Rooms are saved here. Mount a volume on it so games survive a redeploy.
+# There is no VOLUME line because Railway refuses a Dockerfile that has one.
 ENV DATA_DIR=/data
 ENV PORT=3000
-VOLUME /data
 EXPOSE 3000
 
 CMD ["node_modules/.bin/tsx", "src/index.ts"]
