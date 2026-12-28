@@ -1,4 +1,4 @@
-import { SIDE_NAMES } from '#src/client/game/labels';
+import { SIDE_NAMES, signed } from '#src/client/game/labels';
 import { Help } from '#src/client/help/Help';
 import { cardName } from '#src/game/cards';
 import { DEBT_PENALTY, DILUTION_PENALTY } from '#src/game/constants';
@@ -83,7 +83,12 @@ export function ScoreBoard({
                   <Help topic='dilution'>稀释</Help> {line.dilution} 个
                 </span>
                 <b>
-                  {`−${line.debt * DEBT_PENALTY + line.dilution * DILUTION_PENALTY}`}
+                  {signed(
+                    -(
+                      line.debt * DEBT_PENALTY +
+                      line.dilution * DILUTION_PENALTY
+                    )
+                  )}
                 </b>
               </div>
               <div className='score-row'>

@@ -1,5 +1,6 @@
 import { addLog } from '#src/game/draft';
 import { ensure } from '#src/game/errors';
+import { scoreSeats } from '#src/game/scoring';
 import type { GameState } from '#src/game/types';
 
 /** The state as text, without the fields that describe the checkpoint itself. */
@@ -19,9 +20,14 @@ function isTurnStart(state: GameState): boolean {
   );
 }
 
-/** Before the first move of a turn: remember where the turn started. */
+/**
+ * Before the first move of a turn: remember where the turn started, and what
+ * everyone's score was, so the turn's effect on the scores can be shown.
+ */
 export function openCheckpoint(draft: GameState, before: GameState): void {
-  if (isTurnStart(before)) draft.checkpoint = snapshotOf(before);
+  if (!isTurnStart(before)) return;
+  draft.checkpoint = snapshotOf(before);
+  draft.turn.scoresBefore = scoreSeats(before.players, before.multiples);
 }
 
 /**

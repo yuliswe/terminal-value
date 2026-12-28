@@ -6,6 +6,7 @@ import { DecisionPanel } from '#src/client/game/DecisionPanel';
 import { LogPanel } from '#src/client/game/LogPanel';
 import { PlayerPanel } from '#src/client/game/PlayerPanel';
 import { ScoreBoard } from '#src/client/game/ScoreBoard';
+import { liveScores, placeOf, scoreDetail } from '#src/client/game/ScoreTrack';
 import { Help } from '#src/client/help/Help';
 import { useHelp } from '#src/client/help/HelpProvider';
 import { HAND_LIMIT } from '#src/game/constants';
@@ -47,6 +48,22 @@ function Controls({
   const turnKey = `${game.year}-${game.turn.actionsDone}-${game.turn.stage.kind}`;
   return (
     <ActionPanel key={turnKey} game={game} me={game.you} onAction={onAction} />
+  );
+}
+
+/** The viewer's own score, always in sight above the action buttons. */
+function YourScore({ game }: { game: GameView }) {
+  if (game.you === null) return null;
+  const scores = liveScores(game);
+  return (
+    <Help
+      topic='scoreTrack'
+      className='your-score'
+      detail={scoreDetail(game, scores[game.you])}
+    >
+      你 {scores[game.you].total} 分 · 第 {placeOf(scores, game.you)} /{' '}
+      {game.players.length}
+    </Help>
   );
 }
 
@@ -170,6 +187,7 @@ export function GameScreen({
                   {actor !== null && `等 ${game.players[actor].name}`}
                 </span>
               )}
+              <YourScore game={game} />
               <button
                 className='small dock-toggle'
                 onClick={() => setDockOpen(!dockOpen)}

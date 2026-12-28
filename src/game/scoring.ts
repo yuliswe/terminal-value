@@ -79,11 +79,17 @@ export function scoreSeat(
   };
 }
 
+/**
+ * Every seat's score as if the game ended at this moment. It reads only what
+ * is public on the table, so any viewer can work it out for any player.
+ */
+export function scoreSeats(players: Seat[], multiples: Multiples): ScoreLine[] {
+  return players.map((player, index) => scoreSeat(player, index, multiples));
+}
+
 /** Highest total wins; cash breaks ties. */
 export function scoreGame(state: GameState): GameResult {
-  const scores = state.players.map((player, index) =>
-    scoreSeat(player, index, state.multiples)
-  );
+  const scores = scoreSeats(state.players, state.multiples);
   const best = scores.reduce((top, line) =>
     line.total > top.total || (line.total === top.total && line.cash > top.cash)
       ? line

@@ -1,5 +1,6 @@
 import { CardView } from '#src/client/game/Cards';
 import { INDUSTRY_CLASS, signed } from '#src/client/game/labels';
+import { ScoreTrack } from '#src/client/game/ScoreTrack';
 import { Help } from '#src/client/help/Help';
 import {
   BASELINE,
@@ -160,6 +161,7 @@ export function Board({
 }) {
   return (
     <section className='board'>
+      <ScoreTrack game={game} />
       <div className='board-top'>
         <div className='year'>
           <div>

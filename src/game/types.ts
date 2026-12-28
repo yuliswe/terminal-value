@@ -219,6 +219,11 @@ export type Turn = {
   claimed: boolean;
   /** Something has been done since the last checkpoint that can still be taken back. */
   canUndo: boolean;
+  /**
+   * Every player's score when this turn began, set by the turn's first move.
+   * The screen compares it with the score now to show what the turn changed.
+   */
+  scoresBefore?: ScoreLine[];
 };
 
 export type Decision =

@@ -138,9 +138,19 @@ function Markers({ holding, seat }: Owned) {
   );
 }
 
+/** Cash flow of a declining company and the sale base never go below zero. */
+function flooredNote(raw: number, used: number): string {
+  return raw < used ? `，最低是 ${used}，所以按 ${used} 算` : '';
+}
+
+/** A number with a real minus sign, for the sums shown in the rules modal. */
+function plain(value: number): string {
+  return `${value}`.replace('-', '−');
+}
+
 function unownedFlowLine(flow: number): string {
   if (flow < 0)
-    return `牌面现金流 ${flow}：买下后每年要付 ${-flow} 现金，直到把它养大。`;
+    return `牌面现金流 ${plain(flow)}：买下后每年要付 ${-flow} 现金，直到把它养大。`;
   if (flow === 0)
     return '牌面现金流 0：买下后它暂时不给你现金，要靠增长标记把它养大。';
   return `牌面现金流 ${flow}：买下后每年财年结算给你 ${flow} 现金。`;
@@ -151,8 +161,9 @@ function cashFlowDetail(card: CompanyCard, owned?: Owned): string[] {
   const { holding, seat } = owned;
   const efficiency = efficiencyOf(holding, seat);
   const flow = currentCashFlow(holding, seat);
+  const raw = card.cashFlow + holding.growth + efficiency - holding.impairment;
   return [
-    `牌面 ${card.cashFlow} + 增长 ${holding.growth} + 效率 ${efficiency} − 减值 ${holding.impairment} = ${flow}`,
+    `牌面 ${plain(card.cashFlow)} + 增长 ${holding.growth} + 效率 ${efficiency} − 减值 ${holding.impairment} = ${plain(raw)}${flooredNote(raw, flow)}`,
   ];
 }
 
@@ -196,8 +207,9 @@ function baseDetail(card: CompanyCard, owned?: Owned): string[] {
   if (!owned) return [`这家公司的定价基数是 ${card.priceBase}。`];
   const { holding, seat } = owned;
   const efficiency = efficiencyOf(holding, seat);
+  const raw = card.priceBase + holding.growth + efficiency - holding.impairment;
   return [
-    `出售基数 = 定价基数 ${card.priceBase} + 增长 ${holding.growth} + 效率 ${efficiency} − 减值 ${holding.impairment} = ${saleBase(holding, seat)}`,
+    `出售基数 = 定价基数 ${card.priceBase} + 增长 ${holding.growth} + 效率 ${efficiency} − 减值 ${holding.impairment} = ${plain(raw)}${flooredNote(raw, saleBase(holding, seat))}`,
   ];
 }
 

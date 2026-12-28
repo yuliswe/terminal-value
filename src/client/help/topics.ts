@@ -64,6 +64,7 @@ export type HelpTopicId =
   | 'macro'
   | 'market'
   | 'milestone'
+  | 'scoreTrack'
   | 'endgame'
   | 'cash'
   | 'debt'
@@ -446,6 +447,17 @@ export const HELP: Record<HelpTopicId, HelpTopic> = {
     ],
     related: ['endgame', 'confirm', 'scoring'],
   },
+  scoreTrack: {
+    title: '计分轨',
+    body: [
+      '计分轨显示每位玩家现在的分数：如果游戏此刻结束，按终局的算法会得多少分。棋子越靠右，分数越高。',
+      '算法和终局计分表完全一样，按 DCF 的四行：手里的现金，加每家公司的终值，减债务和稀释，加里程碑分。用到的都是桌面上公开的信息。',
+      '今年新买的公司按你为它付出的现金算，所以买入的那一刻分数不变；过了财年结算才按终值算。',
+      '还没翻定估值之道的玩家先按内在价值派算。市场定价派的公司按当前行业倍数算，所以行业倍数一动，分数跟着动。',
+      '点任何一位玩家的棋子或分数，可以看到这个分数是怎么加出来的。',
+    ],
+    related: ['scoring', 'risk', 'philosophy', 'lockup', 'multiple'],
+  },
   endgame: {
     title: '终局',
     body: [
@@ -594,7 +606,7 @@ export const HELP_GROUPS: { title: string; topics: HelpTopicId[] }[] = [
   { title: '驱动牌', topics: ['driver', 'driverCost'] },
   {
     title: '牌桌',
-    topics: ['multiple', 'macro', 'market', 'deck', 'milestone'],
+    topics: ['scoreTrack', 'multiple', 'macro', 'market', 'deck', 'milestone'],
   },
   {
     title: '玩家',

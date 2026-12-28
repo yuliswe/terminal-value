@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { type HelpTarget, useHelp } from '#src/client/help/HelpProvider';
 import { HELP } from '#src/client/help/topics';
 
@@ -16,12 +16,14 @@ export function Help({
   topic,
   detail,
   className,
+  style,
   children,
 }: {
   topic: HelpTarget;
   /** Lines about this particular spot, shown above the general rule. */
   detail?: string[];
   className?: string;
+  style?: CSSProperties;
   children?: ReactNode;
 }) {
   const open = useHelp();
@@ -29,6 +31,7 @@ export function Help({
     <button
       type='button'
       className={className ? `help ${className}` : 'help'}
+      style={style}
       title={hintFor(topic)}
       onClick={event => {
         event.stopPropagation();

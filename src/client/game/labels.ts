@@ -22,6 +22,9 @@ export const TILE_NAMES: Record<PhilosophyTile, string> = {
   valuation: '估值之道',
 };
 
+/** One colour per seat, used for the score track tokens and the name dots. */
+export const PLAYER_COLORS = ['#c8384b', '#0b7a8c', '#a85f00', '#6a4c93'];
+
 export function signed(value: number): string {
   return value > 0 ? `+${value}` : `${value}`.replace('-', '−');
 }

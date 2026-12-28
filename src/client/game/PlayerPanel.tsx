@@ -1,5 +1,6 @@
 import { CompanyCardView } from '#src/client/game/Cards';
-import { SIDE_NAMES } from '#src/client/game/labels';
+import { PLAYER_COLORS, SIDE_NAMES } from '#src/client/game/labels';
+import { liveScores, placeOf, scoreDetail } from '#src/client/game/ScoreTrack';
 import { Help } from '#src/client/help/Help';
 import { companyOf } from '#src/game/cards';
 import {
@@ -59,12 +60,21 @@ function Philosophies({ player }: { player: PlayerView }) {
   );
 }
 
-function Stats({ player }: { player: PlayerView }) {
+function Stats({ game, playerIndex }: { game: GameView; playerIndex: number }) {
+  const player = game.players[playerIndex];
+  const scores = liveScores(game);
   const flow = totalCashFlow(player);
   const cap = debtCap(player);
   const interest = Math.floor(Math.max(player.cash, 0) / DEPOSIT_STEP);
   return (
     <span className='stats'>
+      <Help
+        topic='scoreTrack'
+        className='stat-score'
+        detail={scoreDetail(game, scores[playerIndex])}
+      >
+        分数 {scores[playerIndex].total} · 第 {placeOf(scores, playerIndex)}
+      </Help>
       <Help
         topic='cash'
         detail={[
@@ -138,6 +148,10 @@ export function PlayerPanel({
   return (
     <section className={acting ? 'player acting' : 'player'}>
       <header>
+        <span
+          className='seat-dot'
+          style={{ background: PLAYER_COLORS[playerIndex] }}
+        />
         <strong>{player.name}</strong>
         {isYou && <span className='chip'>你</span>}
         {player.isBot && <span className='chip'>电脑</span>}
@@ -152,7 +166,7 @@ export function PlayerPanel({
           </Help>
         )}
         {acting && <span className='chip turn'>行动中</span>}
-        <Stats player={player} />
+        <Stats game={game} playerIndex={playerIndex} />
       </header>
       <div className='player-line'>
         <Philosophies player={player} />

@@ -1,6 +1,8 @@
 import { type ComponentType, useState } from 'react';
 import { CardView } from '#src/client/game/Cards';
 import { OperatePanel } from '#src/client/game/OperatePanel';
+import { settledValue, valueRowName } from '#src/client/game/ScoreTrack';
+import { TurnDelta } from '#src/client/game/TurnDelta';
 import { Help, HelpMark } from '#src/client/help/Help';
 import { cardName, companyOf, driverTypeOf, isCompany } from '#src/game/cards';
 import {
@@ -103,24 +105,40 @@ function AcquireForm({ game, me, onAction }: PanelProps) {
           illiquidity: canDiscount && illiquidity,
         });
         const blocked = acquireBlock(player, card, price);
+        const later = settledValue({
+          holding: newHolding(card.id, price),
+          seat: player,
+          multiples: game.multiples,
+        });
         const extra =
           card.skill === 'firstMover'
             ? reinvestCost(newHolding(card.id, 0), player, 0)
             : 0;
+        // The server takes the price first; the marker needs cash left over.
+        const canAffordExtra = player.cash - price >= extra;
         return (
           <div className='form-row' key={card.id}>
             <span className='row-name'>
               <strong>{card.name}</strong>
               <span className='muted'> {blocked ?? ''}</span>
+              <span className='row-note'>
+                过了今年的结算按{valueRowName(player)}算 {later.value} 分
+                {later.cashFlow > 0
+                  ? `（现金流 ${later.cashFlow} × ${later.multiple}）`
+                  : `（现金流 ${later.cashFlow}，要先养大）`}
+                {card.stage === 'decline' && '。衰退期：每年结算现金流再 −1'}
+              </span>
             </span>
             {card.skill === 'firstMover' && (
               <label className='check'>
                 <input
                   type='checkbox'
-                  checked={firstMover}
+                  checked={firstMover && canAffordExtra}
+                  disabled={!canAffordExtra}
                   onChange={event => setFirstMover(event.target.checked)}
                 />
                 先发优势：再付 {extra} 放 1 个增长标记
+                {!canAffordExtra && '（买完现金不够）'}
               </label>
             )}
             <button
@@ -130,7 +148,8 @@ function AcquireForm({ game, me, onAction }: PanelProps) {
                   type: 'acquire',
                   cardId: card.id,
                   illiquidity: canDiscount && illiquidity,
-                  firstMover: card.skill === 'firstMover' && firstMover,
+                  firstMover:
+                    card.skill === 'firstMover' && firstMover && canAffordExtra,
                 })
               }
             >
@@ -472,9 +491,10 @@ function StagePanel(props: PanelProps) {
 
 /** What the player whose turn it is can do right now. */
 export function ActionPanel(props: PanelProps) {
-  const { game, onAction } = props;
+  const { game, me, onAction } = props;
   return (
     <>
+      {game.turn.stage.kind !== 'choose' && <TurnDelta game={game} me={me} />}
       <StagePanel {...props} />
       {game.turn.canUndo && (
         <div className='row'>
