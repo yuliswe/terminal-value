@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help, HelpMark } from '#src/client/help/Help';
 import { cardOf, companyOf } from '#src/game/cards';
 import {
   INDUSTRIES,
@@ -159,7 +160,9 @@ function DriverRow({
   return (
     <div className='form-row'>
       <span className='row-name'>
-        <strong>{spec.name}</strong>
+        <Help topic='driver' detail={[spec.text, spec.term]}>
+          <strong>{spec.name}</strong>
+        </Help>
         <span className='muted'> 费用 {spec.cost}</span>
       </span>
       {rule.kind !== 'none' && (
@@ -217,7 +220,10 @@ export function OperatePanel({
 
   return (
     <div className='form'>
-      <h4>经营：打驱动牌（还能打 {driversLeft} 张），再投资，顺序随意</h4>
+      <h4>
+        经营：打驱动牌（还能打 {driversLeft} 张），再投资，顺序随意{' '}
+        <HelpMark topic='operate' />
+      </h4>
       {drivers.length === 0 && (
         <p className='muted'>手里没有可以在经营时打出的驱动牌。</p>
       )}
@@ -241,7 +247,14 @@ export function OperatePanel({
               <strong>{companyOf(holding.cardId).name}</strong>
               <span className='muted'>
                 {' '}
-                增长 {holding.growth} / {companyOf(holding.cardId).growthCap}
+                <Help
+                  topic='reinvest'
+                  detail={[
+                    `这次经营已经给它放了 ${placed} 个，最多 ${limit} 个。下一个要付 ${cost}。`,
+                  ]}
+                >
+                  增长 {holding.growth} / {companyOf(holding.cardId).growthCap}
+                </Help>
                 ，这次已放 {placed} / {limit}
               </span>
             </span>

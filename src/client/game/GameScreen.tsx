@@ -6,6 +6,9 @@ import { DecisionPanel } from '#src/client/game/DecisionPanel';
 import { LogPanel } from '#src/client/game/LogPanel';
 import { PlayerPanel } from '#src/client/game/PlayerPanel';
 import { ScoreBoard } from '#src/client/game/ScoreBoard';
+import { Help } from '#src/client/help/Help';
+import { useHelp } from '#src/client/help/HelpProvider';
+import { HAND_LIMIT } from '#src/game/constants';
 import { actingPlayer } from '#src/game/engine';
 import type { Action, GameView } from '#src/game/types';
 import type { RoomView } from '#src/shared/protocol';
@@ -52,7 +55,10 @@ function Hand({ game }: { game: GameView }) {
   const { hand } = game.players[game.you];
   return (
     <>
-      <h3>你的手牌（{hand.length} 张，年末上限 6 张）</h3>
+      <h3>
+        <Help topic='hand'>你的手牌</Help>（{hand.length} 张，年末上限{' '}
+        {HAND_LIMIT} 张）· 点牌上的数字和标签看说明
+      </h3>
       <div className='cards'>
         {hand.length === 0 && <span className='muted'>没有手牌</span>}
         {hand.map(cardId => (
@@ -87,6 +93,7 @@ function PaneTabs({
   pane: Pane;
   onChange: (pane: Pane) => void;
 }) {
+  const openHelp = useHelp();
   return (
     <nav className='pane-tabs'>
       {PANES.map(({ id, label }) => (
@@ -98,6 +105,9 @@ function PaneTabs({
           {label}
         </button>
       ))}
+      <button className='rules-tab' onClick={() => openHelp('index')}>
+        规则
+      </button>
     </nav>
   );
 }

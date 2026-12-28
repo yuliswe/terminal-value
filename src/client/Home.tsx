@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { api, loadName, saveCredentials, saveName } from '#src/client/api';
+import { Help } from '#src/client/help/Help';
 import { MAX_NAME_LENGTH } from '#src/shared/protocol';
 
 export function Home({ onEnter }: { onEnter: (roomId: string) => void }) {
@@ -43,6 +44,10 @@ export function Home({ onEnter }: { onEnter: (roomId: string) => void }) {
       </form>
       <p className='hint'>
         开好房间后，把链接发给朋友就能一起玩。2 到 4 人，人不够可以加电脑玩家。
+      </p>
+      <p className='hint'>
+        <Help topic='overview'>怎么玩</Help> ·{' '}
+        <Help topic='index'>全部规则</Help>
       </p>
     </main>
   );

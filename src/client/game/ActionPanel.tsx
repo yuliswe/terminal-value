@@ -1,10 +1,13 @@
 import { type ComponentType, useState } from 'react';
 import { CardView } from '#src/client/game/Cards';
 import { OperatePanel } from '#src/client/game/OperatePanel';
+import { Help, HelpMark } from '#src/client/help/Help';
 import { cardName, companyOf, driverTypeOf, isCompany } from '#src/game/cards';
 import {
   ACTION_SLOTS,
   DEBT_CASH,
+  DEBT_PENALTY,
+  DILUTION_PENALTY,
   MILESTONES_TO_END,
   SLOT_NAMES,
 } from '#src/game/constants';
@@ -38,7 +41,9 @@ function hasDriver(game: GameView, me: number, type: string): boolean {
 function ResearchForm({ game, onAction }: PanelProps) {
   return (
     <div className='form'>
-      <h4>调研：二选一</h4>
+      <h4>
+        调研：二选一 <HelpMark topic='research' />
+      </h4>
       {game.market.map((cardId, marketIndex) =>
         cardId ? (
           <div className='form-row' key={cardId}>
@@ -73,7 +78,10 @@ function AcquireForm({ game, me, onAction }: PanelProps) {
 
   return (
     <div className='form'>
-      <h4>收购：打出手牌里的一家公司，付价格，该行业倍数 +1</h4>
+      <h4>
+        收购：打出手牌里的一家公司，付价格，该行业倍数 +1{' '}
+        <HelpMark topic='acquire' />
+      </h4>
       {companies.length === 0 && (
         <p className='muted'>手里没有公司牌。先用调研拿牌。</p>
       )}
@@ -153,7 +161,9 @@ function FinanceForm({ game, me, onAction }: PanelProps) {
 
   return (
     <div className='form'>
-      <h4>融资：发债或增发二选一，同时可以还债</h4>
+      <h4>
+        融资：发债或增发二选一，同时可以还债 <HelpMark topic='finance' />
+      </h4>
       <div className='row'>
         <button
           className={raise === 'debt' ? 'chosen' : ''}
@@ -171,8 +181,9 @@ function FinanceForm({ game, me, onAction }: PanelProps) {
         </button>
       </div>
       <p className='muted'>
-        债务上限 {debtCap(player)}（成熟期与衰退期公司数）。每个债务标记每年付 1
-        利息，终局 −10；每个稀释标记终局 −10。
+        债务上限 {debtCap(player)}（成熟期与衰退期公司数）。每个
+        <Help topic='debt'>债务标记</Help>每年付 1 利息，终局 −{DEBT_PENALTY}
+        ；每个<Help topic='dilution'>稀释标记</Help>终局 −{DILUTION_PENALTY}。
       </p>
       {player.debt > 0 && (
         <div className='form-row'>
@@ -209,7 +220,9 @@ function ExitForm({ game, me, onAction }: PanelProps) {
 
   return (
     <div className='form'>
-      <h4>退出：出售或清算一家公司。出售后该行业倍数 −1</h4>
+      <h4>
+        退出：出售或清算一家公司。出售后该行业倍数 −1 <HelpMark topic='exit' />
+      </h4>
       {player.holdings.length === 0 && <p className='muted'>你还没有公司。</p>}
       {hasPremium && (
         <label className='check'>
@@ -237,7 +250,12 @@ function ExitForm({ game, me, onAction }: PanelProps) {
             <span className='row-name'>
               <strong>{card.name}</strong>
               {holding.isNew && (
-                <span className='muted'> 今年新购，不能退出</span>
+                <>
+                  {' '}
+                  <Help topic='lockup' className='muted'>
+                    今年新购，不能退出
+                  </Help>
+                </>
               )}
             </span>
             <button
@@ -275,7 +293,9 @@ function ExitForm({ game, me, onAction }: PanelProps) {
 function OperateStart({ onAction }: PanelProps) {
   return (
     <div className='form'>
-      <h4>经营：至多打 2 张驱动牌，并可给公司再投资</h4>
+      <h4>
+        经营：至多打 2 张驱动牌，并可给公司再投资 <HelpMark topic='operate' />
+      </h4>
       <div className='row'>
         <button
           className='primary'
@@ -322,7 +342,8 @@ function ChooseAction(props: PanelProps) {
       </div>
       {game.turn.final && (
         <p className='notice'>
-          这是你的最后一个行动，五个行动任选。行业倍数已经冻结。
+          这是你的最后一个行动，五个行动任选。行业倍数已经冻结。{' '}
+          <HelpMark topic='endgame' />
         </p>
       )}
       {Form && slot ? (
@@ -336,7 +357,10 @@ function ChooseAction(props: PanelProps) {
           </button>
         </>
       ) : (
-        <p className='muted'>选一个行动。每个行动每年只能用一次。</p>
+        <p className='muted'>
+          选一个行动。每个行动每年只能用一次。{' '}
+          <Help topic='turn'>行动怎么做</Help>
+        </p>
       )}
     </>
   );
@@ -349,15 +373,22 @@ function KeepCards({
 }: PanelProps & { cards: string[] }) {
   return (
     <div className='form'>
-      <h4>你抽到了这 3 张，点一张弃掉，另外 2 张进手牌</h4>
+      <h4>
+        你抽到了这 3 张，弃掉 1 张，另外 2 张进手牌{' '}
+        <HelpMark topic='research' />
+      </h4>
       <div className='cards'>
         {cards.map(cardId => (
-          <CardView
-            key={cardId}
-            cardId={cardId}
-            multiples={game.multiples}
-            onClick={() => onAction({ type: 'researchKeep', discard: cardId })}
-          />
+          <CardView key={cardId} cardId={cardId} multiples={game.multiples}>
+            <button
+              className='discard-pick'
+              onClick={() =>
+                onAction({ type: 'researchKeep', discard: cardId })
+              }
+            >
+              弃掉这张
+            </button>
+          </CardView>
         ))}
       </div>
     </div>
@@ -369,15 +400,20 @@ function ConfirmTurn({ game, me, onAction }: PanelProps) {
   const count = game.players[me].milestones.length;
   return (
     <div className='form'>
-      <h4>行动做完了。确认后轮到下一位，之后就不能再撤销。</h4>
+      <h4>
+        行动做完了。确认后轮到下一位，之后就不能再撤销。{' '}
+        <HelpMark topic='confirm' />
+      </h4>
       {open.length > 0 && (
         <>
           <p className='muted'>
-            你满足里程碑的条件，可以先放 1 个标记，也可以不放。
+            你满足<Help topic='milestone'>里程碑</Help>
+            的条件，可以先放 1 个标记，也可以不放。
           </p>
           {count === MILESTONES_TO_END - 1 && (
             <p className='notice'>
-              这会是你的第 5 个标记：放下就触发终局，你不再行动。
+              这会是你的第 {MILESTONES_TO_END} 个标记：放下就
+              <Help topic='endgame'>触发终局</Help>，你不再行动。
             </p>
           )}
           <div className='row'>
@@ -422,7 +458,9 @@ function StagePanel(props: PanelProps) {
     case 'swap':
       return (
         <>
-          <p className='notice'>你腾出了位置，可以立即从手牌收购一家公司。</p>
+          <p className='notice'>
+            你腾出了位置，可以立即从手牌收购一家公司。 <HelpMark topic='swap' />
+          </p>
           <AcquireForm {...props} />
           <button onClick={() => onAction({ type: 'skipSwap' })}>不换仓</button>
         </>

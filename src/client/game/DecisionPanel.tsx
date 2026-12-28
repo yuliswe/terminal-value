@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { SIDE_NAMES } from '#src/client/game/labels';
+import { HelpMark } from '#src/client/help/Help';
 import { cardName, companyOf } from '#src/game/cards';
+import { HAND_LIMIT } from '#src/game/constants';
 import { PHILOSOPHIES } from '#src/game/data/philosophies';
+import { SKILLS } from '#src/game/data/skills';
 import { liquidationValue } from '#src/game/rules';
 import type { Action, Decision, GameView } from '#src/game/types';
 
@@ -13,6 +16,7 @@ type Props<K extends Decision['kind']> = {
 
 function Retain({ decision, onAction }: Props<'retain'>) {
   const name = cardName(decision.cardId);
+  const skill = SKILLS[decision.skill];
   const instead =
     decision.skill === 'buyback'
       ? '弃掉你的 1 个稀释标记'
@@ -20,7 +24,11 @@ function Retain({ decision, onAction }: Props<'retain'>) {
   return (
     <div className='form'>
       <h4>
-        {name} 今年会给你 {decision.amount} 现金。要不要不收，改为{instead}？
+        {name} 今年会给你 {decision.amount} 现金。要不要不收，改为{instead}？{' '}
+        <HelpMark
+          topic='skill'
+          detail={[`${skill.name}（${skill.english}）：${skill.text}`]}
+        />
       </h4>
       <div className='row'>
         <button
@@ -44,7 +52,8 @@ function Default({ game, decision, onAction }: Props<'default'>) {
   return (
     <div className='form'>
       <h4>
-        违约：你还差 {decision.shortfall} 现金，必须清算一家公司。选一家：
+        违约：你还差 {decision.shortfall} 现金，必须清算一家公司。选一家：{' '}
+        <HelpMark topic='default' />
       </h4>
       <div className='row'>
         {player.holdings.map(holding => (
@@ -68,7 +77,10 @@ function Philosophy({ game, decision, onAction }: Props<'philosophy'>) {
   const open = PHILOSOPHIES.filter(spec => !player.philosophies[spec.tile]);
   return (
     <div className='form'>
-      <h4>翻定一块理念板块。选定后终生有效，另一面永久放弃。</h4>
+      <h4>
+        翻定一块理念板块。选定后终生有效，另一面永久放弃。{' '}
+        <HelpMark topic='philosophy' />
+      </h4>
       <div className='tiles'>
         {open.map(spec => (
           <div className='tile' key={spec.tile}>
@@ -113,7 +125,8 @@ function Discard({ game, decision, onAction }: Props<'discard'>) {
   return (
     <div className='form'>
       <h4>
-        手牌上限是 6 张，请弃掉 {decision.count} 张（已选 {chosen.length} 张）
+        手牌上限是 {HAND_LIMIT} 张，请弃掉 {decision.count} 张（已选{' '}
+        {chosen.length} 张） <HelpMark topic='hand' />
       </h4>
       <div className='row'>
         {player.hand.map(cardId => (

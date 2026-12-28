@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Help } from '#src/client/help/Help';
 import { MAX_PLAYERS, MIN_PLAYERS, type RoomView } from '#src/shared/protocol';
 
 function ShareLink({ roomId }: { roomId: string }) {
@@ -79,6 +80,10 @@ export function Lobby({
           <p className='hint'>至少需要 2 位玩家，可以加电脑玩家补位。</p>
         )}
       </section>
+      <p className='hint'>
+        第一次玩？<Help topic='overview'>怎么玩</Help> ·{' '}
+        <Help topic='index'>全部规则</Help>
+      </p>
     </main>
   );
 }
