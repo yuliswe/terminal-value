@@ -48,6 +48,14 @@ docker run -d -p 3000:3000 -v terminal-value-data:/data terminal-value
 存档在容器的 `/data`，一定要挂一个卷，否则重新部署会丢掉进行中的对局。任何能跑容器、
 能挂持久磁盘的平台都可以用这个镜像。
 
+### 部署在 Railway
+
+目前跑在 Railway 上：<https://game-production-0b6fce4d.up.railway.app>
+
+- 一个服务，从 `web-game` 分支用仓库里的 `Dockerfile` 构建。
+- 一个 500 MB 的卷挂在 `/data`，变量 `DATA_DIR=/data`、`PORT=3000`。
+- `Dockerfile` 里不能写 `VOLUME`，Railway 会拒绝构建，卷在 Railway 里单独挂。
+
 ### 环境变量
 
 | 变量              | 默认值    | 作用                               |
