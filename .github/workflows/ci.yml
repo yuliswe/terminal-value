@@ -1,0 +1,25 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: ['web-game']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      # The postinstall script sets up a developer machine (git hooks, Homebrew),
+      # which a CI runner does not need.
+      - run: npm ci --ignore-scripts
+
+      - run: npx prettier --check .
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
