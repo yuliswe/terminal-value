@@ -120,6 +120,9 @@ export function Board({
           <div className='muted small-text'>
             牌库 {game.deckCount} · 弃牌 {game.discardCount}
           </div>
+          {game.phase === 'settlement' && (
+            <span className='chip turn'>财年结算中</span>
+          )}
         </div>
         <MultipleTrack game={game} />
         <MacroCard game={game} />

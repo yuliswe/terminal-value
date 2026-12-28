@@ -225,11 +225,12 @@ export function subscribe(
   const member = room.members.find(
     candidate => !candidate.isBot && candidate.token === token
   );
-  room.listeners.add(listener);
   if (member) {
+    // Tell the others first; the caller sends this connection its own first view.
     member.connections += 1;
     notify(room);
   }
+  room.listeners.add(listener);
   return () => {
     room.listeners.delete(listener);
     if (member) {
