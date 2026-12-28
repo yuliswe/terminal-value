@@ -16,7 +16,8 @@ export const claim: Handler<Extract<Action, { type: 'claim' }>> = (
   playerIndex,
   action
 ) => {
-  ensureStage(draft, 'claim');
+  ensureStage(draft, 'confirm');
+  ensure(!draft.turn.claimed, '每回合最多放 1 个里程碑标记');
   ensure(
     claimableMilestones(draft, playerIndex).includes(action.milestone),
     '现在不能放这块里程碑'
@@ -32,15 +33,14 @@ export const claim: Handler<Extract<Action, { type: 'claim' }>> = (
     playerIndex,
     `${player.name} 达成里程碑「${MILESTONES[action.milestone].name}」，得 ${points} 分`
   );
+  draft.turn.claimed = true;
   if (player.milestones.length >= MILESTONES_TO_END && draft.trigger === null)
     triggerEnd(draft, playerIndex);
-  advanceTurn(draft);
 };
 
-export const skipClaim: Handler<
-  Extract<Action, { type: 'skipClaim' }>
-> = draft => {
-  ensureStage(draft, 'claim');
+/** The player confirms the turn is over. Nothing in it can be undone after this. */
+export const endTurn: Handler<Extract<Action, { type: 'endTurn' }>> = draft => {
+  ensureStage(draft, 'confirm');
   advanceTurn(draft);
 };
 

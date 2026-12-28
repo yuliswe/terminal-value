@@ -1,4 +1,5 @@
 import { cardName } from '#src/game/cards';
+import { sealCheckpoint } from '#src/game/checkpoint';
 import { type Handler, takeSlot, ensureStage } from '#src/game/actions/common';
 import { addLog, drawCard, drawToHand } from '#src/game/draft';
 import { ensure } from '#src/game/errors';
@@ -57,6 +58,8 @@ export const research: Handler<Extract<Action, { type: 'research' }>> = (
   if (action.source === 'market')
     researchMarket(draft, playerIndex, action.marketIndex);
   else researchDeck(draft, playerIndex);
+  // The player has seen new cards, so this research cannot be taken back.
+  sealCheckpoint(draft);
 };
 
 export const researchKeep: Handler<

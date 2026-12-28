@@ -364,37 +364,52 @@ function KeepCards({
   );
 }
 
-function ClaimForm({ game, me, onAction }: PanelProps) {
-  const open = claimableMilestones(game, me);
+function ConfirmTurn({ game, me, onAction }: PanelProps) {
+  const open = game.turn.claimed ? [] : claimableMilestones(game, me);
   const count = game.players[me].milestones.length;
   return (
     <div className='form'>
-      <h4>你满足里程碑的条件，可以放 1 个标记</h4>
-      {count === MILESTONES_TO_END - 1 && (
-        <p className='notice'>
-          这会是你的第 5 个标记：放下就触发终局，你不再行动。
+      <h4>行动做完了。确认后轮到下一位，之后就不能再撤销。</h4>
+      {open.length > 0 && (
+        <>
+          <p className='muted'>
+            你满足里程碑的条件，可以先放 1 个标记，也可以不放。
+          </p>
+          {count === MILESTONES_TO_END - 1 && (
+            <p className='notice'>
+              这会是你的第 5 个标记：放下就触发终局，你不再行动。
+            </p>
+          )}
+          <div className='row'>
+            {open.map(id => (
+              <button
+                key={id}
+                onClick={() => onAction({ type: 'claim', milestone: id })}
+              >
+                放「{MILESTONES[id].name}」
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {!game.turn.canUndo && (
+        <p className='muted'>
+          这回合没有可以撤销的行动。看到新牌之后，不能撤回到抽牌之前。
         </p>
       )}
       <div className='row'>
-        {open.map(id => (
-          <button
-            key={id}
-            className='primary'
-            onClick={() => onAction({ type: 'claim', milestone: id })}
-          >
-            放「{MILESTONES[id].name}」
-          </button>
-        ))}
-        <button onClick={() => onAction({ type: 'skipClaim' })}>
-          这回合不放
+        <button
+          className='primary'
+          onClick={() => onAction({ type: 'endTurn' })}
+        >
+          确认，结束回合
         </button>
       </div>
     </div>
   );
 }
 
-/** What the player whose turn it is can do right now. */
-export function ActionPanel(props: PanelProps) {
+function StagePanel(props: PanelProps) {
   const { game, onAction } = props;
   const { stage } = game.turn;
   switch (stage.kind) {
@@ -412,7 +427,24 @@ export function ActionPanel(props: PanelProps) {
           <button onClick={() => onAction({ type: 'skipSwap' })}>不换仓</button>
         </>
       );
-    case 'claim':
-      return <ClaimForm {...props} />;
+    case 'confirm':
+      return <ConfirmTurn {...props} />;
   }
+}
+
+/** What the player whose turn it is can do right now. */
+export function ActionPanel(props: PanelProps) {
+  const { game, onAction } = props;
+  return (
+    <>
+      <StagePanel {...props} />
+      {game.turn.canUndo && (
+        <div className='row'>
+          <button className='undo' onClick={() => onAction({ type: 'undo' })}>
+            ↩ 撤销，重新来
+          </button>
+        </div>
+      )}
+    </>
+  );
 }

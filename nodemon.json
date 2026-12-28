@@ -5,7 +5,8 @@
     "src/__generated__",
     "**/node_modules/**",
     "**/build/**",
-    "**/dist/**"
+    "**/dist/**",
+    "data/**"
   ],
   "signal": "SIGINT",
   "exec": "npm run build -- --dev && npm run serve"

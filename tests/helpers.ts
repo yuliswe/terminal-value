@@ -8,6 +8,7 @@ import type {
   DriverType,
   GameState,
   Holding,
+  MacroId,
   Philosophies,
 } from '#src/game/types';
 
@@ -82,6 +83,11 @@ export function withPlayer(
   return next;
 }
 
+/** A whole turn: the move, then the confirmation that ends the turn. */
+export function turn(state: GameState, action: Action): GameState {
+  return act(act(state, action), { type: 'endTurn' });
+}
+
 /** Applies a move for whoever the game is waiting on. */
 export function act(state: GameState, action: Action): GameState {
   return applyAction(state, actingPlayer(state)!, action);
@@ -93,8 +99,8 @@ export function passUntilSettlement(state: GameState): GameState {
   while (next.phase === 'playing' && next.year === state.year) {
     const player = next.players[next.turn.playerIndex];
     const { stage } = next.turn;
-    if (stage.kind === 'claim') {
-      next = act(next, { type: 'skipClaim' });
+    if (stage.kind === 'confirm') {
+      next = act(next, { type: 'endTurn' });
       continue;
     }
     const slot = (
@@ -103,4 +109,50 @@ export function passUntilSettlement(state: GameState): GameState {
     next = act(next, { type: 'pass', slot });
   }
   return next;
+}
+
+/** Answers every year-end question with the plainest choice. */
+export function settle(state: GameState): GameState {
+  let next = state;
+  while (next.decision) {
+    const { decision } = next;
+    const player = next.players[decision.playerIndex];
+    if (decision.kind === 'philosophy') {
+      const tile = (['financing', 'picking', 'valuation'] as const).find(
+        candidate => !player.philosophies[candidate]
+      )!;
+      const side = {
+        financing: 'equity',
+        picking: 'growth',
+        valuation: 'intrinsic',
+      } as const;
+      next = act(next, { type: 'decidePhilosophy', tile, side: side[tile] });
+    } else if (decision.kind === 'discard') {
+      next = act(next, {
+        type: 'decideDiscard',
+        cardIds: player.hand.slice(0, decision.count),
+      });
+    } else if (decision.kind === 'retain') {
+      next = act(next, { type: 'decideRetain', accept: false });
+    } else {
+      next = act(next, {
+        type: 'decideDefault',
+        cardId: player.holdings[0].cardId,
+      });
+    }
+  }
+  return next;
+}
+
+export function calmYear(state: GameState): GameState {
+  return withMacro(state, 'calm');
+}
+
+export function withMacro(state: GameState, macro: MacroId): GameState {
+  return { ...structuredClone(state), macro };
+}
+
+/** Passes through the rest of the year and answers the settlement plainly. */
+export function endYear(state: GameState): GameState {
+  return settle(passUntilSettlement(state));
 }

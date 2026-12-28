@@ -2,51 +2,17 @@ import { BASELINE } from '#src/game/constants';
 import { scoreSeat } from '#src/game/scoring';
 import {
   act,
+  calmYear,
   companyId,
   newGame,
   passUntilSettlement,
+  settle,
+  turn,
   withHand,
   withHolding,
   withPlayer,
 } from '#tests/helpers';
 import type { GameState } from '#src/game/types';
-
-/** Answers every year-end question with the plainest choice. */
-function settle(state: GameState): GameState {
-  let next = state;
-  while (next.decision) {
-    const { decision } = next;
-    const player = next.players[decision.playerIndex];
-    if (decision.kind === 'philosophy') {
-      const tile = (['financing', 'picking', 'valuation'] as const).find(
-        candidate => !player.philosophies[candidate]
-      )!;
-      const side = {
-        financing: 'equity',
-        picking: 'growth',
-        valuation: 'intrinsic',
-      } as const;
-      next = act(next, { type: 'decidePhilosophy', tile, side: side[tile] });
-    } else if (decision.kind === 'discard') {
-      next = act(next, {
-        type: 'decideDiscard',
-        cardIds: player.hand.slice(0, decision.count),
-      });
-    } else if (decision.kind === 'retain') {
-      next = act(next, { type: 'decideRetain', accept: false });
-    } else {
-      next = act(next, {
-        type: 'decideDefault',
-        cardId: player.holdings[0].cardId,
-      });
-    }
-  }
-  return next;
-}
-
-function calmYear(state: GameState): GameState {
-  return { ...structuredClone(state), macro: 'calm' };
-}
 
 describe('year-end settlement', () => {
   it('asks every player for a philosophy in years 1, 3 and 5', () => {
@@ -151,17 +117,18 @@ describe('end of the game', () => {
     ];
     state.players[me].milestones = ['capital', 'leader', 'star', 'steady'];
     state = act(state, { type: 'pass', slot: 'research' });
-    expect(state.turn.stage.kind).toBe('claim');
+    expect(state.turn.stage.kind).toBe('confirm');
     state = act(state, { type: 'claim', milestone: 'scale' });
     expect(state.trigger).toBe(me);
+    state = act(state, { type: 'endTurn' });
     expect(state.turn.final).toBe(true);
     expect(state.turn.playerIndex).toBe((me + 1) % 3);
 
     const frozen = state.multiples.tech;
     state = withHand(state, state.turn.playerIndex, [companyId('银梭网络')]);
-    state = act(state, { type: 'acquire', cardId: companyId('银梭网络') });
+    state = turn(state, { type: 'acquire', cardId: companyId('银梭网络') });
     expect(state.multiples.tech).toBe(frozen);
-    state = act(state, { type: 'pass', slot: 'research' });
+    state = turn(state, { type: 'pass', slot: 'research' });
     expect(state.phase).toBe('finished');
     expect(state.result!.scores).toHaveLength(3);
   });

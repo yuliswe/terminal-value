@@ -1,4 +1,5 @@
 import { cardOf, companyOf } from '#src/game/cards';
+import { sealCheckpoint } from '#src/game/checkpoint';
 import { type Handler, ensureStage, takeSlot } from '#src/game/actions/common';
 import { DRIVER_EFFECTS, logDriver } from '#src/game/actions/drivers';
 import { MAX_DRIVERS_PER_OPERATE, TURNAROUND_COST } from '#src/game/constants';
@@ -54,6 +55,8 @@ export const playDriver: Handler<Extract<Action, { type: 'playDriver' }>> = (
   draft.discard.push(card.id);
   progress.driversPlayed += 1;
   logDriver(draft, playerIndex, spec.name, effect);
+  // Drawn cards have been seen; undo may not go back past this point.
+  if (card.type === 'dueDiligence') sealCheckpoint(draft);
 };
 
 export const reinvest: Handler<Extract<Action, { type: 'reinvest' }>> = (

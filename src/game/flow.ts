@@ -1,7 +1,6 @@
 import { MAX_YEARS, ACTIONS_PER_YEAR } from '#src/game/constants';
 import { MACROS } from '#src/game/data/macros';
 import { addLog } from '#src/game/draft';
-import { claimableMilestones } from '#src/game/milestones';
 import { scoreGame } from '#src/game/scoring';
 import { beginSettlement, runSettlement } from '#src/game/settlement';
 import type { GameState } from '#src/game/types';
@@ -26,6 +25,8 @@ function startNextYear(draft: GameState): void {
     actionsDone: 0,
     stage: { kind: 'choose' },
     final: false,
+    claimed: false,
+    canUndo: false,
   };
   addLog(
     draft,
@@ -49,10 +50,12 @@ function startFinalTurn(draft: GameState): void {
     return;
   }
   draft.turn = {
-    ...draft.turn,
     playerIndex: next,
+    actionsDone: draft.turn.actionsDone,
     stage: { kind: 'choose' },
     final: true,
+    claimed: false,
+    canUndo: false,
   };
 }
 
@@ -73,17 +76,17 @@ export function advanceTurn(draft: GameState): void {
     actionsDone,
     stage: { kind: 'choose' },
     final: false,
+    claimed: false,
+    canUndo: false,
   };
 }
 
-/** After the main action: offer a milestone if one is open, else move on. */
+/**
+ * After the main action the turn waits for the player: they may place a
+ * milestone marker, take the turn back, or confirm that it is over.
+ */
 export function finishMainAction(draft: GameState): void {
-  const { playerIndex } = draft.turn;
-  if (claimableMilestones(draft, playerIndex).length > 0) {
-    draft.turn.stage = { kind: 'claim' };
-    return;
-  }
-  advanceTurn(draft);
+  draft.turn.stage = { kind: 'confirm' };
 }
 
 /** The player who placed the fifth marker stops; everyone else acts once more. */

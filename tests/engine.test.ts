@@ -7,6 +7,7 @@ import {
   companyId,
   driverId,
   newGame,
+  turn,
   withHand,
   withHolding,
   withPlayer,
@@ -24,8 +25,8 @@ describe('turn order', () => {
   it('lets each action space be used once a year', () => {
     let state = newGame(2);
     const first = state.turn.playerIndex;
-    state = act(state, { type: 'pass', slot: 'finance' });
-    state = act(state, { type: 'pass', slot: 'finance' });
+    state = turn(state, { type: 'pass', slot: 'finance' });
+    state = turn(state, { type: 'pass', slot: 'finance' });
     expect(state.turn.playerIndex).toBe(first);
     expect(() => act(state, { type: 'pass', slot: 'finance' })).toThrow(
       '今年已经用过'

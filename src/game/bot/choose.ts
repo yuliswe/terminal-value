@@ -274,8 +274,8 @@ function chooseSwap(context: BotContext): Action {
 
 function chooseClaim(context: BotContext): Action {
   const { state, index } = context;
-  const open = claimableMilestones(state, index);
-  if (open.length === 0) return { type: 'skipClaim' };
+  const open = state.turn.claimed ? [] : claimableMilestones(state, index);
+  if (open.length === 0) return { type: 'endTurn' };
   const emptiest = [...open].sort(
     (a, b) => (state.claims[a]?.length ?? 0) - (state.claims[b]?.length ?? 0)
   )[0];
@@ -351,7 +351,7 @@ function chooseForStage(context: BotContext): Action {
       );
     case 'swap':
       return chooseSwap(context);
-    case 'claim':
+    case 'confirm':
       return chooseClaim(context);
   }
 }
@@ -375,7 +375,7 @@ function safeAction(state: GameState, index: number): Action {
     return { type: 'researchKeep', discard: stage.cards[0] };
   if (stage.kind === 'operate') return { type: 'endOperate' };
   if (stage.kind === 'swap') return { type: 'skipSwap' };
-  if (stage.kind === 'claim') return { type: 'skipClaim' };
+  if (stage.kind === 'confirm') return { type: 'endTurn' };
   return { type: 'pass', slot: availableSlots(context)[0] };
 }
 

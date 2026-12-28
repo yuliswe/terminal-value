@@ -2,9 +2,11 @@ import type { GameState, GameView, PlayerView } from '#src/game/types';
 
 /** What one player may see: other hands and the deck order stay hidden. */
 export function toView(state: GameState, viewer: number | null): GameView {
-  const { rng, deck, discard, macroDeck, players, ...shared } = state;
+  const { rng, deck, discard, macroDeck, players, checkpoint, ...shared } =
+    state;
   void rng;
   void macroDeck;
+  void checkpoint;
   const playerViews: PlayerView[] = players.map((player, index) => {
     const { botPlan, ...seat } = player;
     void botPlan;

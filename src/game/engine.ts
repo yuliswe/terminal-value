@@ -1,5 +1,5 @@
 import { acquire, skipSwap } from '#src/game/actions/acquire';
-import { claim, pass, skipClaim } from '#src/game/actions/claim';
+import { claim, endTurn, pass } from '#src/game/actions/claim';
 import type { Handler } from '#src/game/actions/common';
 import { exit } from '#src/game/actions/exit';
 import { finance } from '#src/game/actions/finance';
@@ -12,6 +12,11 @@ import {
 } from '#src/game/actions/operate';
 import { research, researchKeep } from '#src/game/actions/research';
 import {
+  openCheckpoint,
+  settleCheckpoint,
+  undoTurn,
+} from '#src/game/checkpoint';
+import {
   decideDefault,
   decideDiscard,
   decidePhilosophy,
@@ -21,7 +26,7 @@ import { ensure } from '#src/game/errors';
 import type { Action, GameState } from '#src/game/types';
 
 type Handlers = {
-  [K in Action['type']]: Handler<Extract<Action, { type: K }>>;
+  [K in Exclude<Action['type'], 'undo'>]: Handler<Extract<Action, { type: K }>>;
 };
 
 const HANDLERS: Handlers = {
@@ -38,7 +43,7 @@ const HANDLERS: Handlers = {
   exit,
   pass,
   claim,
-  skipClaim,
+  endTurn,
   decideRetain,
   decideDefault,
   decidePhilosophy,
@@ -65,9 +70,12 @@ export function applyAction(
 ): GameState {
   ensure(state.phase !== 'finished', '游戏已经结束');
   ensure(actingPlayer(state) === playerIndex, '还没轮到你');
+  if (action.type === 'undo') return undoTurn(state, playerIndex);
   const handler = HANDLERS[action.type] as Handler<Action> | undefined;
   ensure(handler, '未知的动作');
   const draft = structuredClone(state);
+  openCheckpoint(draft, state);
   handler(draft, playerIndex, action);
+  settleCheckpoint(draft);
   return draft;
 }

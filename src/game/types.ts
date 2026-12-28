@@ -205,7 +205,8 @@ export type TurnStage =
   | { kind: 'researchKeep'; cards: string[] }
   | { kind: 'operate'; progress: OperateProgress }
   | { kind: 'swap' }
-  | { kind: 'claim' };
+  /** The main action is done: the player may claim a milestone, undo, or end the turn. */
+  | { kind: 'confirm' };
 
 export type Turn = {
   playerIndex: number;
@@ -214,6 +215,10 @@ export type Turn = {
   stage: TurnStage;
   /** The single extra action each other player gets after the end trigger. */
   final: boolean;
+  /** A milestone marker has been placed this turn; one per turn at most. */
+  claimed: boolean;
+  /** Something has been done since the last checkpoint that can still be taken back. */
+  canUndo: boolean;
 };
 
 export type Decision =
@@ -284,6 +289,12 @@ export type GameState = {
   finalQueue: number[];
   log: LogEntry[];
   result: GameResult | null;
+  /**
+   * The state to return to when the player to move takes their turn back,
+   * serialized. It is the start of the turn, or the last moment the player
+   * saw new cards. Never sent to players: it holds the whole hidden state.
+   */
+  checkpoint: string | null;
 };
 
 export type DriverTargets = {
@@ -320,7 +331,8 @@ export type Action =
     }
   | { type: 'pass'; slot: ActionSlot }
   | { type: 'claim'; milestone: MilestoneId }
-  | { type: 'skipClaim' }
+  | { type: 'endTurn' }
+  | { type: 'undo' }
   | { type: 'decideRetain'; accept: boolean }
   | { type: 'decideDefault'; cardId: string }
   | { type: 'decidePhilosophy'; tile: PhilosophyTile; side: PhilosophySide }
@@ -331,7 +343,7 @@ export type PlayerView = Omit<Player, 'botPlan'> & { handCount: number };
 
 export type GameView = Omit<
   GameState,
-  'rng' | 'deck' | 'discard' | 'macroDeck' | 'players'
+  'rng' | 'deck' | 'discard' | 'macroDeck' | 'players' | 'checkpoint'
 > & {
   players: PlayerView[];
   deckCount: number;

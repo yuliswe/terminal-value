@@ -68,7 +68,8 @@ export function createGame(args: {
     id: player.id,
     name: player.name,
     isBot: player.isBot,
-    botPlan: player.botPlan,
+    // Left out when absent, so the state survives a round trip through JSON.
+    ...(player.botPlan ? { botPlan: player.botPlan } : {}),
     cash: startingCash(count, (index - startIndex + count) % count),
     hand: deck.splice(-STARTING_HAND),
     holdings: [],
@@ -98,6 +99,8 @@ export function createGame(args: {
       actionsDone: 0,
       stage: { kind: 'choose' },
       final: false,
+      claimed: false,
+      canUndo: false,
     },
     phase: 'playing',
     settlement: null,
@@ -115,5 +118,6 @@ export function createGame(args: {
       },
     ],
     result: null,
+    checkpoint: null,
   };
 }

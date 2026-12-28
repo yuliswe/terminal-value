@@ -7,6 +7,7 @@ import { createGame } from '#src/game/setup';
 import type { Action, GameState, Philosophies } from '#src/game/types';
 import { toView } from '#src/game/view';
 import { Env } from '#src/server/env';
+import { deleteRoom, loadRooms, saveRoom } from '#src/server/storage';
 import {
   type Credentials,
   MAX_NAME_LENGTH,
@@ -87,8 +88,32 @@ function requireHost(room: Room, token: unknown): Member {
 }
 
 function notify(room: Room): void {
-  room.updatedAt = Date.now();
   for (const listener of room.listeners) listener();
+}
+
+function persist(room: Room): void {
+  try {
+    saveRoom({
+      id: room.id,
+      hostId: room.hostId,
+      members: room.members.map(({ connections, ...member }) => {
+        void connections;
+        return member;
+      }),
+      game: room.game,
+      updatedAt: room.updatedAt,
+    });
+  } catch (error) {
+    // A full or read-only disk must not stop the game that is being played.
+    console.error(`Could not save room ${room.id}`, error);
+  }
+}
+
+/** Every change to a room goes through here: save it, then tell the browsers. */
+function changed(room: Room): void {
+  room.updatedAt = Date.now();
+  persist(room);
+  notify(room);
 }
 
 /** Lets computer players move, one at a time, whenever the game waits on one. */
@@ -102,7 +127,7 @@ function scheduleBots(room: Room): void {
     const waitingOn = game ? actingPlayer(game) : null;
     if (!game || waitingOn === null || !game.players[waitingOn].isBot) return;
     room.game = applyAction(game, waitingOn, chooseBotAction(game, waitingOn));
-    notify(room);
+    changed(room);
     scheduleBots(room);
   }, Env.botDelayMs);
 }
@@ -120,6 +145,7 @@ export function createRoom(name: unknown): Credentials {
     botTimer: null,
   };
   rooms.set(room.id, room);
+  persist(room);
   return { roomId: room.id, memberId: host.id, token: host.token };
 }
 
@@ -128,7 +154,7 @@ export function joinRoom(room: Room, name: unknown): Credentials {
   ensure(room.members.length < MAX_PLAYERS, '房间已经满了');
   const member = newMember(cleanName(name), false);
   room.members.push(member);
-  notify(room);
+  changed(room);
   return { roomId: room.id, memberId: member.id, token: member.token };
 }
 
@@ -140,7 +166,7 @@ export function addBot(room: Room, token: unknown): void {
   const bot = newMember(`电脑 ${number}`, true);
   bot.botPlan = BOT_PLANS[randomInt(BOT_PLANS.length)];
   room.members.push(bot);
-  notify(room);
+  changed(room);
 }
 
 export function removeMember(
@@ -152,7 +178,7 @@ export function removeMember(
   ensure(!room.game, '游戏已经开始');
   ensure(memberId !== host.id, '房主不能移除自己');
   room.members = room.members.filter(member => member.id !== memberId);
-  notify(room);
+  changed(room);
 }
 
 export function startGame(room: Room, token: unknown): void {
@@ -168,7 +194,7 @@ export function startGame(room: Room, token: unknown): void {
     })),
     seed: randomInt(2 ** 31),
   });
-  notify(room);
+  changed(room);
   scheduleBots(room);
 }
 
@@ -177,7 +203,7 @@ export function resetGame(room: Room, token: unknown): void {
   requireHost(room, token);
   ensure(room.game?.phase === 'finished', '这一局还没有结束');
   room.game = null;
-  notify(room);
+  changed(room);
 }
 
 export function playAction(room: Room, token: unknown, action: Action): void {
@@ -188,7 +214,7 @@ export function playAction(room: Room, token: unknown, action: Action): void {
   );
   ensure(playerIndex >= 0, '你不是这一局的玩家');
   room.game = applyAction(room.game, playerIndex, action);
-  notify(room);
+  changed(room);
   scheduleBots(room);
 }
 
@@ -246,5 +272,30 @@ export function removeIdleRooms(now: number): void {
     if (room.listeners.size > 0 || now - room.updatedAt < limit) continue;
     if (room.botTimer) clearTimeout(room.botTimer);
     rooms.delete(id);
+    deleteRoom(id);
   }
+}
+
+/**
+ * Replaces what is in memory with the rooms saved on disk. Called once at
+ * startup, so that a restart continues every game where it stopped.
+ */
+export function restoreRooms(): number {
+  for (const room of rooms.values())
+    if (room.botTimer) clearTimeout(room.botTimer);
+  rooms.clear();
+  for (const stored of loadRooms()) {
+    const room: Room = {
+      id: stored.id,
+      hostId: stored.hostId,
+      members: stored.members.map(member => ({ ...member, connections: 0 })),
+      game: stored.game,
+      updatedAt: stored.updatedAt,
+      listeners: new Set(),
+      botTimer: null,
+    };
+    rooms.set(room.id, room);
+    scheduleBots(room);
+  }
+  return rooms.size;
 }

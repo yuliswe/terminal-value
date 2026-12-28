@@ -81,6 +81,11 @@ button.small {
   font-size: 12px;
 }
 
+button.undo {
+  border-style: dashed;
+  margin-top: 8px;
+}
+
 button.link {
   border: none;
   background: none;
