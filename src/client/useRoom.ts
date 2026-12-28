@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { eventsUrl } from '#src/client/api';
+import { captureBefore } from '#src/client/motion/flights';
 import type { RoomView } from '#src/shared/protocol';
 
 export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'missing';
@@ -11,13 +12,18 @@ export function useRoom(
 ): { room: RoomView | null; status: RoomStatus } {
   const [room, setRoom] = useState<RoomView | null>(null);
   const [status, setStatus] = useState<RoomStatus>('connecting');
+  const shown = useRef<RoomView | null>(null);
 
   useEffect(() => {
     let received = false;
     const source = new EventSource(eventsUrl(roomId, token));
     source.onmessage = event => {
       received = true;
-      setRoom(JSON.parse(event.data as string) as RoomView);
+      const next = JSON.parse(event.data as string) as RoomView;
+      // The old picture is still on the screen here: note where the cards are.
+      captureBefore(shown.current?.game ?? null);
+      shown.current = next;
+      setRoom(next);
       setStatus('live');
     };
     source.onerror = () => {

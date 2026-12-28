@@ -46,9 +46,11 @@ export function LogPanel({ log }: { log: LogEntry[] }) {
       </h3>
       <div className='log-list'>
         {log.slice(-SHOWN).map((entry, index) => (
+          // Counted from the start of the log, so an old line keeps its key
+          // and only a new line is drawn fresh.
           <div
             className={`log-entry ${entry.kind}`}
-            key={`${log.length}-${index}`}
+            key={Math.max(0, log.length - SHOWN) + index}
           >
             <span className='muted'>第 {entry.year} 年</span>{' '}
             <EntryText entry={entry} />

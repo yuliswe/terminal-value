@@ -242,7 +242,7 @@ export function CompanyCardView({
     .join(' ');
 
   return (
-    <div className={className} onClick={onClick}>
+    <div className={className} onClick={onClick} data-card-id={card.id}>
       <div className={`card-head ${INDUSTRY_CLASS[card.industry]}`}>
         <Help
           topic='industry'
@@ -343,7 +343,7 @@ export function DriverCardView({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={className} onClick={onClick}>
+    <div className={className} onClick={onClick} data-card-id={card.id}>
       <div className={`card-head driver ${spec.conflict ? 'conflict' : ''}`}>
         <Help
           topic='driver'

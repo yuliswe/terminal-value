@@ -1488,3 +1488,82 @@ button.pips {
 .confirm-draw .row {
   margin-top: 6px;
 }
+
+/* Motion */
+
+.flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* A copy of a card on its way from one place to another. */
+.ghost {
+  position: fixed;
+  margin: 0;
+  box-shadow: 0 10px 24px rgba(20, 33, 61, 0.3);
+  will-change: transform, opacity;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes line-in {
+  from {
+    background: #fff3c4;
+  }
+}
+
+.form,
+.turn-delta,
+.confirm-draw,
+.scores {
+  animation: rise-in 0.22s ease-out;
+}
+
+.help-backdrop {
+  animation: fade-in 0.15s ease-out;
+}
+
+.help-modal {
+  animation: rise-in 0.2s ease-out;
+}
+
+.log-entry {
+  animation: line-in 1.2s ease-out;
+}
+
+button,
+.track-cell,
+.pip,
+.disc,
+.slot,
+.player,
+.dock {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.3s ease,
+    color 0.2s ease,
+    box-shadow 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

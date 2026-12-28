@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { ActionPanel } from '#src/client/game/ActionPanel';
 import { Board } from '#src/client/game/Board';
 import { CardView } from '#src/client/game/Cards';
@@ -9,6 +9,7 @@ import { ScoreBoard } from '#src/client/game/ScoreBoard';
 import { liveScores, placeOf, scoreDetail } from '#src/client/game/ScoreTrack';
 import { Help } from '#src/client/help/Help';
 import { useHelp } from '#src/client/help/HelpProvider';
+import { playMotion, resetMotion } from '#src/client/motion/flights';
 import { HAND_LIMIT } from '#src/game/constants';
 import { actingPlayer } from '#src/game/engine';
 import type { Action, GameView } from '#src/game/types';
@@ -117,6 +118,7 @@ function PaneTabs({
         <button
           key={id}
           className={pane === id ? 'chosen' : ''}
+          data-anchor={`tab-${id}`}
           onClick={() => onChange(id)}
         >
           {label}
@@ -142,6 +144,9 @@ export function GameScreen({
 }) {
   const [pane, setPane] = useState<Pane>('board');
   const [dockOpen, setDockOpen] = useState(true);
+  // After every new state is drawn, show where the cards went.
+  useLayoutEffect(() => playMotion(game), [game]);
+  useEffect(() => resetMotion, []);
   const actor = actingPlayer(game);
   const yourTurn = actor !== null && actor === game.you;
   const dockClasses = ['dock', yourTurn && 'yours', !dockOpen && 'closed'];

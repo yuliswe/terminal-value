@@ -184,7 +184,8 @@ export function Board({
                 `牌库还有 ${game.deckCount} 张，弃牌堆有 ${game.discardCount} 张。`,
               ]}
             >
-              牌库 {game.deckCount} · 弃牌 {game.discardCount}
+              <span data-anchor='deck'>牌库 {game.deckCount}</span> ·{' '}
+              <span data-anchor='discard'>弃牌 {game.discardCount}</span>
             </Help>
           </div>
           {game.phase === 'settlement' && (

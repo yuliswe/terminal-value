@@ -120,7 +120,7 @@ function Stats({ game, playerIndex }: { game: GameView; playerIndex: number }) {
           `${player.name} 有 ${player.handCount} 张手牌，年末上限 ${HAND_LIMIT} 张。`,
         ]}
       >
-        手牌 {player.handCount}
+        <span data-anchor={`hand-${playerIndex}`}>手牌 {player.handCount}</span>
       </Help>
       <Help
         topic='milestone'
@@ -146,7 +146,10 @@ export function PlayerPanel({
   const player = game.players[playerIndex];
   const isYou = game.you === playerIndex;
   return (
-    <section className={acting ? 'player acting' : 'player'}>
+    <section
+      className={acting ? 'player acting' : 'player'}
+      data-anchor={`player-${playerIndex}`}
+    >
       <header>
         <span
           className='seat-dot'
