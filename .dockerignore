@@ -1,0 +1,10 @@
+.git
+.github
+.nodevenv
+.venv
+node_modules
+dist
+build
+data
+*.local
+*.local.*

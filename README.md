@@ -38,6 +38,16 @@ npm run serve     # 启动服务器，默认 http://localhost:3000
 - 不在同一个网络：把它部署到一台有公网地址的服务器上，或者用 Cloudflare Tunnel、
   ngrok 这类隧道工具把本机的 3000 端口暴露出去，再把得到的地址发给朋友。
 
+### 用 Docker 部署
+
+```
+docker build -t terminal-value .
+docker run -d -p 3000:3000 -v terminal-value-data:/data terminal-value
+```
+
+存档在容器的 `/data`，一定要挂一个卷，否则重新部署会丢掉进行中的对局。任何能跑容器、
+能挂持久磁盘的平台都可以用这个镜像。
+
 ### 环境变量
 
 | 变量              | 默认值    | 作用                               |

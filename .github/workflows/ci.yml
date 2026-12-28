@@ -23,3 +23,29 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build -t terminal-value .
+
+      # Start the image, open a room, restart the container and check that
+      # the room was read back from the volume.
+      - run: |
+          wait_for_server() {
+            for attempt in $(seq 1 30); do
+              curl -fs localhost:3000/ > /dev/null && return 0
+              sleep 1
+            done
+            docker logs terminal-value
+            return 1
+          }
+          docker run -d --name terminal-value -p 3000:3000 -v rooms:/data terminal-value
+          wait_for_server
+          curl -fs -X POST localhost:3000/api/rooms \
+            -H 'content-type: application/json' -d '{"name":"ci"}' | grep roomId
+          docker restart terminal-value
+          wait_for_server
+          docker logs terminal-value 2>&1 | grep '1 saved room'

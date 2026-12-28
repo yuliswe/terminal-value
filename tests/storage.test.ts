@@ -1,19 +1,10 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Env } from '#src/server/env';
+import * as rooms from '#src/server/rooms';
 
-type Rooms = typeof import('#src/server/rooms');
-
-let rooms: Rooms;
-let dataDir: string;
-
-beforeAll(async () => {
-  // The data directory is read once, when the server modules are first loaded.
-  dataDir = mkdtempSync(join(tmpdir(), 'terminal-value-'));
-  process.env.DATA_DIR = dataDir;
-  process.env.BOT_DELAY_MS = '0';
-  rooms = await import('#src/server/rooms');
-});
+// tests/test.setupBeforeEnv.ts points the data directory at a scratch folder.
+const { dataDir } = Env;
 
 function startedRoom() {
   const host = rooms.createRoom('甲');
