@@ -141,7 +141,10 @@ function DriverRow({
 }) {
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
+  const [asking, setAsking] = useState(false);
   const spec = DRIVERS[card.type];
+  // This card draws: what was done earlier in the turn can no longer be undone.
+  const draws = card.type === 'dueDiligence';
   const rule = TARGET_RULES[card.type];
   const options = targetOptions(game, me, rule);
   const ready =
@@ -186,11 +189,37 @@ function DriverRow({
           onChange={setSecond}
         />
       )}
-      <button onClick={play} disabled={disabled || !ready}>
+      <button
+        className={asking ? 'chosen' : ''}
+        onClick={draws ? () => setAsking(true) : play}
+        disabled={disabled || !ready}
+      >
         打出
       </button>
+      {asking && (
+        <div className='notice confirm-draw'>
+          <div>
+            确认后会立即抽 2
+            张牌。看到新牌之后，这张牌和这回合在它之前做的事都不能再撤销。
+          </div>
+          <div className='row'>
+            <button className='primary' onClick={play}>
+              确认，抽牌
+            </button>
+            <button onClick={() => setAsking(false)}>再想想</button>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+/** Why a company's operate-time skill cannot be used now, or null if it can. */
+function skillBlock(holding: Holding, cash: number): string | null {
+  if (skillOf(holding) === 'managementChange')
+    return riskOf(holding) === 0 ? '风险已经是 0，不能再降' : null;
+  if (holding.restructured) return '它已经停止衰退';
+  return cash < TURNAROUND_COST ? `现金不够付 ${TURNAROUND_COST}` : null;
 }
 
 export function OperatePanel({
@@ -272,17 +301,16 @@ export function OperatePanel({
       {skilled.map(holding => {
         const skill = skillOf(holding)!;
         const used = progress.skillsUsed.includes(holding.cardId);
-        const blocked =
-          skill === 'turnaround' &&
-          (holding.restructured || player.cash < TURNAROUND_COST);
+        const blocked = skillBlock(holding, player.cash);
         return (
           <div className='form-row' key={holding.cardId}>
             <span className='row-name'>
               <strong>{companyOf(holding.cardId).name}</strong>
               <span className='muted'> {SKILLS[skill].text}</span>
+              {blocked && <span className='row-note'>{blocked}</span>}
             </span>
             <button
-              disabled={used || blocked}
+              disabled={used || blocked !== null}
               onClick={() =>
                 onAction({ type: 'useSkill', cardId: holding.cardId })
               }

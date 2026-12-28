@@ -40,7 +40,45 @@ function hasDriver(game: GameView, me: number, type: string): boolean {
   return game.players[me].hand.some(cardId => driverTypeOf(cardId) === type);
 }
 
+type ResearchChoice = Extract<Action, { type: 'research' }>;
+
+/** Drawing shows new cards, so it is asked for twice: pick, then confirm. */
+function ConfirmDraw({
+  what,
+  onConfirm,
+  onCancel,
+}: {
+  what: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className='notice confirm-draw'>
+      <div>
+        你选了：<strong>{what}</strong>
+      </div>
+      <div>
+        确认后会立即抽牌。看到新牌之后，这一步不能撤销。{' '}
+        <HelpMark topic='confirm' />
+      </div>
+      <div className='row'>
+        <button className='primary' onClick={onConfirm}>
+          确认，抽牌
+        </button>
+        <button onClick={onCancel}>再想想</button>
+      </div>
+    </div>
+  );
+}
+
 function ResearchForm({ game, onAction }: PanelProps) {
+  const [choice, setChoice] = useState<ResearchChoice | null>(null);
+  const picked = choice?.source === 'market' ? choice.marketIndex : null;
+  const pickedCard = picked === null ? null : game.market[picked];
+  const what = pickedCard
+    ? `从公开市场拿走「${cardName(pickedCard)}」，再从牌库抽 1 张`
+    : '从牌库抽 3 张，留 2 张弃 1 张';
+
   return (
     <div className='form'>
       <h4>
@@ -53,8 +91,9 @@ function ResearchForm({ game, onAction }: PanelProps) {
               <strong>{cardName(cardId)}</strong>
             </span>
             <button
+              className={picked === marketIndex ? 'chosen' : ''}
               onClick={() =>
-                onAction({ type: 'research', source: 'market', marketIndex })
+                setChoice({ type: 'research', source: 'market', marketIndex })
               }
             >
               拿走这张，再从牌库抽 1 张
@@ -63,10 +102,20 @@ function ResearchForm({ game, onAction }: PanelProps) {
         ) : null
       )}
       <div className='row'>
-        <button onClick={() => onAction({ type: 'research', source: 'deck' })}>
+        <button
+          className={choice?.source === 'deck' ? 'chosen' : ''}
+          onClick={() => setChoice({ type: 'research', source: 'deck' })}
+        >
           从牌库抽 3 张，留 2 张弃 1 张
         </button>
       </div>
+      {choice && (
+        <ConfirmDraw
+          what={what}
+          onConfirm={() => onAction(choice)}
+          onCancel={() => setChoice(null)}
+        />
+      )}
     </div>
   );
 }
