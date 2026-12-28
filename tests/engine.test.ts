@@ -78,7 +78,7 @@ describe('acquire', () => {
     const me = start.turn.playerIndex;
     const cardId = companyId('蜂巢数据');
     const state = withHand(start, me, [cardId]);
-    const cash = state.players[me].cash;
+    const { cash } = state.players[me];
     const next = act(state, { type: 'acquire', cardId });
     expect(next.players[me].cash).toBe(cash - 2 * BASELINE.tech);
     expect(next.multiples.tech).toBe(BASELINE.tech + 1);

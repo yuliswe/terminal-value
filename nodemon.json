@@ -1,6 +1,6 @@
 {
   "watch": ["src", "*.yml", "*.graphql", "*.json", "*.js"],
-  "ext": "js,ts,graphql,yml,yaml,json",
+  "ext": "js,ts,tsx,css,html,graphql,yml,yaml,json",
   "ignore": [
     "src/__generated__",
     "**/node_modules/**",
@@ -8,5 +8,5 @@
     "**/dist/**"
   ],
   "signal": "SIGINT",
-  "exec": "npm run build"
+  "exec": "npm run build -- --dev && npm run serve"
 }

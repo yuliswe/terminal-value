@@ -12,3 +12,4 @@ build/
 *.temp.*
 *.tmp
 *.tmp.*
+.coverage/

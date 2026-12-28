@@ -1,3 +1,82 @@
+# 终值 Terminal Value
+
+一款在线桌游：2–4 人，每人经营一个投资组合，十年之后按 DCF 的顺序算分。规则围绕
+《The Little Book of Valuation》里的概念设计，价格、现金流、终值都由牌面和查找表给出，
+不需要心算。
+
+An online board game about valuing companies. One player opens a room and
+shares the link; the others join from their browsers. Computer players can
+fill empty seats.
+
+## 怎么玩
+
+1. 一个人打开网站，输入名字，开一个房间。
+2. 把房间链接发给其他人，他们打开链接、输入名字就能加入。
+3. 人不够可以由房主加电脑玩家。满 2 人就能开始，最多 4 人。
+4. 服务器执行全部规则：能做的行动、价格、年末九步结算、里程碑和终局计分。
+
+刷新页面或断线重连后会回到原来的座位。
+
+## 运行
+
+第一次使用先按下面「Start development」配置环境，然后：
+
+```
+npm run build     # 打包网页
+npm run serve     # 启动服务器，默认 http://localhost:3000
+```
+
+开发时用 `npm start`，改动 `src` 下的文件会自动重新打包并重启。
+
+### 让别人连进来
+
+- 同一个局域网：把 `localhost` 换成你电脑的局域网 IP，例如 `http://192.168.1.20:3000`。
+- 不在同一个网络：把它部署到一台有公网地址的服务器上，或者用 Cloudflare Tunnel、
+  ngrok 这类隧道工具把本机的 3000 端口暴露出去，再把得到的地址发给朋友。
+
+### 环境变量
+
+| 变量              | 默认值    | 作用                               |
+| ----------------- | --------- | ---------------------------------- |
+| `PORT`            | `3000`    | 监听端口                           |
+| `HOST`            | `0.0.0.0` | 监听地址                           |
+| `BOT_DELAY_MS`    | `700`     | 电脑玩家每一步之前的停顿，单位毫秒 |
+| `ROOM_IDLE_HOURS` | `12`      | 没有人连接的房间保留多久，单位小时 |
+
+房间只保存在内存里，服务器重启后进行中的对局会丢失。
+
+## 命令
+
+| 命令                        | 作用                                          |
+| --------------------------- | --------------------------------------------- |
+| `npm start`                 | 开发模式：监听文件改动，重新打包并重启        |
+| `npm run build`             | 把网页打包到 `dist/client`                    |
+| `npm run serve`             | 启动服务器                                    |
+| `npm test`                  | 运行测试                                      |
+| `npm run typecheck`         | 类型检查                                      |
+| `npm run lint`              | ESLint                                        |
+| `npm run simulate -- 200 4` | 让电脑玩家自己打 200 局四人对局，输出胜率统计 |
+
+## 代码结构
+
+```
+src/game        规则引擎，纯函数，服务器、网页和电脑玩家共用
+  data          牌库数据（公司、驱动牌、宏观牌、里程碑、理念）
+  actions       五个行动和里程碑的处理
+  settlement.ts 年末九步结算
+  scoring.ts    终局计分
+  bot           电脑玩家
+src/server      房间服务器：HTTP 接口加 server-sent events，没有额外依赖
+src/client      React 网页
+src/shared      服务器和网页共用的类型
+scripts         打包脚本和对局模拟
+tests           规则引擎的测试
+```
+
+引擎的入口是 `applyAction(state, playerIndex, action)`：它不修改传入的状态，返回新的状态；
+不合规则的动作会抛出 `GameError`，错误信息直接显示给玩家。每位玩家只收到 `toView`
+裁剪过的状态，看不到别人的手牌和牌库顺序。
+
 # Start development
 
 ## MacOS
@@ -37,6 +116,8 @@ template currently pins in `package.json` and `pyproject.toml`.
 | Jest          | ^30.4.2    | Test runner, transforming sources with `esbuild-jest`      |
 | Prettier      | ^3.9.6     | Code formatting, checked by the pre-commit hook            |
 | nodemon       | ^3.1.14    | Restarts the app on file changes (`npm start`)             |
+| React         | ^19.2.0    | Browser client                                             |
+| esbuild       | ^0.28.1    | Bundles the browser client (`npm run build`)               |
 | dotenv-linter | latest     | Lints `.env` files, installed with Homebrew at postinstall |
 
 ESLint stays on the 9.x line because eslint-plugin-import, eslint-plugin-react,

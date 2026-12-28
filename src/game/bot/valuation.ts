@@ -147,7 +147,7 @@ export function projectedValue(
     holding.impairment +
     structuralAdjust(context, holding);
   const multipleNow = endMultiple(context, holding, rem);
-  let growth = holding.growth;
+  let { growth } = holding;
   let income = 0;
   let spent = 0;
   for (let year = 0; year < rem; year++) {

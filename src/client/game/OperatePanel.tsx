@@ -1,0 +1,267 @@
+import { useState } from 'react';
+import { cardOf, companyOf } from '#src/game/cards';
+import {
+  INDUSTRIES,
+  INDUSTRY_NAMES,
+  MAX_DRIVERS_PER_OPERATE,
+  TURNAROUND_COST,
+} from '#src/game/constants';
+import { DRIVERS } from '#src/game/data/drivers';
+import { SKILLS } from '#src/game/data/skills';
+import {
+  growthRoom,
+  reinvestCost,
+  reinvestLimit,
+  skillOf,
+} from '#src/game/rules';
+import type {
+  Action,
+  DriverCard,
+  DriverType,
+  GameView,
+  Industry,
+  OperateProgress,
+  Stage,
+} from '#src/game/types';
+
+type TargetKind = 'none' | 'own' | 'ownPair' | 'industry' | 'rival';
+type TargetRule = { kind: TargetKind; stages?: Stage[] };
+
+const EARLY: Stage[] = ['startup', 'growth'];
+const LATE: Stage[] = ['mature', 'decline'];
+
+const TARGET_RULES: Record<DriverType, TargetRule> = {
+  margin: { kind: 'own', stages: LATE },
+  scale: { kind: 'own', stages: EARLY },
+  wacc: { kind: 'own' },
+  moat: { kind: 'own' },
+  rnd: { kind: 'own', stages: EARLY },
+  synergy: { kind: 'ownPair' },
+  restructure: { kind: 'own', stages: ['decline'] },
+  normalize: { kind: 'own' },
+  workingCapital: { kind: 'none' },
+  dividend: { kind: 'own', stages: LATE },
+  dueDiligence: { kind: 'none' },
+  upgrade: { kind: 'industry' },
+  downgrade: { kind: 'industry' },
+  short: { kind: 'rival' },
+  controlPremium: { kind: 'none' },
+  illiquidity: { kind: 'none' },
+};
+
+type Option = { value: string; label: string };
+
+function Select({
+  value,
+  options,
+  placeholder,
+  onChange,
+}: {
+  value: string;
+  options: Option[];
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select value={value} onChange={event => onChange(event.target.value)}>
+      <option value=''>{placeholder}</option>
+      {options.map(option => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function targetOptions(game: GameView, me: number, rule: TargetRule): Option[] {
+  if (rule.kind === 'industry')
+    return INDUSTRIES.map(industry => ({
+      value: industry,
+      label: `${INDUSTRY_NAMES[industry]}（现在 ${game.multiples[industry]}）`,
+    }));
+  if (rule.kind === 'rival')
+    return game.players.flatMap((player, index) =>
+      index === me
+        ? []
+        : player.holdings.map(holding => ({
+            value: holding.cardId,
+            label: `${player.name} 的 ${companyOf(holding.cardId).name}`,
+          }))
+    );
+  return game.players[me].holdings
+    .filter(
+      holding =>
+        !rule.stages || rule.stages.includes(companyOf(holding.cardId).stage)
+    )
+    .map(holding => ({
+      value: holding.cardId,
+      label: companyOf(holding.cardId).name,
+    }));
+}
+
+function DriverRow({
+  game,
+  me,
+  card,
+  disabled,
+  onAction,
+}: {
+  game: GameView;
+  me: number;
+  card: DriverCard;
+  disabled: boolean;
+  onAction: (action: Action) => void;
+}) {
+  const [first, setFirst] = useState('');
+  const [second, setSecond] = useState('');
+  const spec = DRIVERS[card.type];
+  const rule = TARGET_RULES[card.type];
+  const options = targetOptions(game, me, rule);
+  const ready =
+    rule.kind === 'none' ||
+    (first !== '' && (rule.kind !== 'ownPair' || second !== ''));
+
+  const play = () =>
+    onAction({
+      type: 'playDriver',
+      cardId: card.id,
+      target: rule.kind === 'industry' ? undefined : first || undefined,
+      target2: second || undefined,
+      industry: rule.kind === 'industry' ? (first as Industry) : undefined,
+    });
+
+  return (
+    <div className='form-row'>
+      <span className='row-name'>
+        <strong>{spec.name}</strong>
+        <span className='muted'> 费用 {spec.cost}</span>
+      </span>
+      {rule.kind !== 'none' && (
+        <Select
+          value={first}
+          options={options}
+          placeholder={rule.kind === 'industry' ? '选行业' : '选公司'}
+          onChange={setFirst}
+        />
+      )}
+      {rule.kind === 'ownPair' && (
+        <Select
+          value={second}
+          options={options.filter(
+            option =>
+              option.value !== first &&
+              (first === '' ||
+                companyOf(option.value).industry === companyOf(first).industry)
+          )}
+          placeholder='选同行业的另一家'
+          onChange={setSecond}
+        />
+      )}
+      <button onClick={play} disabled={disabled || !ready}>
+        打出
+      </button>
+    </div>
+  );
+}
+
+export function OperatePanel({
+  game,
+  me,
+  progress,
+  onAction,
+}: {
+  game: GameView;
+  me: number;
+  progress: OperateProgress;
+  onAction: (action: Action) => void;
+}) {
+  const player = game.players[me];
+  const drivers = player.hand
+    .map(cardOf)
+    .filter(
+      (card): card is DriverCard =>
+        card.kind === 'driver' && DRIVERS[card.type].timing === 'operate'
+    );
+  const driversLeft = MAX_DRIVERS_PER_OPERATE - progress.driversPlayed;
+  const growable = player.holdings.filter(holding => growthRoom(holding) > 0);
+  const skilled = player.holdings.filter(holding => {
+    const skill = skillOf(holding);
+    return skill === 'managementChange' || skill === 'turnaround';
+  });
+
+  return (
+    <div className='form'>
+      <h4>经营：打驱动牌（还能打 {driversLeft} 张），再投资，顺序随意</h4>
+      {drivers.length === 0 && (
+        <p className='muted'>手里没有可以在经营时打出的驱动牌。</p>
+      )}
+      {drivers.map(card => (
+        <DriverRow
+          key={card.id}
+          game={game}
+          me={me}
+          card={card}
+          disabled={driversLeft <= 0 || player.cash < DRIVERS[card.type].cost}
+          onAction={onAction}
+        />
+      ))}
+      {growable.map(holding => {
+        const placed = progress.reinvested[holding.cardId] ?? 0;
+        const limit = reinvestLimit(holding, player);
+        const cost = reinvestCost(holding, player, placed);
+        return (
+          <div className='form-row' key={holding.cardId}>
+            <span className='row-name'>
+              <strong>{companyOf(holding.cardId).name}</strong>
+              <span className='muted'>
+                {' '}
+                增长 {holding.growth} / {companyOf(holding.cardId).growthCap}
+                ，这次已放 {placed} / {limit}
+              </span>
+            </span>
+            <button
+              disabled={placed >= limit || player.cash < cost}
+              onClick={() =>
+                onAction({ type: 'reinvest', cardId: holding.cardId })
+              }
+            >
+              再投资 +1（付 {cost}）
+            </button>
+          </div>
+        );
+      })}
+      {skilled.map(holding => {
+        const skill = skillOf(holding)!;
+        const used = progress.skillsUsed.includes(holding.cardId);
+        const blocked =
+          skill === 'turnaround' &&
+          (holding.restructured || player.cash < TURNAROUND_COST);
+        return (
+          <div className='form-row' key={holding.cardId}>
+            <span className='row-name'>
+              <strong>{companyOf(holding.cardId).name}</strong>
+              <span className='muted'> {SKILLS[skill].text}</span>
+            </span>
+            <button
+              disabled={used || blocked}
+              onClick={() =>
+                onAction({ type: 'useSkill', cardId: holding.cardId })
+              }
+            >
+              用「{SKILLS[skill].name}」
+            </button>
+          </div>
+        );
+      })}
+      <div className='row'>
+        <button
+          className='primary'
+          onClick={() => onAction({ type: 'endOperate' })}
+        >
+          结束经营
+        </button>
+      </div>
+    </div>
+  );
+}

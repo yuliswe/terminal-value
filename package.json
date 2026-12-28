@@ -3,22 +3,47 @@
   "version": "0.0.1",
   "description": "《终值》Terminal Value: an online board game about valuation",
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
   "scripts": {
-    "test": "jest",
+    "build": "tsx scripts/build-client.ts",
+    "serve": "tsx src/index.ts",
     "start": "nodemon --config nodemon.json",
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "simulate": "tsx scripts/simulate.ts",
     "postinstall": "scripts/postinstall.sh"
   },
-  "repository": {},
-  "keywords": [],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yuliswe/terminal-value.git"
+  },
+  "keywords": [
+    "board-game",
+    "valuation",
+    "dcf"
+  ],
   "author": "Yu Li",
   "license": "MIT",
   "bugs": {},
   "homepage": "",
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/jest": "^30.0.0",
+    "@types/node": "^26.1.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "@typescript-eslint/eslint-plugin": "^8.65.0",
     "@typescript-eslint/parser": "^8.65.0",
+    "esbuild": "^0.28.1",
     "esbuild-jest-fixed": "^0.5.2",
     "eslint": "^9.39.5",
     "eslint-import-resolver-typescript": "^4.4.5",
@@ -36,9 +61,5 @@
     "ts-jest": "^29.4.12",
     "tsx": "^4.23.1",
     "typescript": "^6.0.3"
-  },
-  "imports": {
-    "#src/*": "./src/*",
-    "#tests/*": "./tests/*"
   }
 }

@@ -348,6 +348,14 @@ const config = [
 
   // Test files configuration
   {
+    // The browser client renders plain DOM elements, where text needs no wrapper.
+    files: ['src/client/**/*.tsx'],
+    rules: {
+      'react-native/no-raw-text': 'off',
+    },
+  },
+
+  {
     files: ['**/*.test.ts'],
     languageOptions: {
       globals: {
