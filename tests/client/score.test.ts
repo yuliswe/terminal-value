@@ -1,14 +1,17 @@
 import { placeOf, scoreDetail, scoreRows } from '#src/client/v3/score/score';
+import { turnChanges } from '#src/client/v3/score/turnChanges';
 import { nextTurnStart } from '#src/client/v3/score/turnStart';
 import { applyAction } from '#src/v3/game';
 import type { GameState } from '#src/v3/state';
 import { toView } from '#src/v3/view';
 import { playRandomly } from '#tests/v3/playRandomly';
 import {
+  dealCompany,
   give,
   id,
   play,
   scenario,
+  showMilestones,
   step,
   withSides,
 } from '#tests/v3/scenario';
@@ -102,5 +105,68 @@ describe('the scores a turn began with', () => {
     const passed = step(start, { kind: 'pass', slot: 'exit' });
     const back = applyAction(passed, 1, { kind: 'undo' });
     expect(nextTurnStart(begun, toView(back, 1))).toBe(begun);
+  });
+});
+
+describe('what a turn has changed', () => {
+  function begun(cash = 100) {
+    const state = scenario(2, cash);
+    give(state, 0, '磐石软件');
+    return { state, start: nextTurnStart(null, toView(state, 0))! };
+  }
+
+  it('is nothing before the first move', () => {
+    const { state, start } = begun();
+    expect(turnChanges(toView(state, 0), 0, start)).toMatchObject({
+      before: 163,
+      rows: [],
+      cashFlow: 0,
+      interest: 0,
+    });
+  });
+
+  it('includes the cash flow a move adds, which the score sheet has no row for', () => {
+    const { state, start } = begun();
+    const next = step(state, { kind: 'buyEfficiency', cardId: id('磐石软件') });
+    const changes = turnChanges(toView(next, 0), 0, start);
+    expect([changes.cashFlow, changes.interest]).toEqual([2, 0]);
+    expect(changes.rows.map(({ row }) => row)).toEqual(['cash', 'value']);
+  });
+
+  it('includes the interest a new debt marker costs a year', () => {
+    const { state, start } = begun();
+    const next = step(state, { kind: 'issueDebt', cardId: id('磐石软件') });
+    const changes = turnChanges(toView(next, 0), 0, start);
+    // 1 and the risk of 磐石软件, which is 1.
+    expect([changes.cashFlow, changes.interest]).toEqual([0, 2]);
+    expect(changes.line.total).toBe(changes.before);
+  });
+
+  it('counts the milestone that is chosen, and only while it is', () => {
+    const { state, start } = begun(300);
+    showMilestones(state, 'capital');
+    const view = toView(step(state, { kind: 'pass', slot: 'exit' }), 0);
+    const taken = turnChanges(view, 0, start, 'capital');
+    expect(taken.line.total).toBe(start.players[0].total + 25);
+    expect(taken.rows).toEqual([{ row: 'milestones', change: 25 }]);
+    const left = turnChanges(view, 0, start);
+    expect(left.line.total).toBe(start.players[0].total);
+    expect(left.rows).toEqual([]);
+  });
+
+  it('is what the score really becomes when the turn ends, also with the last milestone', () => {
+    const { state } = begun(400);
+    state.players[0].milestones = ['cow'];
+    showMilestones(state, 'capital');
+    dealCompany(state, 0, '天枢精机');
+    const start = nextTurnStart(null, toView(state, 0))!;
+    const bought = step(state, { kind: 'acquire', cardId: id('天枢精机') });
+    const view = toView(bought, 0);
+    for (const claim of ['capital', undefined] as const) {
+      const ended = step(bought, { kind: 'endTurn', claim });
+      expect(turnChanges(view, 0, start, claim).line.total).toBe(
+        toView(ended, 0).scores[0].total
+      );
+    }
   });
 });

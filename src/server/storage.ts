@@ -70,6 +70,12 @@ function isCurrentGame(game: unknown): game is GameState {
   );
 }
 
+/** Games saved before each move was remembered can only go back to the checkpoint. */
+function withSteps(game: GameState): GameState {
+  if (Array.isArray(game.steps)) return game;
+  return { ...game, steps: [], canUndo: false, canRestart: game.canUndo };
+}
+
 function readRoom(file: string): StoredRoom | null {
   try {
     const stored = JSON.parse(readFileSync(file, 'utf8')) as StoredRoom;
@@ -79,7 +85,10 @@ function readRoom(file: string): StoredRoom | null {
       Array.isArray(stored.members);
     if (!valid) return null;
     // A game of an earlier edition cannot go on; its players return to the lobby.
-    return { ...stored, game: isCurrentGame(stored.game) ? stored.game : null };
+    return {
+      ...stored,
+      game: isCurrentGame(stored.game) ? withSteps(stored.game) : null,
+    };
   } catch {
     return null;
   }

@@ -1,11 +1,18 @@
 import { type ScoreRows, scoreRows } from '#src/client/v3/score/score';
+import { interestDue, totalCashFlow } from '#src/v3/rules';
 import type { GameView } from '#src/v3/view';
 
 /** Every player's score when the current turn began, to compare with what it is now. */
 export type TurnStart = {
   /** Which turn of the game this was. */
   key: string;
-  players: { total: number; rows: ScoreRows }[];
+  players: {
+    total: number;
+    rows: ScoreRows;
+    /** What all companies yield a year, and the interest due a year. Neither is in the score. */
+    cashFlow: number;
+    interest: number;
+  }[];
 };
 
 function turnKey(game: GameView): string {
@@ -30,6 +37,8 @@ export function nextTurnStart(
     players: game.scores.map(line => ({
       total: line.total,
       rows: scoreRows(game, line),
+      cashFlow: totalCashFlow(game.players[line.playerIndex]),
+      interest: interestDue(game, game.players[line.playerIndex]),
     })),
   };
 }

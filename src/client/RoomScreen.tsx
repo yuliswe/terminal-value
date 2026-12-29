@@ -7,6 +7,7 @@ import {
   saveName,
 } from '#src/client/api';
 import { Lobby } from '#src/client/Lobby';
+import { ScreenLayer } from '#src/client/screen/ScreenLayer';
 import { useRoom } from '#src/client/useRoom';
 import { GameScreen } from '#src/client/v3/GameScreen';
 import { type Credentials, MAX_NAME_LENGTH } from '#src/shared/protocol';
@@ -99,7 +100,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
     );
 
   const banner = (
-    <>
+    <ScreenLayer>
       {status === 'reconnecting' && (
         <div className='toast'>连接断开了，正在重连…</div>
       )}
@@ -108,7 +109,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
           {error}
         </div>
       )}
-    </>
+    </ScreenLayer>
   );
 
   if (!room.game)

@@ -44,15 +44,17 @@ function Question({
 }
 
 /**
- * The second question before a move that is final. While `question` is not null, show it
+ * The one question before a move made with a plain button that is final. A move whose cards
+ * were chosen has its own confirm button and must not come here as well. While `question` is not null, show it
  * instead of the form, so it is always in sight however long the form is.
  */
-export function useAskTwice(
+export function useQuestion(
   game: GameView,
   onAction: OnAction
-): { send: Send; ask: Ask; question: ReactNode } {
+): { send: Send; ask: Ask; question: ReactNode; cancel: () => void } {
   const [asked, setAsked] = useState<Asked | null>(null);
   const ask: Ask = (action, what, why) => setAsked({ action, what, why });
+  const cancel = (): void => setAsked(null);
   const send: Send = (action, what) => {
     const why = finalBecause(game, action);
     if (why) ask(action, what, why);
@@ -65,8 +67,8 @@ export function useAskTwice(
         setAsked(null);
         onAction(asked.action);
       }}
-      onCancel={() => setAsked(null)}
+      onCancel={cancel}
     />
   );
-  return { send, ask, question };
+  return { send, ask, question, cancel };
 }

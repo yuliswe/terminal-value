@@ -110,7 +110,9 @@ export function createGame(args: {
     finalQueue: [],
     log: [],
     checkpoint: null,
+    steps: [],
     canUndo: false,
+    canRestart: false,
   };
   flipMacro(state);
   fillMilestoneRow(state);

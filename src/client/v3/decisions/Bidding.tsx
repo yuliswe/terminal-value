@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HelpMark } from '#src/client/help/Help';
 import { CompanyCard } from '#src/client/v3/cards/CompanyCard';
+import { AmountStepper } from '#src/client/v3/decisions/AmountStepper';
 import type { DecisionProps } from '#src/client/v3/decisions/form';
 import { optionsOf } from '#src/client/v3/options';
 import { companyOf } from '#src/v3/cards';
@@ -34,25 +35,18 @@ function AmountForm({ game, me, send }: Omit<DecisionProps<'bid'>, 'ask'>) {
   );
   const { cash } = game.players[me];
   const [amount, setAmount] = useState(lowest);
-  const valid = Number.isInteger(amount) && amount >= lowest && amount <= cash;
   if (!Number.isFinite(lowest))
     return <span className='muted'>你的现金不够出价。</span>;
   return (
     <>
-      <label className='check'>
-        出价（{lowest} 到 {cash}）
-        <input
-          type='number'
-          className='amount'
-          value={amount}
-          min={lowest}
-          max={cash}
-          onChange={event => setAmount(Number(event.target.value))}
-        />
-      </label>
+      <AmountStepper
+        amount={amount}
+        least={lowest}
+        most={cash}
+        onChange={setAmount}
+      />
       <button
         className='primary'
-        disabled={!valid}
         onClick={() => send({ kind: 'bid', amount }, `出价 ${amount}`)}
       >
         出价 {amount}

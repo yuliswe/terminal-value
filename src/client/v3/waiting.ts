@@ -1,3 +1,4 @@
+import { P } from '#src/v3/data/params';
 import type { DecisionKind } from '#src/v3/state';
 import type { GameView } from '#src/v3/view';
 
@@ -22,4 +23,17 @@ export function waitingText(game: GameView): string {
   const { name } = game.players[game.awaited];
   const [decision] = game.pending;
   return `等 ${name} ${decision ? DECIDING[decision.kind] : '行动'}…`;
+}
+
+/** What the viewer is being asked for, when the game is waiting for their decision. */
+export function askedText(kind: DecisionKind): string {
+  return `请你${DECIDING[kind]}`;
+}
+
+/** Which round of actions this is; everybody acts once in each. */
+export function roundOf(game: GameView): number {
+  return Math.min(
+    P.NACT,
+    Math.floor(game.turnNumber / game.players.length) + 1
+  );
 }

@@ -3,18 +3,22 @@ import { type NeedState, undilutedValue } from '#src/client/v3/table';
 import { companyOf } from '#src/v3/cards';
 import { ELEMENT_NAME, INDUSTRY_NAME } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
+import { isLocked } from '#src/v3/exit';
 import {
-  cashFlowOf,
-  dilutionMarkers,
+  cashFlowParts,
+  type CashFlowParts,
   interestPerMarker,
   liquidationValue,
-  purchasePrice,
+  type PriceCut,
+  type PriceParts,
+  purchaseParts,
   reinvestCost,
   riskOf,
   saleBase,
   salePrice,
   skillActive,
-  supplyOf,
+  terminalParts,
+  type TerminalParts,
   terminalValue,
   yearIncome,
 } from '#src/v3/rules';
@@ -35,6 +39,23 @@ function flowUnowned(flow: number): string {
   return `牌面现金流 ${flow}：买下后每年财年结算给你 ${flow} 现金。`;
 }
 
+/** The parts of a cash flow as a sum in words, leaving out those that are 0. */
+function cashFlowSum(parts: CashFlowParts): string {
+  const terms: [string, number][] = [
+    ['成长', parts.growth],
+    ['效率标记', parts.efficiency],
+    ['减值标记', parts.impairment],
+    ['配套', parts.links],
+    ['集中派', parts.focus],
+    ['技能「早期收入」', parts.skill],
+    ['最低算 0，补上', parts.floor],
+  ];
+  const rest = terms
+    .filter(([, amount]) => amount !== 0)
+    .map(([name, amount]) => ` ${amount > 0 ? '+' : '−'} ${name} ${Math.abs(amount)}`);
+  return `当前现金流 ${plain(parts.total)} = 牌面 ${plain(parts.printed)}${rest.join('')}。`;
+}
+
 export function cashFlowDetail(
   game: GameView,
   card: CompanyCard,
@@ -42,33 +63,66 @@ export function cashFlowDetail(
 ): string[] {
   if (!owned) return [flowUnowned(card.cashFlow)];
   const { holding, seat, playerIndex } = owned;
-  const flow = cashFlowOf(seat, holding);
-  const gain = card.gains[holding.growth] ?? 0;
-  const { own } = supplyOf(seat, holding);
-  const markers = 2 * (holding.efficiency - holding.impairment);
-  const supply = flow - card.cashFlow - gain - markers;
   return [
-    `当前现金流 ${plain(flow)}。`,
-    `牌面 ${plain(card.cashFlow)}，增长 +${gain}，效率标记 ${holding.efficiency} 个 +${2 * holding.efficiency}，减值标记 ${holding.impairment} 个 −${2 * holding.impairment}。`,
-    ...(own > 0 ? [`自己配套 ${own} 个需要，+${supply}。`] : []),
+    cashFlowSum(cashFlowParts(seat, holding)),
     `如果现在就结算，算上行业特性、宏观牌和技能，它今年给 ${plain(yearIncome(game, playerIndex, holding))} 现金。`,
   ];
 }
 
-export function priceDetail(
+const CUT_NAMES: Record<PriceCut['by'], string> = {
+  V: '投资理念「价值派」',
+  N: '投资理念「内在价值派」',
+  CON: '投资理念「逆向派」',
+  incubator: '公司技能「孵化器」',
+  distress: '公司技能「不良资产」',
+  illiq: '驱动牌「流动性折价」',
+};
+
+/** How the multiple was read, and the price before any cut. */
+function listLines(card: CompanyCard, parts: PriceParts): string[] {
+  const { base, market, multiple, list } = parts;
+  const industry = INDUSTRY_NAME[card.industry];
+  if (multiple === market)
+    return [`定价基数 ${base} × ${industry}现在的倍数 ×${market} = ${list}。`];
+  return [
+    `${industry}现在的倍数是 ×${market}。这张牌的技能「${card.skillName}」让它按 ×${multiple} 读价。`,
+    `定价基数 ${base} × ${multiple} = ${list}。`,
+  ];
+}
+
+function cutLines({ cuts, list, floor, price }: PriceParts): string[] {
+  if (cuts.length === 0) return ['现在没有折扣。'];
+  const full = cuts.reduce((sum, { amount }) => sum + amount, 0);
+  return [
+    ...cuts.map(({ by, amount }) => `${CUT_NAMES[by]}：−${amount}。`),
+    `最低不会低于原价的一半，也就是 ${floor}。`,
+    price > list - full
+      ? `折扣加起来是 ${full}，减过了头，按最低价付 ${price}。`
+      : `${list} − ${full} = ${price}。`,
+  ];
+}
+
+/** How the price this buyer pays for a card comes about, one line for each step. */
+export function purchaseDetail(
   game: GameView,
   card: CompanyCard,
-  viewer: Seat | null
+  buyer: Seat
+): string[] {
+  const parts = purchaseParts(game, buyer, card);
+  return [...listLines(card, parts), ...cutLines(parts)];
+}
+
+/** The price strip: what the lit cell says. */
+export function stripDetail(
+  game: GameView,
+  card: CompanyCard,
+  owned?: Owned
 ): string[] {
   const multiple = game.multiples[card.industry];
-  const lines = [
+  return [
     `${INDUSTRY_NAME[card.industry]}现在的行业倍数是 ×${multiple}，价格条读 ${card.priceBase} × ${multiple} = ${card.priceBase * multiple}。`,
+    ...(owned ? saleDetail(game, owned) : []),
   ];
-  if (viewer)
-    lines.push(
-      `算上你的理念、公司技能和这张牌自己的技能，你现在买要付 ${purchasePrice(game, viewer, card)}。`
-    );
-  return lines;
 }
 
 /** Why a company under a poison pill has no sale price. */
@@ -94,20 +148,60 @@ export function riskDetail(
   card: CompanyCard,
   owned?: Owned
 ): string[] {
-  if (!owned)
-    return [`风险 ${card.risk}，终值倍数是 ${P.TB} − ${card.risk} = ${P.TB - card.risk}。`];
-  const { holding, seat } = owned;
-  const risk = riskOf(seat, holding);
-  const { value, multiple } = terminalValue(game, seat, holding);
-  const markers = dilutionMarkers(holding);
+  const risk = owned ? riskOf(owned.seat, owned.holding) : card.risk;
   return [
-    `现在风险 ${risk}（牌面 ${card.risk}）。`,
-    multiple === 0
-      ? `它是没有重组的衰退期公司，终局按清算价值记 ${value} 分。`
-      : `终局按 现金流 ${plain(cashFlowOf(seat, holding))} × ${multiple} 算，现在值 ${value} 分。`,
-    ...(markers > 0
-      ? [`上面有 ${markers} 个稀释标记，已经从这个数里扣掉。`]
+    owned ? `现在风险 ${risk}（牌面 ${card.risk}）。` : `风险 ${risk}。`,
+    `终值倍数是 ${P.TB} − ${risk} = ${P.TB - risk}。`,
+    ...(owned
+      ? [
+          `在它上面的每个债务标记，今年付 ${interestPerMarker(game, owned.seat, owned.holding)} 利息。`,
+        ]
       : []),
+  ];
+}
+
+const MULTIPLE_SOURCES = {
+  K: '投资理念「市场定价派」：终值按行业倍数算，不看风险。',
+  relval: '技能「相对估值」：行业倍数比（10 − 风险）高，取行业倍数。',
+} as const;
+
+function liquidationLines({ markers, value }: TerminalParts): string[] {
+  const lines = ['它是没有重组的衰退期公司，终局按牌上印的清算价值记分。'];
+  if (markers === 1) lines.push('有 1 个稀释标记，减半。');
+  if (markers > 1) lines.push(`有 ${markers} 个稀释标记，记 0。`);
+  return [...lines, `现在记 ${value} 分。`];
+}
+
+function flowLines(parts: TerminalParts): string[] {
+  const { by, cashFlow, risk, multiple, markers, lost, value } = parts;
+  if (cashFlow <= 0)
+    return [`当前现金流是 ${plain(cashFlow)}，不是正数，终值记 0。`];
+  const read =
+    by === 'risk' ? `（${P.TB} − 风险 ${risk}）` : ` 行业倍数 ${multiple} `;
+  return [
+    ...(by === 'risk' || by === 'liquidation' ? [] : [MULTIPLE_SOURCES[by]]),
+    `当前现金流 ${cashFlow} ×${read}= ${cashFlow * multiple}。`,
+    ...(markers > 0
+      ? [
+          `有 ${markers} 个稀释标记，倍数 −${lost}：${cashFlow} ×（${multiple} − ${lost}）${multiple < lost ? '不到 0，记 0' : `= ${value}`}。`,
+        ]
+      : []),
+  ];
+}
+
+/** How the points a company would score now come about, and what selling it now fetches. */
+export function terminalDetail(game: GameView, owned: Owned): string[] {
+  const { holding, seat } = owned;
+  const parts = terminalParts(game, seat, holding);
+  const atCost = game.trigger !== null && holding.isNew;
+  return [
+    ...(parts.by === 'liquidation'
+      ? liquidationLines(parts)
+      : [...flowLines(parts), cashFlowSum(cashFlowParts(seat, holding))]),
+    ...(atCost
+      ? [`终局已经触发，它是今年买的：不算终值，按付出的现金记 ${holding.paid} 分。`]
+      : []),
+    ...saleDetail(game, owned),
   ];
 }
 
@@ -155,10 +249,24 @@ export function skillDetail(card: CompanyCard, owned?: Owned): string[] {
   return lines;
 }
 
+/** How long the company has been held, and whether it may leave this year. */
+export function heldLines({ holding, seat }: Owned): string[] {
+  if (!holding.isNew)
+    return [`它在主人手里已经过了 ${holding.age} 次财年结算。`];
+  return [
+    `它是今年新购的，付了 ${holding.pricePaid} 现金。`,
+    isLocked(seat, holding)
+      ? '它还在锁定期：过了今年的财年结算才能出售或清算。'
+      : '它没有锁定期，今年就可以退出。',
+  ];
+}
+
 export function liquidationDetail(card: CompanyCard, owned?: Owned): string[] {
   if (!owned) return [`牌面的清算价值是 ${card.liquidation}。`];
+  const { holding, seat } = owned;
   return [
-    `现在清算它得 ${liquidationValue(owned.seat, owned.holding)} 现金（牌面 ${card.liquidation}）。`,
+    `现在清算它得 ${liquidationValue(seat, holding)} 现金（牌面 ${card.liquidation}）。`,
+    ...heldLines(owned),
   ];
 }
 
@@ -181,18 +289,15 @@ export function dilutionDetail(game: GameView, owned: Owned): string[] {
   const { holding, seat } = owned;
   const { value } = terminalValue(game, seat, holding);
   const without = undilutedValue(game, seat, holding);
+  const { diluted, pillMarkers } = holding;
   return [
+    ...(diluted ? ['增发放的稀释标记 1 个。'] : []),
+    ...(pillMarkers > 0 ? [`毒丸标记 ${pillMarkers} 个。`, PILLED] : []),
     `它的终值因为稀释标记少了 ${without - value} 分：${without} → ${value}。`,
   ];
 }
 
-export function pillDetail(game: GameView, owned: Owned): string[] {
-  return [
-    `上面有 ${owned.holding.pillMarkers} 个毒丸标记。`,
-    ...dilutionDetail(game, owned),
-    PILLED,
-  ];
-}
+
 
 export function needDetail(states: NeedState[]): string[] {
   return states.map(state => `${ELEMENT_NAME[state.need]}：${state.text}`);

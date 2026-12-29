@@ -84,7 +84,7 @@ describe('moves the engine refuses', () => {
       messageOf(() => rooms.playAction(room, token, action));
     expect(refused(second, { kind: 'researchDeck' })).toBe('还没轮到你');
     expect(refused(first, { kind: 'endTurn' })).toContain('先做一个行动');
-    expect(refused(first, { kind: 'undo' })).toBe('没有可以撤销的步骤');
+    expect(refused(first, { kind: 'undo' })).toBe('没有可以撤回的步骤');
     expect(refused(first, { kind: 'sell', cardId: 'nothing' })).toBe(
       '这一步现在不能做'
     );

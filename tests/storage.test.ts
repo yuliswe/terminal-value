@@ -2,6 +2,9 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Env } from '#src/server/env';
 import * as rooms from '#src/server/rooms';
+import { saveRoom } from '#src/server/storage';
+import type { PlayerAction } from '#src/shared/protocol';
+import type { GameState } from '#src/v3/state';
 import type { GameView } from '#src/v3/view';
 
 // tests/test.setupBeforeEnv.ts points the data directory at a scratch folder.
@@ -79,6 +82,44 @@ describe('saving rooms to disk', () => {
     expect(
       JSON.stringify(rooms.viewRoom(rooms.findRoom(roomId), token))
     ).not.toContain('checkpoint');
+  });
+
+  it('keeps every step of a turn over a restart, and tells nobody about them', () => {
+    const { host, guest, roomId } = startedRoom();
+    const tokens = [host.token, guest.token];
+    chooseFounders(roomId, tokens);
+    const { token } = actor(roomId, tokens);
+    const send = (action: PlayerAction) =>
+      rooms.playAction(rooms.findRoom(roomId), token, action);
+    send({ kind: 'pass', slot: 'exit' });
+    rooms.restoreRooms();
+    const saved = rooms.findRoom(roomId).game!;
+    expect(saved.steps).toHaveLength(1);
+    for (const viewer of [...tokens, null]) {
+      const view = rooms.viewRoom(rooms.findRoom(roomId), viewer).game!;
+      expect(view).not.toHaveProperty('steps');
+      expect(view).not.toHaveProperty('checkpoint');
+      expect(view.canRestart).toBe(viewer === token);
+    }
+    send({ kind: 'restart' });
+    expect(rooms.findRoom(roomId).game!.turn?.slot).toBeNull();
+  });
+
+  it('loads a game saved before steps were kept, which can only start the turn over', () => {
+    const { host, guest, roomId } = startedRoom();
+    const tokens = [host.token, guest.token];
+    chooseFounders(roomId, tokens);
+    const { token } = actor(roomId, tokens);
+    const room = rooms.findRoom(roomId);
+    rooms.playAction(room, token, { kind: 'pass', slot: 'exit' });
+    const { steps, canRestart, ...old } = room.game!;
+    expect([steps.length, canRestart]).toEqual([1, true]);
+    saveRoom({ ...room, game: old as GameState, updatedAt: 1 });
+    rooms.restoreRooms();
+    const { game } = rooms.findRoom(roomId);
+    expect(game).toMatchObject({ canUndo: false, canRestart: true });
+    rooms.playAction(rooms.findRoom(roomId), token, { kind: 'restart' });
+    expect(rooms.findRoom(roomId).game!.turn?.slot).toBeNull();
   });
 
   it('keeps a lobby and its seats before the game has started', () => {

@@ -6,15 +6,21 @@ import {
   useRef,
   useState,
 } from 'react';
+import { ResourceLegend } from '#src/client/help/ResourceLegend';
 import { HELP, HELP_GROUPS, type HelpTopicId } from '#src/client/help/topics';
+import { Modal } from '#src/client/Modal';
 
 /** What the modal shows: one topic, or the list of all of them. */
 export type HelpTarget = HelpTopicId | 'index';
 
-/** `detail` is about the thing that was clicked, such as this card's numbers. */
-type Page = { target: HelpTarget; detail?: string[] };
+/** `detail` and `title` are about the thing that was clicked, such as this card's numbers. */
+type Page = { target: HelpTarget; detail?: string[]; title?: string };
 
-type OpenHelp = (target: HelpTarget, detail?: string[]) => void;
+type OpenHelp = (
+  target: HelpTarget,
+  detail?: string[],
+  title?: string
+) => void;
 
 const HelpContext = createContext<OpenHelp>(() => undefined);
 
@@ -60,27 +66,30 @@ function IndexPage({ onOpen }: { onOpen: (target: HelpTarget) => void }) {
 function TopicPage({
   topic,
   detail,
+  title: ownTitle,
   onOpen,
 }: {
   topic: HelpTopicId;
   detail?: string[];
+  title?: string;
   onOpen: (target: HelpTarget) => void;
 }) {
   const { title, english, body, related } = HELP[topic];
   return (
     <>
       <h2 id='help-title'>
-        {title}
-        {english && <span className='help-english'>{english}</span>}
+        {ownTitle ?? title}
+        {!ownTitle && english && <span className='help-english'>{english}</span>}
       </h2>
       {detail && detail.length > 0 && (
         <div className='help-detail'>
           <div className='help-detail-head'>你点的这一处</div>
-          {detail.map(line => (
-            <div key={line}>{line}</div>
+          {detail.map((line, index) => (
+            <div key={index}>{line}</div>
           ))}
         </div>
       )}
+      {topic === 'supply' && <ResourceLegend />}
       {body.map(paragraph => (
         <p key={paragraph}>{paragraph}</p>
       ))}
@@ -105,72 +114,48 @@ function HelpModal({
   onBack: () => void;
   onClose: () => void;
 }) {
-  const closeButton = useRef<HTMLButtonElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const page = pages[pages.length - 1];
-
+  // In braces: scrollTo can return a promise, which an effect must not.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    closeButton.current?.focus();
     scroller.current?.scrollTo(0, 0);
   }, [pages.length]);
 
   return (
-    <div
-      className='help-backdrop'
-      onClick={event => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className='help-modal'
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='help-title'
-      >
-        <div className='help-bar'>
-          {pages.length > 1 ? (
-            <button className='small' onClick={onBack}>
-              ← 返回
-            </button>
-          ) : (
-            <span />
-          )}
-          <button
-            ref={closeButton}
-            className='small help-close'
-            onClick={onClose}
-          >
-            关闭
+    <Modal
+      className='help-modal'
+      labelledBy='help-title'
+      bar={
+        pages.length > 1 && (
+          <button className='small' onClick={onBack}>
+            ← 返回
           </button>
-        </div>
-        <div className='help-body' ref={scroller}>
-          {page.target === 'index' ? (
-            <IndexPage onOpen={onOpen} />
-          ) : (
-            <TopicPage
-              topic={page.target}
-              detail={page.detail}
-              onOpen={onOpen}
-            />
-          )}
-        </div>
-        {page.target !== 'index' && (
+        )
+      }
+      foot={
+        page.target !== 'index' && (
           <div className='help-foot'>
             <button className='link' onClick={() => onOpen('index')}>
               全部规则
             </button>
           </div>
+        )
+      }
+      onClose={onClose}
+    >
+      <div className='modal-body' ref={scroller}>
+        {page.target === 'index' ? (
+          <IndexPage onOpen={onOpen} />
+        ) : (
+          <TopicPage
+            topic={page.target}
+            detail={page.detail}
+            title={page.title}
+            onOpen={onOpen}
+          />
         )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -179,13 +164,15 @@ export function HelpProvider({ children }: { children?: ReactNode }) {
   const [pages, setPages] = useState<Page[]>([]);
   const opener = useRef<Element | null>(null);
 
-  const open: OpenHelp = (target, detail) => {
+  const open: OpenHelp = (target, detail, title) => {
     opener.current = document.activeElement;
-    setPages([{ target, detail }]);
+    setPages([{ target, detail, title }]);
   };
   const close = () => {
     setPages([]);
-    if (opener.current instanceof HTMLElement) opener.current.focus();
+    if (opener.current instanceof HTMLElement) {
+      opener.current.focus({ preventScroll: true });
+    }
   };
 
   return (

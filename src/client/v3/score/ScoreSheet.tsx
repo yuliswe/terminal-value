@@ -10,6 +10,7 @@ import {
   type ScoreRows,
   scoreRows,
   shownRows,
+  winnersText,
 } from '#src/client/v3/score/score';
 import { companyOf } from '#src/v3/cards';
 import type { ScoreLine } from '#src/v3/types';
@@ -75,13 +76,10 @@ export function ScoreSheet({
   canReset: boolean;
   onReset: () => void;
 }) {
-  const winners = game.players.filter(
-    (_, index) => placeOf(game.scores, index) === 1
-  );
   return (
     <section className='scores'>
       <h2>
-        游戏结束 · {winners.map(player => player.name).join('、')} 获胜{' '}
+        {winnersText(game)} 获胜{' '}
         <Help topic='scoring' className='small-text'>
           分数怎么算
         </Help>

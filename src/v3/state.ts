@@ -130,10 +130,15 @@ export type GameState = {
   log: LogEntry[];
   /**
    * The turn as it stood at the last point that cannot be taken back: its start, a card
-   * drawn or turned up, another player's answer. Undo returns here.
+   * drawn or turned up, another player's answer. A restart returns here.
    */
   checkpoint: string | null;
+  /** The turn as it stood before each move since the checkpoint, oldest first. */
+  steps: string[];
+  /** Whether the last move alone can be taken back. */
   canUndo: boolean;
+  /** Whether everything since the checkpoint can be taken back. */
+  canRestart: boolean;
 };
 
 /** The public part of the state the rule queries read. */

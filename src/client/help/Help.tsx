@@ -14,12 +14,15 @@ function hintFor(target: HelpTarget): string {
  */
 export function Help({
   topic,
+  title,
   detail,
   className,
   style,
   children,
 }: {
   topic: HelpTarget;
+  /** A heading for this particular spot, in place of the topic's own. */
+  title?: string;
   /** Lines about this particular spot, shown above the general rule. */
   detail?: string[];
   className?: string;
@@ -35,7 +38,7 @@ export function Help({
       title={hintFor(topic)}
       onClick={event => {
         event.stopPropagation();
-        open(topic, detail);
+        open(topic, detail, title);
       }}
     >
       {children}

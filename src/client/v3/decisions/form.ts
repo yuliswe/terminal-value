@@ -1,4 +1,4 @@
-import type { Ask, Send } from '#src/client/v3/actions/useAskTwice';
+import type { Ask, Send } from '#src/client/v3/actions/useQuestion';
 import type { Decision, DecisionKind } from '#src/v3/state';
 import type { GameView } from '#src/v3/view';
 

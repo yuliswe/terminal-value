@@ -22,17 +22,16 @@ type Before = { cards: Snapshot; game: GameView };
 
 /** Numbers and markers that flash when they change. */
 const WATCHED = [
-  '.stats .help',
-  '.your-score',
+  '.stat b',
+  '.block-score',
+  '.bar-cash b',
   '.year strong',
   '.flow',
   '.track-cell',
-  '.standing',
-  '.slot',
   '.disc',
   '.marker',
   '.step',
-  '.chip.phil',
+  '.phil',
 ].join(', ');
 
 /** For these, only the element that just switched on is worth a flash. */
@@ -58,7 +57,7 @@ function snapshotCards(): Snapshot {
   for (const element of cards) {
     const rect = element.getBoundingClientRect();
     const { cardId } = element.dataset;
-    // A card in a pane that is not showing has no size.
+    // A card that is not showing has no size.
     if (cardId && rect.width > 0) spots.set(cardId, { element, rect });
   }
   return spots;
@@ -107,13 +106,9 @@ function offset(from: DOMRect, to: DOMRect, scale = 1): string {
 function anchor(name: string): DOMRect | null {
   const element = document.querySelector(`[data-anchor="${name}"]`);
   const rect = element?.getBoundingClientRect();
-  return rect && rect.width > 0 ? rect : null;
-}
-
-/** On a phone a place may be in another pane; then its tab stands in for it. */
-function anchorOrTab(name: string): DOMRect | null {
-  const tab = /^(hand|player)-/.test(name) ? 'tab-players' : 'tab-board';
-  return anchor(name) ?? anchor(tab);
+  if (rect && rect.width > 0) return rect;
+  // On a narrow screen the players are behind the button in the corner.
+  return name === 'side' ? null : anchor('side');
 }
 
 /** Shows the real card again once the copy that stood in for it has landed. */
@@ -225,13 +220,13 @@ function flyCards(was: Before, now: GameView): Set<Element> {
       continue;
     }
     fresh.add(spot.element);
-    const from = anchorOrTab(origin(was.game, now, cardId));
+    const from = anchor(origin(was.game, now, cardId));
     if (from) fly(cardId, from, spot, SMALL);
     else spot.element.animate([{ opacity: 0 }, { opacity: 1 }], FLY_MS);
   }
   for (const [cardId, spot] of was.cards) {
     if (after.has(cardId)) continue;
-    leave(spot, anchorOrTab(destination(was.game, now, cardId)));
+    leave(spot, anchor(destination(was.game, now, cardId)));
   }
   return fresh;
 }
@@ -266,6 +261,14 @@ function flashChanges(freshCards: Set<Element>, animate: boolean): void {
     if (old === undefined && card && freshCards.has(card)) continue;
     flash(element);
   }
+}
+
+/**
+ * Takes the numbers on the screen as they are, without a flash: for when the table shows
+ * something else although nothing in the game has changed.
+ */
+export function rememberNumbers(): void {
+  flashChanges(new Set(), false);
 }
 
 /**

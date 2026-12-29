@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Help } from '#src/client/help/Help';
 import { SETTLEMENT_STEPS } from '#src/client/help/settlementSteps';
+import { Modal } from '#src/client/Modal';
 import { PLAYER_COLORS } from '#src/client/v3/labels';
 import type { LogEntry } from '#src/v3/state';
 import type { GameView } from '#src/v3/view';
 
-const SHOWN = 120;
+/** Lines kept in the side column; only the last few of them have room. */
+const SHOWN = 40;
 
 /** How the settlement's log lines begin, and which step wrote them. */
 const STEP_OF: [start: string, step: number][] = [
@@ -44,36 +46,67 @@ function EntryPlayer({ game, entry }: { game: GameView; entry: LogEntry }) {
   );
 }
 
-export function LogPanel({ game }: { game: GameView }) {
+function Lines({
+  game,
+  count,
+  explained,
+}: {
+  game: GameView;
+  /** How many of the newest lines to show. */
+  count: number;
+  /** Whether a settlement line opens the step that wrote it. */
+  explained?: boolean;
+}) {
   const { log } = game;
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' });
-  }, [log.length]);
-
   return (
-    <aside className='log'>
-      <h3 className='log-head'>
-        记录
+    <>
+      {log.slice(-count).map((entry, index) => (
+        // Counted from the start of the log, so an old line keeps its key
+        // and only a new line is drawn fresh.
+        <div
+          className={`log-entry ${entry.kind}`}
+          key={Math.max(0, log.length - count) + index}
+        >
+          <span className='muted'>第 {entry.year} 年</span>{' '}
+          <EntryPlayer game={game} entry={entry} />
+          {explained ? <EntryText entry={entry} /> : entry.text}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The whole log, opened at its newest line. */
+function FullLog({ game, onClose }: { game: GameView; onClose: () => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const { length } = game.log;
+  useEffect(() => {
+    list.current?.scrollTo(0, list.current.scrollHeight);
+  }, [length]);
+  return (
+    <Modal className='log-modal' label='记录' bar={<h2>记录</h2>} onClose={onClose}>
+      <div className='modal-body' ref={list}>
+        <Lines game={game} count={length} explained />
+      </div>
+    </Modal>
+  );
+}
+
+/** The newest lines of the log. A tap opens all of it. */
+export function LogPanel({ game }: { game: GameView }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className='box log' onClick={() => setOpen(true)}>
+      <div className='log-head'>
+        <button className='log-open'>记录</button>
         <Help topic='index' className='rules-link'>
           规则说明
         </Help>
-      </h3>
-      <div className='log-list'>
-        {log.slice(-SHOWN).map((entry, index) => (
-          // Counted from the start of the log, so an old line keeps its key
-          // and only a new line is drawn fresh.
-          <div
-            className={`log-entry ${entry.kind}`}
-            key={Math.max(0, log.length - SHOWN) + index}
-          >
-            <span className='muted'>第 {entry.year} 年</span>{' '}
-            <EntryPlayer game={game} entry={entry} />
-            <EntryText entry={entry} />
-          </div>
-        ))}
-        <div ref={end} />
       </div>
-    </aside>
+      <div className='log-list'>
+        <Lines game={game} count={SHOWN} />
+      </div>
+      {open && <FullLog game={game} onClose={() => setOpen(false)} />}
+    </section>
   );
 }

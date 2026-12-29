@@ -132,20 +132,53 @@ export function trackLength(seat: Seat, holding: Holding): number {
   return card.steps1 + card.steps2 + (has(seat, holding, 'tam') ? 1 : 0);
 }
 
+/** What a company's current cash flow is made of; the parts add up to `total`. */
+export type CashFlowParts = {
+  printed: number;
+  growth: number;
+  efficiency: number;
+  /** 0 or below. */
+  impairment: number;
+  /** For needs your own companies supply. */
+  links: number;
+  /** What 集中派 adds to those links. */
+  focus: number;
+  /** What the company's own skill adds to those links. */
+  skill: number;
+  /** What lifts a mature or declining card back to 0. */
+  floor: number;
+  total: number;
+};
+
+export function cashFlowParts(seat: Seat, holding: Holding): CashFlowParts {
+  const card = companyOf(holding.cardId);
+  const { own } = supplyOf(seat, holding);
+  const growth = card.gains[holding.growth] ?? card.gains.at(-1) ?? 0;
+  const efficiency = 2 * holding.efficiency;
+  const impairment = 0 - 2 * holding.impairment;
+  const links = own * P.LINK;
+  const focus = hasSide(seat, 'FOC') ? own * P.FOC_ADD : 0;
+  const skill = card.skill === 'earlyrev' ? own * 2 : 0;
+  const sum =
+    card.cashFlow + growth + efficiency + impairment + links + focus + skill;
+  const mayLose = card.stage === 'S' || card.stage === 'G';
+  const total = mayLose ? sum : Math.max(sum, 0);
+  return {
+    printed: card.cashFlow,
+    growth,
+    efficiency,
+    impairment,
+    links,
+    focus,
+    skill,
+    floor: total - sum,
+    total,
+  };
+}
+
 /** Current cash flow: what the card yields a year before traits, macro cards and yearly skills. */
 export function cashFlowOf(seat: Seat, holding: Holding): number {
-  const card = companyOf(holding.cardId);
-  const perLink =
-    P.LINK +
-    (hasSide(seat, 'FOC') ? P.FOC_ADD : 0) +
-    (card.skill === 'earlyrev' ? 2 : 0);
-  const gain = card.gains[holding.growth] ?? card.gains.at(-1) ?? 0;
-  const value =
-    card.cashFlow +
-    gain +
-    2 * (holding.efficiency - holding.impairment) +
-    supplyOf(seat, holding).own * perLink;
-  return card.stage === 'S' || card.stage === 'G' ? value : Math.max(value, 0);
+  return cashFlowParts(seat, holding).total;
 }
 
 export function riskOf(seat: Seat, holding: Holding): number {
@@ -177,28 +210,93 @@ export function hasRoom(seat: Seat): boolean {
   return seat.holdings.length < holdingLimit(seat);
 }
 
-/** What buying the card from hand costs. Conditions read the multiple before the purchase moves it. */
+/** What can take money off a purchase: a philosophy side, a company skill or 流动性折价. */
+export type PriceCut = {
+  by: 'V' | 'N' | 'CON' | 'incubator' | 'distress' | 'illiq';
+  amount: number;
+};
+
+export type PriceParts = {
+  base: number;
+  /** The industry's multiple now. */
+  market: number;
+  /** The multiple this card is read at; the card's own skill can lower it. */
+  multiple: number;
+  /** `base` times `multiple`, the price before any cut. */
+  list: number;
+  cuts: PriceCut[];
+  /** The cuts never take the price below this. */
+  floor: number;
+  price: number;
+};
+
+function readMultiple(table: Table, card: CompanyCard): number {
+  const market = table.multiples[card.industry];
+  if (card.skill === 'deep') return P.MMIN;
+  if (card.skill === 'lowbeta')
+    return Math.min(market, table.bases[card.industry]);
+  return market;
+}
+
+function priceCuts(
+  table: Table,
+  seat: Seat,
+  card: CompanyCard,
+  illiquidity: boolean
+): PriceCut[] {
+  const base = table.bases[card.industry];
+  const market = table.multiples[card.industry];
+  const cuts: PriceCut[] = [];
+  if (hasSide(seat, 'V') && card.stage === 'M')
+    cuts.push({ by: 'V', amount: P.V_M });
+  if (hasSide(seat, 'V') && card.stage === 'D')
+    cuts.push({ by: 'V', amount: P.V_D });
+  if (hasSide(seat, 'N') && market <= base)
+    cuts.push({ by: 'N', amount: card.priceBase });
+  if (hasSide(seat, 'CON') && market < base)
+    cuts.push({ by: 'CON', amount: P.CON_DISC });
+  if (card.stage === 'S' && skillHolder(seat, 'incubator'))
+    cuts.push({ by: 'incubator', amount: 6 });
+  if (card.stage === 'D' && skillHolder(seat, 'distress'))
+    cuts.push({ by: 'distress', amount: 6 });
+  if (illiquidity) cuts.push({ by: 'illiq', amount: card.priceBase });
+  return cuts;
+}
+
+/**
+ * How the price of buying the card from hand comes about. Conditions read the multiple
+ * before the purchase moves it.
+ */
+export function purchaseParts(
+  table: Table,
+  seat: Seat,
+  card: CompanyCard,
+  illiquidity = false
+): PriceParts {
+  const multiple = readMultiple(table, card);
+  const list = card.priceBase * multiple;
+  const cuts = priceCuts(table, seat, card, illiquidity);
+  const floor = Math.max(1, Math.ceil(list / 2));
+  const cut = cuts.reduce((sum, { amount }) => sum + amount, 0);
+  return {
+    base: card.priceBase,
+    market: table.multiples[card.industry],
+    multiple,
+    list,
+    cuts,
+    floor,
+    price: Math.max(floor, list - cut),
+  };
+}
+
+/** What buying the card from hand costs. */
 export function purchasePrice(
   table: Table,
   seat: Seat,
   card: CompanyCard,
   illiquidity = false
 ): number {
-  const base = table.bases[card.industry];
-  const market = table.multiples[card.industry];
-  let multiple = market;
-  if (card.skill === 'deep') multiple = P.MMIN;
-  if (card.skill === 'lowbeta') multiple = Math.min(multiple, base);
-  const list = card.priceBase * multiple;
-  let price = list;
-  if (hasSide(seat, 'V'))
-    price -= card.stage === 'M' ? P.V_M : card.stage === 'D' ? P.V_D : 0;
-  if (hasSide(seat, 'N') && market <= base) price -= card.priceBase;
-  if (hasSide(seat, 'CON') && market < base) price -= P.CON_DISC;
-  if (card.stage === 'S' && skillHolder(seat, 'incubator')) price -= 6;
-  if (card.stage === 'D' && skillHolder(seat, 'distress')) price -= 6;
-  if (illiquidity) price -= card.priceBase;
-  return Math.max(1, Math.ceil(list / 2), price);
+  return purchaseParts(table, seat, card, illiquidity).price;
 }
 
 /** The base the market prices a held company on when it is sold, taken over or diluted. */
@@ -277,25 +375,71 @@ function dilutedLiquidation(holding: Holding): number {
   return markers === 1 ? Math.floor(value / 2) : 0;
 }
 
+export type TerminalParts = {
+  /** Where the multiple comes from; `liquidation` when the company scores that instead. */
+  by: 'risk' | 'K' | 'relval' | 'liquidation';
+  cashFlow: number;
+  risk: number;
+  /** The multiple before dilution markers; 0 when none is read. */
+  multiple: number;
+  /** Dilution markers of both kinds, and what they take off the multiple together. */
+  markers: number;
+  lost: number;
+  value: number;
+};
+
+function terminalMultiple(
+  table: Table,
+  seat: Seat,
+  holding: Holding
+): Pick<TerminalParts, 'by' | 'multiple'> {
+  const { industry } = companyOf(holding.cardId);
+  const market = table.multiples[industry];
+  const byRisk = P.TB - riskOf(seat, holding);
+  if (hasSide(seat, 'K'))
+    return {
+      by: 'K',
+      multiple: has(seat, holding, 'lowbeta')
+        ? Math.max(market, table.bases[industry])
+        : market,
+    };
+  return market > byRisk && has(seat, holding, 'relval')
+    ? { by: 'relval', multiple: market }
+    : { by: 'risk', multiple: byRisk };
+}
+
+/** How the points a company scores at the end come about, as it stands now. */
+export function terminalParts(
+  table: Table,
+  seat: Seat,
+  holding: Holding
+): TerminalParts {
+  const cashFlow = cashFlowOf(seat, holding);
+  const markers = dilutionMarkers(holding);
+  const risk = riskOf(seat, holding);
+  if (stageOf(holding) === 'D' && !holding.restructured)
+    return {
+      by: 'liquidation',
+      cashFlow,
+      risk,
+      multiple: 0,
+      markers,
+      lost: 0,
+      value: dilutedLiquidation(holding),
+    };
+  const { by, multiple } = terminalMultiple(table, seat, holding);
+  const lost = P.DIL_TM * markers;
+  const value = Math.max(0, Math.max(cashFlow, 0) * (multiple - lost));
+  return { by, cashFlow, risk, multiple, markers, lost, value };
+}
+
 /** What the company scores at the end, and the multiple that was read. */
 export function terminalValue(
   table: Table,
   seat: Seat,
   holding: Holding
 ): { value: number; multiple: number } {
-  const card = companyOf(holding.cardId);
-  const cashFlow = Math.max(cashFlowOf(seat, holding), 0);
-  if (stageOf(holding) === 'D' && !holding.restructured)
-    return { value: dilutedLiquidation(holding), multiple: 0 };
-  let multiple = P.TB - riskOf(seat, holding);
-  const market = table.multiples[card.industry];
-  if (hasSide(seat, 'K'))
-    multiple = has(seat, holding, 'lowbeta')
-      ? Math.max(market, table.bases[card.industry])
-      : market;
-  else if (has(seat, holding, 'relval')) multiple = Math.max(multiple, market);
-  const lost = P.DIL_TM * dilutionMarkers(holding);
-  const value = Math.max(0, cashFlow * (multiple - lost));
+  const { value, multiple } = terminalParts(table, seat, holding);
   return { value, multiple };
 }
 
@@ -585,6 +729,14 @@ export function yearIncome(
     macroAdjusted(table, seat, holding, cashFlowOf(seat, holding)) +
     skillIncome(table, seat, holding) +
     traitIncome(table, playerIndex, holding)
+  );
+}
+
+/** What all of a player's companies yield a year, before traits, macro cards and yearly skills. */
+export function totalCashFlow(seat: Seat): number {
+  return seat.holdings.reduce(
+    (sum, holding) => sum + cashFlowOf(seat, holding),
+    0
   );
 }
 

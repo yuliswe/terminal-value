@@ -20,6 +20,7 @@ export type GameView = Omit<
   | 'macroDeck'
   | 'players'
   | 'checkpoint'
+  | 'steps'
 > & {
   players: PlayerView[];
   companyDeckCount: number;
@@ -50,17 +51,20 @@ export function toView(state: GameState, viewer: number | null): GameView {
     macroDeck,
     players,
     checkpoint,
+    steps,
     ...shared
   } = state;
   void rng;
   void milestoneDeck;
   void checkpoint;
+  void steps;
   const awaited = awaitedPlayer(state);
   const mine = viewer !== null && viewer === awaited;
   return {
     ...shared,
     pending: shared.pending.map(decision => hideDrawn(decision, viewer)),
     canUndo: shared.canUndo && state.turn?.playerIndex === viewer,
+    canRestart: shared.canRestart && state.turn?.playerIndex === viewer,
     players: players.map((player, index) => ({
       ...player,
       hand: index === viewer ? player.hand : [],

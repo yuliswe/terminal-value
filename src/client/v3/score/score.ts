@@ -18,6 +18,14 @@ export function placeOf(lines: ScoreLine[], playerIndex: number): number {
   return 1 + ahead.length;
 }
 
+/** The names of everyone in first place. */
+export function winnersText(game: GameView): string {
+  return game.players
+    .filter((_, index) => placeOf(game.scores, index) === 1)
+    .map(player => player.name)
+    .join('、');
+}
+
 /** Everyone's score line, best first. */
 export function ranked(lines: ScoreLine[]): ScoreLine[] {
   return [...lines].sort((a, b) => b.total - a.total || b.cash - a.cash);

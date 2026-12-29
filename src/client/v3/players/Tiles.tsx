@@ -22,33 +22,30 @@ function sideOf(id: SideId): { tile: TileSpec; side: Side } | undefined {
   return undefined;
 }
 
-function Committed({ id }: { id: SideId }) {
-  const found = sideOf(id);
-  if (!found) return null;
-  return (
-    <Help
-      topic='philosophy'
-      className='chip phil'
-      detail={[found.tile.name, ...sideLines(found.side)]}
-    >
-      {found.side.name}
-    </Help>
-  );
+/** What the popup says about one player's tiles: both sides while a tile is still open. */
+function tileDetail(committed: SideId[], open: TileSpec[]): string[] {
+  return [
+    ...committed.flatMap(id => {
+      const found = sideOf(id);
+      return found ? [`${found.tile.name}，已经翻定。`, ...sideLines(found.side)] : [];
+    }),
+    ...open.flatMap(tile => [
+      `${tile.name}，还没有翻定。`,
+      ...tile.sides.flatMap(sideLines),
+    ]),
+  ];
 }
 
-function OpenTile({ tile }: { tile: TileSpec }) {
-  return (
-    <Help
-      topic='philosophy'
-      className='chip phil-open'
-      detail={[`${tile.name}，还没有翻定。`, ...tile.sides.flatMap(sideLines)]}
-    >
-      {tile.name}：{tile.sides.map(side => side.name).join(' / ')}
-    </Help>
-  );
+function openText(open: TileSpec[], own: boolean, committed: number): string {
+  if (open.length === 0) return '';
+  if (!own) return `还有 ${open.length} 块没翻定`;
+  const names = open
+    .map(tile => tile.sides.map(side => side.name).join(' / '))
+    .join(' · ');
+  return `${names}（${committed === 0 ? '都' : '还'}没翻定）`;
 }
 
-/** The sides a player has committed, and the tiles still open. */
+/** The philosophy sides a player has committed, and the tiles still open. */
 export function Tiles({
   game,
   playerIndex,
@@ -57,19 +54,24 @@ export function Tiles({
   playerIndex: number;
 }) {
   const player = game.players[playerIndex];
+  const own = game.you === playerIndex;
   const open = TILES.filter(tile => openTiles(player).includes(tile.id));
+  const committed = player.sides.flatMap(id => sideOf(id)?.side.name ?? []);
+  const text = [...committed, openText(open, own, committed.length)]
+    .filter(Boolean)
+    .join(' · ');
+  if (!text) return null;
   return (
-    <span className='tile-chips'>
-      {player.sides.map(id => (
-        <Committed key={id} id={id} />
-      ))}
-      {game.you === playerIndex
-        ? open.map(tile => <OpenTile key={tile.id} tile={tile} />)
-        : open.length > 0 && (
-            <Help topic='philosophy' className='muted small-text'>
-              还有 {open.length} 块理念没翻定
-            </Help>
-          )}
-    </span>
+    <Help
+      topic='philosophy'
+      className='phil'
+      title={`${player.name} 的投资理念`}
+      detail={[
+        ...tileDetail(player.sides, own ? open : []),
+        ...(!own && open.length > 0 ? [`还有 ${open.length} 块没翻定。`] : []),
+      ]}
+    >
+      {text}
+    </Help>
   );
 }

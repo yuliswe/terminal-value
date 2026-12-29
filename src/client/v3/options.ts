@@ -1,5 +1,5 @@
 import { cardOf, companyOf } from '#src/v3/cards';
-import type { Action } from '#src/v3/game';
+import type { Action, BackAction } from '#src/v3/game';
 import { upgradesOf } from '#src/v3/rules';
 import type { ActionSlot, Holding } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
@@ -7,7 +7,7 @@ import type { GameView } from '#src/v3/view';
 export type OptionOf<K extends Action['kind']> = Extract<Action, { kind: K }>;
 
 /** Sends an action to the server. */
-export type OnAction = (action: Action | { kind: 'undo' }) => void;
+export type OnAction = (action: Action | BackAction) => void;
 
 /** What the server says the viewer may do right now, narrowed to one kind of action. */
 export function optionsOf<K extends Action['kind']>(
@@ -64,8 +64,8 @@ function drawsCards(cardId: string): boolean {
 }
 
 /**
- * Why this action cannot be taken back with 撤销, or null when it can. The rules already
- * allowed the action; this only decides whether to ask the player twice.
+ * Why this action cannot be taken back with 撤回上一步, or null when it can. The rules already
+ * allowed the action; this only decides whether to warn the player.
  */
 export function finalBecause(game: GameView, action: Action): string | null {
   switch (action.kind) {

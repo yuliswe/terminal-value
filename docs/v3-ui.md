@@ -43,6 +43,10 @@ the server and for the new browser client. The rulebook text is `docs/v3-rules.t
 
 ## Phase 2: browser client
 
+The table's layout, what stands on a card and what is in a popup are specified in
+`docs/v3-layout.md`, which replaces the arrangement described below wherever the two
+differ. The rules of the road still hold.
+
 New components under `src/client/v3/`; `RoomScreen` renders them. Keep the existing
 shell (Home, Lobby, RoomScreen, api, useRoom, Help/HelpProvider, pane tabs, styles).
 All text in Chinese. Works at 390 px wide and on ultra-wide screens.

@@ -1,5 +1,5 @@
 import { finalBecause } from '#src/client/v3/options';
-import { needStates, orderWith, supplyLinks } from '#src/client/v3/table';
+import { needStates, orderWith } from '#src/client/v3/table';
 import { COMPANIES } from '#src/v3/data/companies';
 import { legalOptions } from '#src/v3/options';
 import { supplyOf } from '#src/v3/rules';
@@ -50,14 +50,6 @@ describe('where the needs of a company come from', () => {
         if (own.length !== supplyOf(seat, holding).own)
           throw new Error(`${card.name} next to ${other.name}`);
       }
-  });
-
-  it('points out market cards that fit the supply chain either way', () => {
-    const state = scenario(2);
-    give(state, 0, '天枢精机');
-    expect(supplyLinks(state.players[0], id('黑石煤业'))[0]).toContain('能源');
-    give(state, 0, '黑石煤业');
-    expect(supplyLinks(state.players[0], id('沃土化肥'))).toEqual([]);
   });
 });
 

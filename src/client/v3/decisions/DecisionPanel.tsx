@@ -1,8 +1,8 @@
-import { useAskTwice } from '#src/client/v3/actions/useAskTwice';
+import { HelpMark } from '#src/client/help/Help';
+import { BackButtons } from '#src/client/v3/actions/BackButtons';
+import { useQuestion } from '#src/client/v3/actions/useQuestion';
 import { AnswerBid, Bid } from '#src/client/v3/decisions/Bidding';
-import { Founder } from '#src/client/v3/decisions/Founder';
-import { Discard, Keep, PickMarket } from '#src/client/v3/decisions/PickCards';
-import { Default, Lender, Spinout } from '#src/client/v3/decisions/PickCompany';
+import { ChooseCards } from '#src/client/v3/decisions/ChooseCards';
 import { Reinvest } from '#src/client/v3/decisions/Reinvest';
 import { Takeover } from '#src/client/v3/decisions/Takeover';
 import { Tile } from '#src/client/v3/decisions/Tile';
@@ -11,52 +11,80 @@ import type { OnAction } from '#src/client/v3/options';
 import type { Decision, DecisionKind } from '#src/v3/state';
 import type { GameView } from '#src/v3/view';
 
+type PanelProps = {
+  game: GameView;
+  me: number;
+  decision: Decision;
+  onAction: OnAction;
+};
+
 type AnyDecision = Omit<DecisionProps<DecisionKind>, 'decision'> & {
   decision: Decision;
 };
 
 function DecisionForm({ decision, ...rest }: AnyDecision) {
   switch (decision.kind) {
-    case 'founder':
-      return <Founder {...rest} decision={decision} />;
     case 'bid':
       return <Bid {...rest} decision={decision} />;
     case 'answerBid':
       return <AnswerBid {...rest} decision={decision} />;
-    case 'keep':
-      return <Keep {...rest} decision={decision} />;
-    case 'pickMarket':
-      return <PickMarket {...rest} decision={decision} />;
-    case 'lender':
-      return <Lender {...rest} decision={decision} />;
     case 'takeover':
       return <Takeover {...rest} decision={decision} />;
-    case 'spinout':
-      return <Spinout {...rest} decision={decision} />;
     case 'reinvest':
       return <Reinvest {...rest} decision={decision} />;
-    case 'default':
-      return <Default {...rest} decision={decision} />;
     case 'tile':
       return <Tile {...rest} decision={decision} />;
-    case 'discard':
-      return <Discard {...rest} decision={decision} />;
+    // The others are answered by choosing cards.
+    default:
+      return null;
   }
 }
 
-/** The choice the game is waiting for the viewer to make. */
-export function DecisionPanel({
+/** Cards the viewer has just been dealt and has to choose among. */
+function DealtCards({
   game,
   me,
   decision,
   onAction,
-}: {
-  game: GameView;
-  me: number;
-  decision: Decision;
-  onAction: OnAction;
-}) {
-  const { send, ask, question } = useAskTwice(game, onAction);
+}: PanelProps & { decision: Extract<Decision, { kind: 'founder' | 'keep' }> }) {
+  const founder = decision.kind === 'founder';
+  return (
+    <ChooseCards
+      game={game}
+      me={me}
+      kind={decision.kind}
+      cardIds={decision.options}
+      onAction={onAction}
+      title={
+        <>
+          {founder
+            ? `选一家创始公司，按当前价格买下，另一张弃掉。你有 ${game.players[me].cash} 现金。`
+            : `你抽到了 ${decision.options.length} 张驱动牌，留 ${decision.kind === 'keep' ? decision.keep : 0} 张，其余弃掉`}{' '}
+          <HelpMark topic={founder ? 'founder' : 'research'} />
+        </>
+      }
+    />
+  );
+}
+
+/** The choice the game is waiting for the viewer to make, when it needs a form. */
+export function DecisionPanel(props: PanelProps) {
+  const { decision } = props;
+  return decision.kind === 'founder' || decision.kind === 'keep' ? (
+    <DealtCards {...props} decision={decision} />
+  ) : (
+    <AskedForm {...props} />
+  );
+}
+
+/** A decision in words or numbers; a final one is asked about once before it is sent. */
+function AskedForm({
+  game,
+  me,
+  decision,
+  onAction,
+}: PanelProps) {
+  const { send, ask, question, cancel } = useQuestion(game, onAction);
   return (
     <>
       {question}
@@ -68,6 +96,9 @@ export function DecisionPanel({
           send={send}
           ask={ask}
         />
+      </div>
+      <div className='row form-end'>
+        <BackButtons onStep={question ? cancel : undefined} />
       </div>
     </>
   );

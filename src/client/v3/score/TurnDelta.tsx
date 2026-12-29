@@ -1,12 +1,9 @@
 import { Help } from '#src/client/help/Help';
 import { plain, signed } from '#src/client/v3/labels';
-import {
-  rowName,
-  type ScoreRows,
-  scoreDetail,
-  scoreRows,
-} from '#src/client/v3/score/score';
+import { rowName, scoreDetail } from '#src/client/v3/score/score';
+import { type TurnChanges, turnChanges } from '#src/client/v3/score/turnChanges';
 import type { TurnStart } from '#src/client/v3/score/turnStart';
+import type { MilestoneId } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 function deltaClass(delta: number): string {
@@ -14,31 +11,37 @@ function deltaClass(delta: number): string {
   return delta < 0 ? 'down' : '';
 }
 
-function RowChanges({
-  game,
-  me,
-  start,
-}: {
-  game: GameView;
-  me: number;
-  start: TurnStart;
-}) {
-  const line = game.scores[me];
-  const now = scoreRows(game, line);
-  const was = start.players[me].rows;
-  const changed = (Object.keys(now) as (keyof ScoreRows)[]).filter(
-    row => now[row] !== was[row]
-  );
+function RowChanges({ line, rows }: TurnChanges) {
   return (
     <div className='turn-delta-rows'>
-      {changed.map(row => (
+      {rows.map(({ row, change }) => (
         <span key={row}>
           {rowName(row, line)}{' '}
-          <b className={deltaClass(now[row] - was[row])}>
-            {signed(now[row] - was[row])}
-          </b>
+          <b className={deltaClass(change)}>{signed(change)}</b>
         </span>
       ))}
+    </div>
+  );
+}
+
+/** What will bring or cost cash in the years to come. More interest is the bad direction. */
+function NotScoredYet({ cashFlow, interest }: TurnChanges) {
+  if (cashFlow === 0 && interest === 0) return null;
+  return (
+    <div className='turn-delta-rows not-scored'>
+      <span>还没算进分数：</span>
+      {cashFlow !== 0 && (
+        <span>
+          <Help topic='cashFlow'>每年现金流</Help>{' '}
+          <b className={deltaClass(cashFlow)}>{signed(cashFlow)}</b>
+        </span>
+      )}
+      {interest !== 0 && (
+        <span>
+          <Help topic='debt'>每年利息</Help>{' '}
+          <b className={deltaClass(-interest)}>{signed(interest)}</b>
+        </span>
+      )}
     </div>
   );
 }
@@ -59,19 +62,22 @@ export function TurnDelta({
   game,
   me,
   start,
+  claim,
 }: {
   game: GameView;
   me: number;
   start: TurnStart;
+  /** The milestone chosen to be taken with the end of the turn. */
+  claim?: MilestoneId;
 }) {
-  const line = game.scores[me];
-  const before = start.players[me].total;
+  const changes = turnChanges(game, me, start, claim);
+  const { before, line } = changes;
   const delta = line.total - before;
   const others = otherChanges(game, me, start);
   return (
     <div className='turn-delta'>
       <div className='turn-delta-head'>
-        <Help topic='scoreTrack' detail={scoreDetail(game, line)}>
+        <Help topic='scoreTrack' detail={scoreDetail(game, game.scores[me])}>
           这个回合对你分数的影响
         </Help>
         ：
@@ -82,7 +88,8 @@ export function TurnDelta({
           {delta === 0 ? '没有变化' : signed(delta)}
         </b>
       </div>
-      <RowChanges game={game} me={me} start={start} />
+      <RowChanges {...changes} />
+      <NotScoredYet {...changes} />
       {others.length > 0 && (
         <div className='small-text muted'>
           别人的分数也变了：{others.join('，')}

@@ -205,8 +205,18 @@ function perform(
   return state;
 }
 
+/** Going back within a turn: one move, or everything since the last checkpoint. */
+export type BackAction = { kind: 'undo' } | { kind: 'restart' };
+
+/** The state without its own history, so that one snapshot never holds another. */
 function snapshot(state: GameState): string {
-  return JSON.stringify({ ...state, checkpoint: null, canUndo: false });
+  return JSON.stringify({
+    ...state,
+    checkpoint: null,
+    steps: [],
+    canUndo: false,
+    canRestart: false,
+  });
 }
 
 /** Whether a card was drawn or turned up, which nobody can take back. */
@@ -228,15 +238,22 @@ function sameTurn(before: GameState, after: GameState): boolean {
   );
 }
 
-/** Moves the checkpoint up to here when what just happened cannot be undone. */
-function markCheckpoint(
+/** Forgets everything that could be taken back; `checkpoint` is where a restart goes now. */
+function startHistory(state: GameState, checkpoint: string | null): void {
+  state.checkpoint = checkpoint;
+  state.steps = [];
+  state.canUndo = false;
+  state.canRestart = false;
+}
+
+/** Remembers the move just made, or moves the checkpoint up when it cannot be undone. */
+function recordStep(
   before: GameState,
   after: GameState,
   playerIndex: number
 ): void {
   if (after.phase !== 'playing' || after.pending.length > 0) {
-    after.checkpoint = null;
-    after.canUndo = false;
+    startHistory(after, null);
     return;
   }
   const final =
@@ -244,18 +261,35 @@ function markCheckpoint(
     !sameTurn(before, after) ||
     revealed(before, after) ||
     after.turn?.playerIndex !== playerIndex;
-  if (final) after.checkpoint = snapshot(after);
-  after.canUndo = !final && snapshot(after) !== after.checkpoint;
+  if (final) {
+    startHistory(after, snapshot(after));
+    return;
+  }
+  after.steps = [...before.steps, snapshot(before)];
+  after.canUndo = true;
+  after.canRestart = true;
 }
 
-/** Takes back everything the player has done this turn since the last checkpoint. */
-function undo(state: GameState, playerIndex: number): GameState {
+/** Takes back the last move, or all of them since the checkpoint. */
+function goBack(
+  state: GameState,
+  playerIndex: number,
+  { kind }: BackAction
+): GameState {
   if (state.turn?.playerIndex !== playerIndex || state.pending.length > 0)
     throw new Error('Not your turn');
-  if (!state.canUndo || !state.checkpoint)
-    throw new Error('Nothing to take back');
-  const restored = JSON.parse(state.checkpoint) as GameState;
-  return { ...restored, checkpoint: state.checkpoint, canUndo: false };
+  const { checkpoint } = state;
+  const steps = kind === 'undo' ? state.steps.slice(0, -1) : [];
+  const target = kind === 'undo' ? state.steps.at(-1) : checkpoint;
+  const possible = kind === 'undo' ? state.canUndo : state.canRestart;
+  if (!possible || !target) throw new Error('Nothing to take back');
+  return {
+    ...(JSON.parse(target) as GameState),
+    checkpoint,
+    steps,
+    canUndo: steps.length > 0,
+    canRestart: target !== checkpoint,
+  };
 }
 
 /**
@@ -265,12 +299,13 @@ function undo(state: GameState, playerIndex: number): GameState {
 export function applyAction(
   current: GameState,
   playerIndex: number,
-  action: Action | { kind: 'undo' }
+  action: Action | BackAction
 ): GameState {
   if (current.phase === 'finished') throw new Error('The game is over');
-  if (action.kind === 'undo') return undo(current, playerIndex);
+  if (action.kind === 'undo' || action.kind === 'restart')
+    return goBack(current, playerIndex, action);
   const state = perform(current, playerIndex, action);
-  markCheckpoint(current, state, playerIndex);
+  recordStep(current, state, playerIndex);
   return state;
 }
 

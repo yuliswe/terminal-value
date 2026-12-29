@@ -12,7 +12,7 @@ const MESSAGES: [piece: string, shown: string][] = [
   ['The game is over', '这一局已经结束'],
   ['The game is waiting for a decision', '要先等一位玩家做完决定'],
   ['The game is not waiting for', '这个决定已经做完了'],
-  ['Nothing to take back', '没有可以撤销的步骤'],
+  ['Nothing to take back', '没有可以撤回的步骤'],
   ['Take an action, or pass', '先做一个行动或者空过，才能结束回合'],
   ['You have already taken your action', '这个回合的行动已经做过了'],
   ['You have already acted', '这个回合已经做过事了，不能再空过'],

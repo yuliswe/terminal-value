@@ -77,7 +77,14 @@ export function loadTurnStart(roomId: string): TurnStart | null {
   const stored = readStored(`terminal-value:turn:${roomId}`);
   if (!stored) return null;
   try {
-    return JSON.parse(stored) as TurnStart | null;
+    const start = JSON.parse(stored) as TurnStart | null;
+    // One kept by an earlier version of the page lacks figures the comparison needs.
+    const whole = start?.players.every(
+      player =>
+        typeof player.cashFlow === 'number' &&
+        typeof player.interest === 'number'
+    );
+    return whole ? start : null;
   } catch {
     return null;
   }

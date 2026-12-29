@@ -1,6 +1,4 @@
 import { companyOf } from '#src/v3/cards';
-import { ELEMENT_NAME } from '#src/v3/data/names';
-import { newHolding } from '#src/v3/holding';
 import {
   missingNeeds,
   supplierOf,
@@ -75,25 +73,6 @@ export function orderWith(
   return null;
 }
 
-/** What a card would do for the supply chain of a player who does not own it yet. */
-export function supplyLinks(seat: Seat, cardId: string): string[] {
-  const card = companyOf(cardId);
-  const helps = seat.holdings.flatMap(holding =>
-    missingNeeds(seat, holding)
-      .filter(need => card.provides.includes(need))
-      .map(need => `补上${nameOf(holding.cardId)}缺的${ELEMENT_NAME[need]}`)
-  );
-  const helped = card.needs.flatMap(need => {
-    const supplier = seat.holdings.find(holding =>
-      companyOf(holding.cardId).provides.includes(need)
-    );
-    return supplier
-      ? [`${nameOf(supplier.cardId)}能供它${ELEMENT_NAME[need]}`]
-      : [];
-  });
-  return [...new Set([...helps, ...helped])];
-}
-
 /** What the company would score without any dilution marker on it. */
 export function undilutedValue(
   game: GameView,
@@ -102,25 +81,4 @@ export function undilutedValue(
 ): number {
   const clean = { ...holding, diluted: false, pillMarkers: 0 };
   return terminalValue(game, seat, clean).value;
-}
-
-/** Points these dilution markers would take off the company as it stands now. */
-export function dilutionCost(
-  game: GameView,
-  seat: Seat,
-  holding: Holding,
-  added: Pick<Partial<Holding>, 'diluted' | 'pillMarkers'>
-): number {
-  const now = terminalValue(game, seat, holding).value;
-  return now - terminalValue(game, seat, { ...holding, ...added }).value;
-}
-
-/** The seat and holding as they would be right after buying the card for this price. */
-export function asIfBought(
-  seat: Seat,
-  cardId: string,
-  price: number
-): { seat: Seat; holding: Holding } {
-  const holding = newHolding(cardId, price);
-  return { seat: { ...seat, holdings: [...seat.holdings, holding] }, holding };
 }

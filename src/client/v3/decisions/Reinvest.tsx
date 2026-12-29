@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Help, HelpMark } from '#src/client/help/Help';
+import { HelpMark } from '#src/client/help/Help';
 import type { DecisionProps } from '#src/client/v3/decisions/form';
+import { classes } from '#src/client/v3/labels';
 import { type OptionOf, optionsOf } from '#src/client/v3/options';
 import { companyOf } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
 import { stepBlock } from '#src/v3/growth';
-import { interestDue, trackLength, upgradesOf } from '#src/v3/rules';
+import { trackLength, upgradesOf } from '#src/v3/rules';
 import { reinvestPrice } from '#src/v3/settlement';
 import type { Holding, Seat } from '#src/v3/types';
 
@@ -17,14 +18,12 @@ const BLOCKS = {
   needs: '下一格是升级格，要素没有配齐，走不了',
 } as const;
 
-/** What the next cell brings, read off the card. */
-function gainNote(holding: Holding): string {
-  const card = companyOf(holding.cardId);
+/** Which cell comes next. What it brings stands on the card. */
+function nextNote(holding: Holding): string {
   const next = holding.growth + 1;
-  const gain = card.gains[next] - card.gains[holding.growth];
   const upgrades =
     upgradesOf({ ...holding, growth: next }) > upgradesOf(holding);
-  return `走到第 ${next} 格，现金流 +${gain}${upgrades ? '，并且升级' : ''}`;
+  return `走到第 ${next} 格${upgrades ? '，并且升级' : ''}`;
 }
 
 function blockNote(seat: Seat, holding: Holding): string {
@@ -44,14 +43,17 @@ function DiscountToggle({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label className='check'>
-      <input
-        type='checkbox'
-        checked={checked}
-        onChange={event => onChange(event.target.checked)}
-      />
-      {label} <HelpMark topic={topic} />
-    </label>
+    <div className='check'>
+      <button
+        className={classes('toggle', checked && 'chosen')}
+        aria-pressed={checked}
+        onClick={() => onChange(!checked)}
+      >
+        {checked ? '✓ ' : ''}
+        {label}
+      </button>
+      <HelpMark topic={topic} />
+    </div>
   );
 }
 
@@ -97,7 +99,7 @@ function CompanyRow(
           {holding.growth} / {trackLength(player, holding)} 格
         </span>
         <span className='row-note'>
-          {mine.length > 0 ? gainNote(holding) : blockNote(player, holding)}
+          {mine.length > 0 ? nextNote(holding) : blockNote(player, holding)}
         </span>
       </span>
       {wanted ? (
@@ -120,7 +122,7 @@ export function Reinvest(props: DecisionProps<'reinvest'>) {
     compound: false,
     spill: false,
   });
-  // A discount that has been spent is no longer offered, so its switch goes off by itself.
+  // A discount that has been spent is no longer offered, so its button goes away by itself.
   const offered: Discounts = {
     compound: options.some(option => option.compound),
     spill: options.some(option => option.spill),
@@ -138,9 +140,7 @@ export function Reinvest(props: DecisionProps<'reinvest'>) {
         再投资：付钱让公司走一格，也可以不付 <HelpMark topic='reinvest' />
       </h4>
       <p>
-        你有 <b>{player.cash}</b> 现金。下一步要付{' '}
-        <Help topic='debt'>利息</Help>和欠款{' '}
-        {interestDue(game, player) + player.owed}。
+        你有 <b>{player.cash}</b> 现金。
       </p>
       {offered.compound && (
         <DiscountToggle

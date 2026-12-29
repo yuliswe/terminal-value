@@ -1,5 +1,5 @@
-import { Help } from '#src/client/help/Help';
-import { classes, PLAYER_COLORS } from '#src/client/v3/labels';
+import { Help, HelpMark } from '#src/client/help/Help';
+import { PLAYER_COLORS } from '#src/client/v3/labels';
 import { MILESTONES } from '#src/v3/data/milestones';
 import { P } from '#src/v3/data/params';
 import { milestoneMet } from '#src/v3/rules';
@@ -23,9 +23,10 @@ function MilestoneCard({ game, id }: { game: GameView; id: MilestoneId }) {
   const { name, text } = milestoneOf(id);
   const met = game.you !== null && milestoneMet(game, game.you, id);
   return (
-    <div className={classes('milestone', met && 'met')}>
+    <div className='milestone'>
       <Help
         topic='milestone'
+        className='milestone-name'
         detail={[
           `「${name}」：${text}`,
           met
@@ -33,47 +34,51 @@ function MilestoneCard({ game, id }: { game: GameView; id: MilestoneId }) {
             : '你现在还不满足条件。',
         ]}
       >
-        <strong>{name}</strong>
-      </Help>{' '}
-      <span className='small-text'>{P.MSR_PTS} 分</span>
-      {met && <span className='chip met-badge'>你满足了</span>}
-      <div className='small-text'>{text}</div>
+        {name}
+      </Help>
+      <div>{text}</div>
     </div>
   );
 }
 
-/** The milestones face up, and how close each player is to ending the game. */
-export function Milestones({ game }: { game: GameView }) {
-  const needed = milestonesToEnd(game);
+/** The ones already taken, each with who has it. A new one has filled their place in the row. */
+function Claimed({ game }: { game: GameView }) {
+  const taken = game.players.flatMap((player, playerIndex) =>
+    player.milestones.map(id => ({ id, playerIndex, name: player.name }))
+  );
+  if (taken.length === 0) return null;
   return (
-    <>
+    <div className='claimed'>
+      已拿走：
+      {taken.map(({ id, playerIndex, name }) => (
+        <span key={id}>
+          「{milestoneOf(id).name}」
+          <b style={{ color: PLAYER_COLORS[playerIndex] }}>{name}</b>{' '}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The milestones face up, side by side, with their full conditions. */
+export function Milestones({ game }: { game: GameView }) {
+  return (
+    <section className='box milestones-box'>
       <h3>
-        <Help topic='milestone'>里程碑</Help> · 每张只有一个人能拿 ·{' '}
-        <Help topic='endgame'>有人拿到第 {needed} 张就触发终局</Help>
+        里程碑{' '}
+        <HelpMark
+          topic='milestone'
+          detail={[
+            `每张只有一个人能拿，每张 ${P.MSR_PTS} 分。有人拿到第 ${milestonesToEnd(game)} 张就触发终局。`,
+          ]}
+        />
       </h3>
       <div className='milestones'>
         {game.milestoneRow.map(id => (
           <MilestoneCard key={id} game={game} id={id} />
         ))}
-        <div className='milestone-counts'>
-          {game.players.map((player, index) => (
-            <Help
-              key={player.id}
-              topic='milestone'
-              className='slot'
-              detail={[
-                `${player.name}拿了 ${player.milestones.length} 张${player.milestones.length ? `：${player.milestones.map(id => milestoneOf(id).name).join('、')}` : ''}。`,
-              ]}
-            >
-              <span
-                className='seat-dot'
-                style={{ background: PLAYER_COLORS[index] }}
-              />
-              {player.name} {player.milestones.length} / {needed}
-            </Help>
-          ))}
-        </div>
       </div>
-    </>
+      <Claimed game={game} />
+    </section>
   );
 }

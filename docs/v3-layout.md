@@ -1,0 +1,274 @@
+# Table layout redesign (approved design)
+
+The owner approved a design mock for the game table. This document is the
+specification for building it in the client. It replaces the current layout
+on wide screens and changes what a card shows on every screen.
+
+Nothing in the rules engine or the server changes. This is client work only,
+plus whatever the client needs added to `GameView` to show a breakdown that
+the engine already computes.
+
+## Reference files (read these first)
+
+All outside the repository, read-only:
+
+- `/home/claude/design-layout/project/Main.dc.html` is the mock, a template
+  with inline styles and a script at the bottom that builds the sample data.
+  It is the precise source for sizes, colours, paddings and order. Ignore the
+  `sc-for` / `sc-if` template tags; read them as loops and conditions.
+- `/home/claude/design-layout/project/Other.dc.html` is the same table when it
+  is another player's turn and the viewer is looking at that player.
+- `/home/claude/design-layout/project/Wide.dc.html` is the same table at
+  2200 px wide.
+- `/home/claude/design-layout/project/Popups.dc.html` lists which texts moved
+  into popups, shows five sample popups and the resource colour legend.
+- `/home/claude/design-layout/reference/overview-1366x950.png` is a picture of
+  the mock (half scale).
+- `/home/claude/design-layout/drivers_art.js` holds the fourteen driver-card
+  illustrations as SVG strings keyed by the card's Chinese name.
+  `/home/claude/design-layout/reference/driver-art-sheet.png` shows them.
+- `/home/claude/design-layout/measure/measure.mjs` is the script that measured
+  every card's content height at 172 px wide (see "Card size").
+
+A first attempt at this redesign was rejected and is in `git stash` (stash@{0},
+"rejected first one-screen layout"). It shrank cards into "mini cards", which
+the owner refused: **no information may be removed from a card to make things
+fit.** You may look at it for the app-shell and wide/phone split, but do not
+restore its card or sidebar design.
+
+## Goals, in the owner's words
+
+- On a 13-inch iPad in landscape (1366 × ~950 visible) the whole table is on
+  one screen: the market, one player's companies, the hand, and the side
+  column. No page scrolling.
+- The browser's pull-to-refresh must be off, because it fights with scrolling
+  inside the table.
+- Rearranging is allowed; reducing information is not.
+- Explanatory text that a player only needs to read once goes into popups.
+
+## App shell
+
+- The page never scrolls. `html, body` fixed to the viewport, `overflow:
+  hidden`, `overscroll-behavior: none` (this is what disables pull-to-refresh;
+  also set it on any inner scroller as `contain`).
+- Wide layout applies from about 1100 px of width. Below that keep a phone
+  layout (stacked sections, vertical scroll inside the app, still no
+  pull-to-refresh) that uses the new card design. Phones at 390 px must stay
+  fully playable; every action that works today must still work.
+- Two columns: the main column on the left and a fixed 288 px side column on
+  the right. The main column is at most 1065 px wide (six cards of 172 px, five
+  4 px gaps, section padding). On wider screens the pair is centred and the
+  margins stay empty. Inside the main column every row is packed to the left;
+  nothing is pushed to the far right edge.
+- On a short screen (a 13-inch laptop has about 830 px of height) the main
+  column still fits (about 795 px). The side column scrolls inside itself when
+  it is taller than the screen.
+
+## Main column, top to bottom
+
+1. **Public market** section, tinted light blue (`#e3ecfb`, border `#b4c6ea`).
+   Header: title, a "?" help mark, then the counts "公司牌库 N · 驱动牌库 N ·
+   弃牌 N". One row of cards.
+2. **Companies** section, tinted light green (`#e2f2e7`, border `#a9d2b8`).
+   Header: "你的公司" or "<name> 的公司", "?", "n / limit 家", then one chip
+   per player (你, then the others). The chip of the player being viewed is
+   filled dark. One row of that player's company cards.
+3. **Action bar**, only while it is the viewer's turn. Yellow (`#fff3c4`,
+   2 px border `#f2b632`), full width of the column, one line: a "轮到你了"
+   tag, "现金 N · 今年第 a / b 个行动", the five action buttons (调研 收购 经营
+   融资 退出; a used one is greyed with "已用"), a divider, "外购 · n 个", 撤销,
+   结束回合, "?". All packed left. When it is not the viewer's turn the bar is
+   not rendered at all. Whatever the current UI shows as the waiting state or
+   a pending decision for the viewer still needs a place: put decisions that
+   the viewer must answer (bids, keep cards, takeover answers, and so on) in
+   the same slot as the bar, and keep "waiting for <name>" as a quiet line
+   there or in the side column.
+   Opening an action shows its form in a panel anchored to the bar (a popover
+   or sheet over the table). It must not push the rows down or cause page
+   scroll.
+4. **Hand** section, tinted light beige (`#f6ecd9`, border `#dcc79b`). Header:
+   "你的手牌", "?", "n / limit 张". One row of the viewer's hand cards. When
+   the viewer is looking at another player this section is not shown (the
+   space stays empty). Other players' hands are never shown.
+
+Every card row is a single line. If it has more cards than fit, that row
+scrolls sideways on its own (`overflow-x: auto; overscroll-behavior-x:
+contain`).
+
+## Side column, top to bottom
+
+1. **Industry multiples**: title "行业倍数" and "?". Six rows, one per
+   industry: the industry name on its colour (tapping it opens that industry's
+   trait explanation), then the six cells ×3 … ×13. The current cell is dark;
+   the baseline cell has a dashed outline.
+2. **Year and macro card** (pale yellow box): "年份 y / 10" and a small grey
+   "第 n 轮" chip. Then the macro card's name, its English name and "?". Then
+   "今年：" with the card's text for this year; if the card changes risk
+   appetite, append "风险偏好：避险。" or "风险偏好：追捧。". Then "从此：" with
+   its lasting text. When a lasting effect from an earlier year is still in
+   force (high or low interest rates, tax credit, regulation and so on), add
+   one line "仍在生效：…". When everything is normal that line is absent. Do
+   not show "风险偏好正常 · 利率正常".
+3. **Milestones**: title and "?". The three face-up milestones side by side in
+   three columns, each with its name and its full condition text. Claimed ones
+   show who claimed them. No "25 分", no per-player tallies, no "你已满足".
+4. **Score track**: small, title and "?".
+5. **Players**: one block per player, ordered as today. Each shows rank, name,
+   score, then cash, cash flow, debt markers, hand size, exits, milestones
+   "n / 3", the five action slots (used ones filled), and the philosophy
+   tiles. No text badges (no 你 / 起始 / 行动中 / 正在看). The player whose turn
+   it is has a yellow background (`#fff3c4`); the player being viewed has a
+   2 px dark border. Tapping a block switches the view to that player.
+6. **Log**: whatever height is left, newest lines visible, with the "规则说明"
+   link in its header. Tapping the log opens the full log in a popup.
+
+## Switching the view to another player
+
+Tapping a player's block in the side column, or a chip in the companies
+header, switches the whole table to that player:
+
+- the companies row shows their companies;
+- the hand section is hidden;
+- prices on market cards read "他买付 N" and are computed for that player;
+- need tags on cards reflect that player's supply.
+
+The action bar follows whose turn it is, not who is being viewed: on the
+viewer's turn it stays visible while they look at someone else. Tapping "你"
+returns to the viewer's own table.
+
+## Card size
+
+Every card, company or driver, in every row, is exactly **172 × 214 px**. The
+width does not change with the number of cards in the row.
+
+214 comes from measuring all 72 company cards and all 14 driver kinds at
+172 px: the tallest company card in the owned state needs 210 px. Run
+`node /home/claude/design-layout/measure/measure.mjs 172` to see the numbers.
+After building the real card component, check that no card's content exceeds
+the fixed height (add a test or a script that renders all 72).
+
+## Company card, top to bottom
+
+1. **Band** in the industry colour: the industry name, then the resources the
+   company **provides** as filled tags (resource colour, white bold text, a
+   1 px white ring), and the stage on the right.
+2. **Name row**, one line, never wraps: the name (13 px bold), then the
+   resources it **needs** as outlined tags, then the cash-flow circle on the
+   right (red when negative).
+   - a need that is not supplied: white fill, dashed border and text in the
+     resource colour;
+   - a need that is supplied: pale tint fill, solid border in the resource
+     colour, dark text;
+   - no words like 需 / 供 / 缺 / 自供, and no "你能配套" hint;
+   - a company in the market or in a hand (not owned) shows all its needs as
+     not supplied;
+   - a card with three needs uses tighter tag padding so the row still fits
+     (see `.n3` in the mock).
+3. **Marker row**, only on a company somebody owns, one line: 已重组, 减值 ×n,
+   效率 ×n, 债务 ×n, 稀释 ×n (including pill markers), 护城河 and any other
+   real marker. No "今年锁定" and no "持有 n 年". If the markers do not fit, this
+   row scrolls sideways; it never wraps.
+4. **Price strip**: six cells ×3 … ×13 with the price at each; the current
+   cell is dark.
+5. One line: "风险 N" on the left (the word has a dotted underline and opens
+   the risk explanation). On the right, "你买付 N" for a card that can be
+   bought or "当前终值 N" for an owned company, bold with a dotted underline;
+   tapping opens a popup that shows how the number is made up (see "Popups").
+   The terminal multiple is **not** printed on the card.
+6. **Growth cells**, one line, never wraps (up to seven cells).
+7. One line: "收购时 <effect name>" on the left, where only the name is shown
+   with a dotted underline and the effect's text is in its popup; on the
+   right, small, "每格再投资 N" when the card has growth cells.
+8. **Skill box**: the kind chip (持有时 / 经营时 / 离场时), the skill name in
+   bold, then the full skill text. It takes the remaining height. When the
+   skill is not in effect (a need is missing), the box turns light red with
+   darker diagonal stripes (`repeating-linear-gradient(135deg, #fdeaec 0 7px,
+   #f3bcc4 7px 9px)`); there is no "技能未生效" tag.
+9. **Footer**, small grey: "清算 N" left, "定价基数 N" right.
+
+No picture on company cards.
+
+## Driver card
+
+Band "驱动牌" with the cost on the right; name and cost circle; then the
+card's **illustration**, 46 px tall and full width of the card, directly under
+the name row; then when it is played, its text, and its English name. Convert
+`drivers_art.js` into a typed client module (SVG strings or components keyed
+by the driver's type id, not by its Chinese name). Each illustration is a
+170 × 46 viewBox meant to be shown with `preserveAspectRatio="xMidYMid
+slice"`. Do not redraw them.
+
+## Resource colours
+
+One colour per resource, used for its tags everywhere:
+
+| resource | colour | tint |
+|---|---|---|
+| 原料 | `#7c4a1e` | `#f1e4d8` |
+| 能源 | `#c62828` | `#fbe3e3` |
+| 零部件 | `#2e7d32` | `#e0f1e1` |
+| 设备 | `#475569` | `#e5e9ef` |
+| 算力 | `#6d28d9` | `#ece3fb` |
+| 数据 | `#1d4ed8` | `#e0e8fc` |
+| 资金 | `#9a6700` | `#f7ecd0` |
+| 保障 | `#0f766e` | `#dbf1ee` |
+| 研发 | `#be185d` | `#fbe1ec` |
+
+## Popups
+
+The client already has a help system (`src/client/help`). Use it.
+
+Moved into popups (opened by a "?" mark or by tapping a dotted-underlined
+word), and no longer printed on the table:
+
+- industry multiples: the legend and the rules for moving up and down; each
+  industry's trait (tap the industry name);
+- macro card: how risk appetite and interest rates work;
+- milestones: one claimant each, 25 points each, the third triggers the end;
+- public market: the research, bidding and year-end discard rules;
+- companies and hand: holding limit, hand limit, what each marker means;
+- card face: the text of each "收购时" effect (eight kinds);
+- card tags: the colour and outline legend for resources, and what a striped
+  skill box means;
+- action bar: one use of each action per year; outsourcing does not use an
+  action and its yearly fee;
+- score track: how the score is computed;
+- risk: terminal value = cash flow × (10 − risk); risk also sets interest.
+
+Two new popups show a breakdown with real numbers:
+
+- **你买付 N**: pricing base × the industry's current multiple, then each
+  discount or surcharge that applies to this buyer as its own line, and the
+  floor at half the list price. Use the engine's price function and expose
+  the parts through `GameView` if they are not there yet.
+- **当前终值 N**: current cash flow × (10 − risk), with the cash flow broken
+  into card value, growth, efficiency markers, impairment, supply links and
+  any skill bonus, and any override (relative valuation, unrestructured
+  decline, dilution markers). Same approach.
+
+## What must not change
+
+- Every action, decision and edge case the current client supports.
+- The motion (card flights, number changes) may be simplified where the old
+  anchors no longer exist, but must not throw errors.
+- Chinese text style: plain wording, the same terms as the rulebook.
+
+## Checks before you report back
+
+- `tsc -p tsconfig.tests.local.json` shows only the known noise.
+- `tsx run-tests.local.ts` passes (213 tests today; add tests for any new pure
+  function, such as the price and terminal-value breakdowns).
+- `tsx scripts/build-client.ts` builds.
+- Whole games in a browser with Playwright, using the existing scripts
+  (`ui-v3-play.local.mjs <width> <bots> [tag]`): at 1366 × 950 with 3 bots, at
+  1280 × 830 with 3 bots, and at 390 wide with 2 bots. Ten years each, no
+  toasts, no console errors, the score sheet matching the track. At 1366 × 950
+  assert that `document.scrollingElement.scrollHeight` never exceeds the
+  viewport height and that no card row wraps.
+- Screenshots into `shots.local/` named `layout2-…`: the viewer's turn at
+  1366 × 950; viewing another player; another player's turn; an action form
+  open; a pending decision; each popup kind; 2200 wide; 1280 × 830; 390 wide.
+  Look at them yourself and fix what is wrong before reporting.
+
+Do not commit, push or deploy. Report what you built, what you could not do,
+and anything in this specification that turned out to be wrong or impossible.

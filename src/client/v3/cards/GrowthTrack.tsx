@@ -16,7 +16,15 @@ function cellCount(card: CompanyCard, owned?: Owned): number {
     : card.steps1 + card.steps2;
 }
 
-function Cells({ card, owned }: { card: CompanyCard; owned?: Owned }) {
+/** The growth track of a startup or growth card; mature and declining cards have none. */
+export function GrowthTrack({
+  card,
+  owned,
+}: {
+  card: CompanyCard;
+  owned?: Owned;
+}) {
+  if (card.steps1 === 0) return null;
   const walked = owned?.holding.growth ?? 0;
   const gates = [card.steps1, card.steps1 + card.steps2];
   const cells = Array.from(
@@ -42,8 +50,8 @@ function Cells({ card, owned }: { card: CompanyCard; owned?: Owned }) {
   );
 }
 
-/** The growth track of a startup or growth card; mature and declining cards have none. */
-export function GrowthTrack({
+/** What the next cell costs: the printed price, or the live one for a company on the table. */
+export function ReinvestCost({
   game,
   card,
   owned,
@@ -53,21 +61,16 @@ export function GrowthTrack({
   owned?: Owned;
 }) {
   if (card.steps1 === 0) return null;
-  const done = owned && owned.holding.growth >= cellCount(card, owned);
+  if (owned && owned.holding.growth >= cellCount(card, owned)) return null;
   return (
-    <div className='growth'>
-      <Cells card={card} owned={owned} />
-      {!done && (
-        <Help
-          topic='reinvest'
-          className='reinvest'
-          detail={reinvestDetail(game, card, owned)}
-        >
-          {owned
-            ? `下一格再投资 ${reinvestCost(game, owned.seat, owned.holding)}`
-            : `每格再投资 ${card.reinvest}`}
-        </Help>
-      )}
-    </div>
+    <Help
+      topic='reinvest'
+      className='reinvest'
+      detail={reinvestDetail(game, card, owned)}
+    >
+      {owned
+        ? `下一格再投资 ${reinvestCost(game, owned.seat, owned.holding)}`
+        : `每格再投资 ${card.reinvest}`}
+    </Help>
   );
 }

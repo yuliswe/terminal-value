@@ -1,21 +1,24 @@
-import { Help } from '#src/client/help/Help';
-import { classes, plain, PLAYER_COLORS } from '#src/client/v3/labels';
-import { placeOf, ranked, scoreDetail } from '#src/client/v3/score/score';
+import { Help, HelpMark } from '#src/client/help/Help';
+import { plain, PLAYER_COLORS } from '#src/client/v3/labels';
+import { scoreDetail } from '#src/client/v3/score/score';
+import { tokenSpots } from '#src/client/v3/score/tokenSpots';
 import type { ScoreLine } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
-/** Tokens closer together than this share of the track would overlap. */
-const TOKEN_GAP = 9;
-const LEVEL_HEIGHT = 26;
 const MIN_TRACK = 100;
 const TRACK_STEP = 50;
 
-/** One character per player; two when the first characters collide. */
-function tokenLabels(names: string[]): string[] {
-  const firsts = names.map(name => name.charAt(0));
+/** 你 for the viewer; for the others the first or else the last character of the name. */
+function tokenLabels(game: GameView): string[] {
+  const names = game.players.map(player => player.name.trim());
+  const unique = (pick: (name: string) => string, index: number): boolean =>
+    names.filter(name => pick(name) === pick(names[index])).length === 1;
+  const first = (name: string): string => name.charAt(0);
+  const last = (name: string): string => name.slice(-1);
   return names.map((name, index) => {
-    const unique = firsts.filter(first => first === firsts[index]).length === 1;
-    return unique ? firsts[index] : `${firsts[index]}${name.slice(-1)}`;
+    if (index === game.you) return '你';
+    if (unique(first, index)) return first(name);
+    return unique(last, index) ? last(name) : `${index + 1}`;
   });
 }
 
@@ -25,52 +28,29 @@ function trackEnd(lines: ScoreLine[]): number {
 }
 
 function tickStep(end: number): number {
-  if (end <= 200) return 25;
-  if (end <= 400) return 50;
-  return end <= 800 ? 100 : 200;
-}
-
-/** Where each token sits along the track, in percent. */
-function positions(lines: ScoreLine[], end: number): number[] {
-  return lines.map(
-    line => (Math.max(0, Math.min(end, line.total)) / end) * 100
-  );
-}
-
-/** Tokens that would overlap move down a row, lowest score first. */
-function tokenLevels(spots: number[]): number[] {
-  const order = spots
-    .map((_, index) => index)
-    .sort((a, b) => spots[a] - spots[b]);
-  const lastOnLevel: number[] = [];
-  const levels = spots.map(() => 0);
-  for (const index of order) {
-    const free = lastOnLevel.findIndex(
-      last => spots[index] - last >= TOKEN_GAP
-    );
-    const level = free < 0 ? lastOnLevel.length : free;
-    lastOnLevel[level] = spots[index];
-    levels[index] = level;
-  }
-  return levels;
+  if (end <= 100) return 25;
+  if (end <= 200) return 50;
+  if (end <= 400) return 100;
+  return end <= 1000 ? 200 : 500;
 }
 
 function Tokens({ game, end }: { game: GameView; end: number }) {
-  const spots = positions(game.scores, end);
-  const levels = tokenLevels(spots);
-  const labels = tokenLabels(game.players.map(player => player.name));
-  const rows = Math.max(...levels) + 1;
+  const spots = tokenSpots(
+    game.scores.map(line => line.total),
+    end
+  );
+  const labels = tokenLabels(game);
   return (
-    <div className='rail-tokens' style={{ height: rows * LEVEL_HEIGHT }}>
+    <div className='rail-tokens'>
       {game.scores.map((line, index) => (
         <Help
           key={index}
           topic='scoreTrack'
-          className={classes('rail-token', index === game.you && 'you')}
+          className='rail-token'
+          title={`${game.players[index].name} ${plain(line.total)} 分`}
           detail={scoreDetail(game, line)}
           style={{
             left: `${spots[index]}%`,
-            top: levels[index] * LEVEL_HEIGHT,
             background: PLAYER_COLORS[index],
           }}
         >
@@ -95,47 +75,19 @@ function Ticks({ end }: { end: number }) {
   );
 }
 
-function Standings({ game }: { game: GameView }) {
-  return (
-    <div className='standings'>
-      {ranked(game.scores).map(line => (
-        <Help
-          key={line.playerIndex}
-          topic='scoreTrack'
-          className={classes('standing', line.playerIndex === game.you && 'you')}
-          detail={scoreDetail(game, line)}
-        >
-          <span
-            className='seat-dot'
-            style={{ background: PLAYER_COLORS[line.playerIndex] }}
-          />
-          {placeOf(game.scores, line.playerIndex)}.{' '}
-          {game.players[line.playerIndex].name} <b>{plain(line.total)}</b>
-        </Help>
-      ))}
-    </div>
-  );
-}
-
 /** Everyone's score as the table stands now, as tokens on one track. */
 export function ScoreTrack({ game }: { game: GameView }) {
   const end = trackEnd(game.scores);
   return (
-    <div className='score-track'>
-      <div className='score-track-head'>
-        <Help topic='scoreTrack'>计分轨</Help>
-        <span className='muted'>
-          {game.phase === 'finished'
-            ? ' · 最终分数'
-            : ' · 如果现在结束，每人的分数'}
-        </span>
-      </div>
+    <section className='box score-track'>
+      <h3>
+        计分轨 <HelpMark topic='scoreTrack' />
+      </h3>
       <div className='rail'>
         <Tokens game={game} end={end} />
         <div className='rail-line' />
         <Ticks end={end} />
       </div>
-      <Standings game={game} />
-    </div>
+    </section>
   );
 }
