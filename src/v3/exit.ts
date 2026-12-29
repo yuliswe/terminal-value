@@ -10,7 +10,7 @@ import {
   oweShortfall,
   payOthers,
 } from '#src/v3/effects';
-import { discardDriver } from '#src/v3/acquire';
+import { playSideCard, sideCardCost } from '#src/v3/acquire';
 import { liquidateHolding } from '#src/v3/leaving';
 import { moveMultiple } from '#src/v3/macro';
 import {
@@ -69,9 +69,12 @@ export function sellCompany(
     throw new Error('A company with a sale base of 0 can only be liquidated');
   if (controlPremium && state.multiples[industry] >= P.MMAX)
     throw new Error('The multiple cannot be read any higher');
+  if (controlPremium && sideCardCost(player, 'ctrl') > player.cash)
+    throw new Error('Not enough cash');
   const turn = claimSlot(state, playerIndex, 'exit');
   turn.closed = true;
-  if (controlPremium) discardDriver(state, player, 'ctrl');
+  // Paid before the money of the sale arrives.
+  if (controlPremium) playSideCard(state, player, 'ctrl');
 
   const wasFull = !hasRoom(player);
   const proceeds = salePrice(state, player, holding, controlPremium);

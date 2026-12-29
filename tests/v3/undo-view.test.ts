@@ -1,3 +1,4 @@
+import { DRIVER_CARDS } from '#src/v3/cards';
 import { applyAction } from '#src/v3/game';
 import type { GameState } from '#src/v3/state';
 import { toView } from '#src/v3/view';
@@ -35,13 +36,15 @@ describe('taking a turn back', () => {
     const start = scenario();
     give(start, 1, '磐石软件');
     const cardId = dealDriver(start, 1, 'dd');
+    const margin = dealDriver(start, 1, 'margin');
     const turn = play(start, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
     const drawn = step(turn, { kind: 'playDriver', cardId });
-    expect(drawn.players[1].hand).toHaveLength(2);
+    expect(drawn.players[1].hand).toHaveLength(3);
     expect(drawn.canUndo).toBe(false);
-    const more = step(drawn, { kind: 'buyEfficiency', cardId: id('磐石软件') });
+    const target = id('磐石软件');
+    const more = step(drawn, { kind: 'playDriver', cardId: margin, target });
     const back = applyAction(more, 1, { kind: 'undo' });
-    expect(back.players[1].hand).toHaveLength(2);
+    expect(back.players[1].hand).toHaveLength(3);
     expect(back.players[1].cash).toBe(100);
   });
 
@@ -52,15 +55,23 @@ describe('taking a turn back', () => {
 });
 
 describe('going back one step at a time', () => {
+  const MARGIN = DRIVER_CARDS.find(({ type }) => type === 'margin')!.id;
   /** Player 1 at the start of a turn, with companies and somebody to order from. */
   function begun() {
     const start = scenario(2, 100);
     for (const name of ['磐石软件', '精工轴承', '天枢精机']) give(start, 1, name);
     give(start, 0, '黑石煤业');
     dealDriver(start, 1, 'dd');
+    start.driverDeck = start.driverDeck.filter(card => card !== MARGIN);
+    start.players[1].hand.push(MARGIN);
     return play(start, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
   }
-  const eff = (name: string) => ({ kind: 'buyEfficiency' as const, cardId: id(name) });
+  /** An efficiency marker on the company, with 提升利润率. */
+  const eff = (name: string) => ({
+    kind: 'playDriver' as const,
+    cardId: MARGIN,
+    target: id(name),
+  });
   const order = {
     kind: 'order',
     cardId: id('天枢精机'),

@@ -2,9 +2,11 @@ import { awaitedPlayer } from '#src/v3/game';
 import type { Action } from '#src/v3/game';
 import { legalOptions } from '#src/v3/options';
 import { scoreOf } from '#src/v3/rules';
+import { openTiles } from '#src/v3/settlement';
 import type { Decision, GameState } from '#src/v3/state';
 import type { Player, ScoreLine } from '#src/v3/types';
 
+/** One player as the viewer sees them. Of another player's `tiles` only the fixed ones are there. */
 export type PlayerView = Omit<Player, 'hand'> & {
   /** The viewer's own hand; empty for everyone else. */
   hand: string[];
@@ -41,7 +43,13 @@ function hideDrawn(decision: Decision, viewer: number | null): Decision {
   return { ...decision, options: [] };
 }
 
-/** What one player may see: other hands and the order of the decks stay hidden. */
+/** Which tiles somebody was dealt and has not fixed yet is theirs alone to know. */
+function fixedTiles(player: Player): Player['tiles'] {
+  const open = openTiles(player);
+  return player.tiles.filter(tile => !open.includes(tile));
+}
+
+/** What one player may see: other hands, open tiles and the order of the decks stay hidden. */
 export function toView(state: GameState, viewer: number | null): GameView {
   const {
     rng,
@@ -68,6 +76,7 @@ export function toView(state: GameState, viewer: number | null): GameView {
     players: players.map((player, index) => ({
       ...player,
       hand: index === viewer ? player.hand : [],
+      tiles: index === viewer ? player.tiles : fixedTiles(player),
       handCount: player.hand.length,
     })),
     companyDeckCount: companyDeck.length,

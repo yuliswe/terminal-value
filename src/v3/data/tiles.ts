@@ -166,7 +166,7 @@ export const TILES: TileSpec[] = [
         "name": "被动派",
         "english": "Passive ownership",
         "gain": "没有做「经营」的年份，财年结算得 10 现金。",
-        "cost": "不能买效率标记。"
+        "cost": "驱动牌费用 +2。"
       }
     ]
   },

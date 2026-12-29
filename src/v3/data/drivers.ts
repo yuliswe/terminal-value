@@ -23,7 +23,7 @@ export const DRIVERS: DriverSpec[] = [
     "name": "提升利润率",
     "english": "Operating margin",
     "cost": 8,
-    "copies": 3,
+    "copies": 4,
     "text": "一家成熟期或衰退期公司放 1 个效率标记。"
   },
   {
@@ -31,7 +31,7 @@ export const DRIVERS: DriverSpec[] = [
     "name": "规模效应",
     "english": "Economies of scale",
     "cost": 8,
-    "copies": 2,
+    "copies": 3,
     "text": "一家初创期或成长期公司放 1 个效率标记。"
   },
   {

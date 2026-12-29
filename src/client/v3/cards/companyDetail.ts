@@ -1,7 +1,7 @@
 import { plain } from '#src/client/v3/labels';
-import { type NeedState, undilutedValue } from '#src/client/v3/table';
+import { undilutedValue } from '#src/client/v3/table';
 import { companyOf } from '#src/v3/cards';
-import { ELEMENT_NAME, INDUSTRY_NAME } from '#src/v3/data/names';
+import { INDUSTRY_NAME } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
 import { isLocked } from '#src/v3/exit';
 import {
@@ -17,6 +17,7 @@ import {
   saleBase,
   salePrice,
   skillActive,
+  supplyIndependent,
   terminalParts,
   type TerminalParts,
   terminalValue,
@@ -236,17 +237,16 @@ export function growthDetail(card: CompanyCard, owned?: Owned): string[] {
   ];
 }
 
-export function skillDetail(card: CompanyCard, owned?: Owned): string[] {
-  const lines = [
-    `${card.skillName}（${card.skillEnglish}）：${card.skillText}`,
+/** Whether the skill works on this company now, and why. */
+export function skillState(card: CompanyCard, { holding, seat }: Owned): string[] {
+  if (supplyIndependent(card.skill))
+    return ['这个技能不用配齐需要也生效。'];
+  if (card.needs.length === 0) return ['它没有需要，技能一直生效。'];
+  return [
+    skillActive(seat, holding)
+      ? '它的需要都配齐了，技能生效。'
+      : '它的需要还没有配齐，技能现在不生效。',
   ];
-  if (owned)
-    lines.push(
-      skillActive(owned.seat, owned.holding)
-        ? '它的需要都配齐了，技能生效。'
-        : '它的需要还没有配齐，技能现在不生效。'
-    );
-  return lines;
 }
 
 /** How long the company has been held, and whether it may leave this year. */
@@ -295,10 +295,4 @@ export function dilutionDetail(game: GameView, owned: Owned): string[] {
     ...(pillMarkers > 0 ? [`毒丸标记 ${pillMarkers} 个。`, PILLED] : []),
     `它的终值因为稀释标记少了 ${without - value} 分：${without} → ${value}。`,
   ];
-}
-
-
-
-export function needDetail(states: NeedState[]): string[] {
-  return states.map(state => `${ELEMENT_NAME[state.need]}：${state.text}`);
 }

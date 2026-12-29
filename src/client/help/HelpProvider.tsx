@@ -6,6 +6,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { About, Explained } from '#src/client/help/about';
+import { Disclosure } from '#src/client/help/Disclosure';
 import { ResourceLegend } from '#src/client/help/ResourceLegend';
 import { HELP, HELP_GROUPS, type HelpTopicId } from '#src/client/help/topics';
 import { Modal } from '#src/client/Modal';
@@ -13,14 +15,17 @@ import { Modal } from '#src/client/Modal';
 /** What the modal shows: one topic, or the list of all of them. */
 export type HelpTarget = HelpTopicId | 'index';
 
-/** `detail` and `title` are about the thing that was clicked, such as this card's numbers. */
-type Page = { target: HelpTarget; detail?: string[]; title?: string };
+/** What is known about the spot that was clicked. */
+type Spot = {
+  /** Lines above the rules on a general page. */
+  detail?: string[];
+  /** Makes the page one about this very thing, with the rules folded away. */
+  about?: About;
+};
 
-type OpenHelp = (
-  target: HelpTarget,
-  detail?: string[],
-  title?: string
-) => void;
+type Page = Spot & { target: HelpTarget };
+
+type OpenHelp = (target: HelpTarget, spot?: Spot) => void;
 
 const HelpContext = createContext<OpenHelp>(() => undefined);
 
@@ -63,43 +68,120 @@ function IndexPage({ onOpen }: { onOpen: (target: HelpTarget) => void }) {
   );
 }
 
-function TopicPage({
+/** The rules of a topic, as its general page shows them in full. */
+function TopicBody({ topic }: { topic: HelpTopicId }) {
+  return (
+    <>
+      {topic === 'supply' && <ResourceLegend />}
+      {HELP[topic].body.map(paragraph => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+    </>
+  );
+}
+
+function Related({
   topic,
-  detail,
-  title: ownTitle,
   onOpen,
 }: {
   topic: HelpTopicId;
-  detail?: string[];
-  title?: string;
   onOpen: (target: HelpTarget) => void;
 }) {
-  const { title, english, body, related } = HELP[topic];
+  const { related } = HELP[topic];
+  if (!related || related.length === 0) return null;
   return (
     <>
-      <h2 id='help-title'>
-        {ownTitle ?? title}
-        {!ownTitle && english && <span className='help-english'>{english}</span>}
-      </h2>
-      {detail && detail.length > 0 && (
-        <div className='help-detail'>
-          <div className='help-detail-head'>你点的这一处</div>
-          {detail.map((line, index) => (
-            <div key={index}>{line}</div>
-          ))}
-        </div>
-      )}
-      {topic === 'supply' && <ResourceLegend />}
-      {body.map(paragraph => (
-        <p key={paragraph}>{paragraph}</p>
-      ))}
-      {related && related.length > 0 && (
-        <>
-          <h3>相关</h3>
-          <TopicLinks topics={related} onOpen={onOpen} />
-        </>
-      )}
+      <h3>相关</h3>
+      <TopicLinks topics={related} onOpen={onOpen} />
     </>
+  );
+}
+
+function Title({ title, english }: { title: string; english?: string }) {
+  return (
+    <h2 id='help-title'>
+      {title}
+      {english && <span className='help-english'>{english}</span>}
+    </h2>
+  );
+}
+
+function DetailBox({ head, lines }: { head?: string; lines?: string[] }) {
+  if (!lines || lines.length === 0) return null;
+  return (
+    <div className='help-detail'>
+      {head && <div className='help-detail-head'>{head}</div>}
+      {lines.map((line, index) => (
+        <div key={index}>{line}</div>
+      ))}
+    </div>
+  );
+}
+
+type TopicProps = {
+  topic: HelpTopicId;
+  onOpen: (target: HelpTarget) => void;
+};
+
+/** A rule, opened by a question mark or a link: all of it at once. */
+function TopicPage({ topic, detail, onOpen }: TopicProps & { detail?: string[] }) {
+  const { title, english } = HELP[topic];
+  return (
+    <>
+      <Title title={title} english={english} />
+      <DetailBox head='你点的这一处' lines={detail} />
+      <TopicBody topic={topic} />
+      <Related topic={topic} onOpen={onOpen} />
+    </>
+  );
+}
+
+function Explanation({ part }: { part: Explained }) {
+  if (typeof part === 'string') return <p>{part}</p>;
+  return (
+    <div className='explained'>
+      <h4>{part.label}</h4>
+      <p>{part.text}</p>
+    </div>
+  );
+}
+
+/** One thing on the table: what it is, how it stands now, and the rules only on request. */
+function ThingPage({ topic, about, onOpen }: TopicProps & { about: About }) {
+  const rule = HELP[topic];
+  const { title, english, kind, explain, state } = about;
+  return (
+    <>
+      <div className='help-kind'>{kind}</div>
+      <Title
+        title={title ?? rule.title}
+        english={title ? english : rule.english}
+      />
+      {explain.map((part, index) => (
+        <Explanation key={index} part={part} />
+      ))}
+      <DetailBox lines={state} />
+      <Disclosure title={`通用规则：${rule.title}`}>
+        <TopicBody topic={topic} />
+      </Disclosure>
+      <Related topic={topic} onOpen={onOpen} />
+    </>
+  );
+}
+
+function PageContent({
+  page,
+  onOpen,
+}: {
+  page: Page;
+  onOpen: (target: HelpTarget) => void;
+}) {
+  const { target, about, detail } = page;
+  if (target === 'index') return <IndexPage onOpen={onOpen} />;
+  return about ? (
+    <ThingPage topic={target} about={about} onOpen={onOpen} />
+  ) : (
+    <TopicPage topic={target} detail={detail} onOpen={onOpen} />
   );
 }
 
@@ -144,16 +226,7 @@ function HelpModal({
       onClose={onClose}
     >
       <div className='modal-body' ref={scroller}>
-        {page.target === 'index' ? (
-          <IndexPage onOpen={onOpen} />
-        ) : (
-          <TopicPage
-            topic={page.target}
-            detail={page.detail}
-            title={page.title}
-            onOpen={onOpen}
-          />
-        )}
+        <PageContent key={pages.length} page={page} onOpen={onOpen} />
       </div>
     </Modal>
   );
@@ -164,9 +237,9 @@ export function HelpProvider({ children }: { children?: ReactNode }) {
   const [pages, setPages] = useState<Page[]>([]);
   const opener = useRef<Element | null>(null);
 
-  const open: OpenHelp = (target, detail, title) => {
+  const open: OpenHelp = (target, spot) => {
     opener.current = document.activeElement;
-    setPages([{ target, detail, title }]);
+    setPages([{ target, ...spot }]);
   };
   const close = () => {
     setPages([]);

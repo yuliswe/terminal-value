@@ -24,8 +24,9 @@ import type { Holding } from '#src/v3/types';
 import { held, seatWith, tableWith } from '#tests/v3/helpers';
 
 describe('third edition card data', () => {
-  it('has 32 driver cards, three of them 恶意收购 at no cost', () => {
-    expect(DRIVER_CARDS).toHaveLength(32);
+  it('has 34 driver cards, three of them 恶意收购 at no cost', () => {
+    expect(DRIVER_CARDS).toHaveLength(34);
+    expect([driverSpecOf('margin').copies, driverSpecOf('scale').copies]).toEqual([4, 3]);
     expect(driverSpecOf('raid')).toMatchObject({ name: '恶意收购', cost: 0, copies: 3 });
   });
 

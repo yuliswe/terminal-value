@@ -39,8 +39,9 @@ restore its card or sidebar design.
 ## Goals, in the owner's words
 
 - On a 13-inch iPad in landscape (1366 × ~950 visible) the whole table is on
-  one screen: the market, one player's companies, the hand, and the side
-  column. No page scrolling.
+  one screen without scrolling, with up to six cards in a row: the market, one
+  player's companies, the hand, and the side column. The page grows, and
+  scrolls, only when a row needs a second line.
 - The browser's pull-to-refresh must be off, because it fights with scrolling
   inside the table.
 - Rearranging is allowed; reducing information is not.
@@ -48,9 +49,10 @@ restore its card or sidebar design.
 
 ## App shell
 
-- The page never scrolls. `html, body` fixed to the viewport, `overflow:
-  hidden`, `overscroll-behavior: none` (this is what disables pull-to-refresh;
-  also set it on any inner scroller as `contain`).
+- The page scrolls vertically like any page, on every screen. `html, body` have
+  `overscroll-behavior: none` (this is what disables pull-to-refresh; also set
+  it on any inner scroller as `contain`). (Changed by the owner; at first the
+  page never scrolled.)
 - Wide layout applies from about 1100 px of width. Below that keep a phone
   layout (stacked sections, vertical scroll inside the app, still no
   pull-to-refresh) that uses the new card design. Phones at 390 px must stay
@@ -60,9 +62,10 @@ restore its card or sidebar design.
   4 px gaps, section padding). On wider screens the pair is centred and the
   margins stay empty. Inside the main column every row is packed to the left;
   nothing is pushed to the far right edge.
-- On a short screen (a 13-inch laptop has about 830 px of height) the main
-  column still fits (about 795 px). The side column scrolls inside itself when
-  it is taller than the screen.
+- The main column with one line in each row is about 795 px high. The side
+  column is sticky at the top and as high as the window, so it stays in view
+  while the main column scrolls. It scrolls inside itself when its content is
+  taller.
 
 ## Main column, top to bottom
 
@@ -84,16 +87,26 @@ restore its card or sidebar design.
    the same slot as the bar, and keep "waiting for <name>" as a quiet line
    there or in the side column.
    Opening an action shows its form in a panel anchored to the bar (a popover
-   or sheet over the table). It must not push the rows down or cause page
-   scroll.
+   or sheet over the table). It must not push the rows down. It is always shown
+   at its full length: above the bar when it only fits there, or else below it,
+   where a long one makes the page longer.
 4. **Hand** section, tinted light beige (`#f6ecd9`, border `#dcc79b`). Header:
    "你的手牌", "?", "n / limit 张". One row of the viewer's hand cards. When
    the viewer is looking at another player this section is not shown (the
    space stays empty). Other players' hands are never shown.
 
-Every card row is a single line. If it has more cards than fit, that row
-scrolls sideways on its own (`overflow-x: auto; overscroll-behavior-x:
-contain`).
+Card rows wrap. A card that does not fit on the line starts another one, with
+the same 4 px between lines as between cards, and the section grows with it. No
+card row scrolls sideways. Six cards fit on a line from 1366 px of width; in
+phone mode a line is always six cards, whatever the width of the phone.
+The page always keeps the width of its scrollbar (`scrollbar-gutter: stable`), so
+nothing moves when it starts to scroll. From 1100 to 1380 px of width the page
+and section paddings are smaller (page 2 px, column gap 3 px, sections 1 px), so
+that six cards fit at 1366 beside a scrollbar of up to 15 px.
+At 1366 with a 15 px scrollbar nothing is left over: 1351 = page 2 + main column 1056
++ gap 3 + side column 288 + page 2, and the main column is six cards and five gaps (1052)
+plus the padding and borders of a section (4). Do not add to any of these.
+(Changed by the owner; at first every row was one line that scrolled.)
 
 ## Side column, top to bottom
 
@@ -115,8 +128,9 @@ contain`).
 4. **Score track**: small, title and "?".
 5. **Players**: one block per player, ordered as today. Each shows rank, name,
    score, then cash, cash flow, debt markers, hand size, exits, milestones
-   "n / 3", the five action slots (used ones filled), and the philosophy
-   tiles. No text badges (no 你 / 起始 / 行动中 / 正在看). The player whose turn
+   "n / 3", the five action slots (used ones filled), and a chip for each
+   philosophy side the player has fixed (`docs/v3-tiles.md`). The viewer's own
+   block also has the button "投资理念 ›". No text badges (no 你 / 起始 / 行动中 / 正在看). The player whose turn
    it is has a yellow background (`#fff3c4`); the player being viewed has a
    2 px dark border. Tapping a block switches the view to that player.
 6. **Log**: whatever height is left, newest lines visible, with the "规则说明"
@@ -246,6 +260,43 @@ Two new popups show a breakdown with real numbers:
   any skill bonus, and any override (relative valuation, unrestructured
   decline, dilution markers). Same approach.
 
+## Help popups
+
+A popup explains the thing that was tapped. The general rules of its topic are
+there on request.
+
+**Two kinds of call.** `Help` with an `about` is specific: one named thing (a
+skill, a driver card, a 收购时 effect, a macro card, a milestone, a philosophy
+side or tile, an industry or its trait, a stage, a marker, a resource tag, a
+settlement step in the log) or one figure (cash flow, 你买付, 当前终值, 风险,
+清算, 定价基数, growth cells, re-investment, a driver card's cost, an industry's
+multiple, a player's score). `Help` without one is general: every "?", the
+counts beside a section title, the year, a rule's own name in running text,
+and whatever is opened from 全部规则 or 相关.
+
+**A specific popup**, top to bottom:
+
+1. a small grey line with the kind of thing and whose it is;
+2. its own name, and its English name when it has one (a figure without a name
+   of its own keeps the topic's title);
+3. the explanation, as normal text;
+4. how it stands on the table now, sums included, in the yellow box;
+5. "通用规则：<topic>", closed until it is tapped (`Disclosure`, a button with
+   `aria-expanded`), holding the topic's body;
+6. 相关 and 全部规则.
+
+A general popup shows the topic's body at once, as before.
+
+**Where the texts are.** `docs/v3-skill-notes.json` has the skills, by
+`SkillId`: `term` (the valuation term), `card` (what it does on this card) and
+`example` (worked with the printed numbers), shown as 这个术语, 在这张牌上 and
+举个例子. It holds the same text as the rules document. The client imports it as
+it is, and does not compile when a skill is missing. Nobody rewords it in the
+client. `tests/v3/skill-notes.test.ts` checks the examples against the engine.
+`text/things.ts` has the sentences for
+figures, markers and stages; `src/client/v3/cards/companyAbout.ts` puts together
+what a popup on a company card says.
+
 ## What must not change
 
 - Every action, decision and edge case the current client supports.
@@ -263,8 +314,10 @@ Two new popups show a breakdown with real numbers:
   (`ui-v3-play.local.mjs <width> <bots> [tag]`): at 1366 × 950 with 3 bots, at
   1280 × 830 with 3 bots, and at 390 wide with 2 bots. Ten years each, no
   toasts, no console errors, the score sheet matching the track. At 1366 × 950
-  assert that `document.scrollingElement.scrollHeight` never exceeds the
-  viewport height and that no card row wraps.
+  assert that the page is not taller than the window while no row has more
+  than six cards and no panel is open. At every size no card row may scroll
+  sideways. With seven cards in the hand the row wraps, the page scrolls and
+  the side column stays in view.
 - Screenshots into `shots.local/` named `layout2-…`: the viewer's turn at
   1366 × 950; viewing another player; another player's turn; an action form
   open; a pending decision; each popup kind; 2200 wide; 1280 × 830; 390 wide.

@@ -4,6 +4,7 @@
   "description": "《终值》Terminal Value: an online board game about valuation",
   "type": "module",
   "imports": {
+    "#docs/*": "./docs/*",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },

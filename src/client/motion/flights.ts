@@ -31,7 +31,7 @@ const WATCHED = [
   '.disc',
   '.marker',
   '.step',
-  '.phil',
+  '.tile-chip',
 ].join(', ');
 
 /** For these, only the element that just switched on is worth a flash. */

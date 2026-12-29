@@ -10,12 +10,12 @@ first edition has been removed.
 ## Not included yet, on purpose
 
 - Long and short markers and the research reports (rulebook section 9). The mechanism is
-  being redesigned. The driver deck here has 32 cards, without the 12 reports.
+  being redesigned. The driver deck here has 34 cards, without the 12 reports.
 - Showing next year's macro card early. Discussed, postponed.
 
 ## Done
 
-- `src/v3/data`: 72 companies, 32 driver cards of 14 kinds, 30 macro cards, 8 philosophy
+- `src/v3/data`: 72 companies, 34 driver cards of 14 kinds, 30 macro cards, 8 philosophy
   tiles, 14 milestones, parameters.
 - The engine: `rules.ts` (queries), `setup.ts`, `turn.ts`, `research.ts` (bidding),
   `acquire.ts` (hand purchases, the eight acquire effects, the 恶意收购 card with its

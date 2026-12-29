@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { About } from '#src/client/help/about';
 import { Help } from '#src/client/help/Help';
 import { SETTLEMENT_STEPS } from '#src/client/help/settlementSteps';
 import { Modal } from '#src/client/Modal';
@@ -19,19 +20,24 @@ const STEP_OF: [start: string, step: number][] = [
   ['翻定理念', 9],
 ];
 
-function stepDetail(entry: LogEntry): string[] | null {
+function stepAbout(entry: LogEntry): About | null {
   if (entry.kind !== 'settlement') return null;
   const found = STEP_OF.find(([start]) => entry.text.startsWith(start));
   if (!found) return null;
   const step = SETTLEMENT_STEPS[found[1] - 1];
-  return [`第 ${found[1]} 步 · ${step.name}（${step.english}）：${step.text}`];
+  return {
+    title: step.name,
+    english: step.english,
+    kind: `财年结算 · 第 ${found[1]} 步`,
+    explain: [step.text],
+  };
 }
 
 function EntryText({ entry }: { entry: LogEntry }) {
-  const detail = stepDetail(entry);
-  if (!detail) return <>{entry.text}</>;
+  const about = stepAbout(entry);
+  if (!about) return <>{entry.text}</>;
   return (
-    <Help topic='settlement' detail={detail}>
+    <Help topic='settlement' about={about}>
       {entry.text}
     </Help>
   );

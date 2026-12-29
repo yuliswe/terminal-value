@@ -1,16 +1,19 @@
 import { Help } from '#src/client/help/Help';
 import {
-  baseDetail,
-  cashFlowDetail,
-  heldLines,
-  liquidationDetail,
-  type Owned,
-  purchaseDetail,
-  riskDetail,
-  skillDetail,
-  stripDetail,
-  terminalDetail,
-} from '#src/client/v3/cards/companyDetail';
+  acquireAbout,
+  baseAbout,
+  buyAbout,
+  cashFlowAbout,
+  industryAbout,
+  liquidationAbout,
+  riskAbout,
+  skillAbout,
+  stageAbout,
+  stripAbout,
+  terminalAbout,
+  unicornAbout,
+} from '#src/client/v3/cards/companyAbout';
+import type { Owned } from '#src/client/v3/cards/companyDetail';
 import { CardFrame } from '#src/client/v3/cards/CardFrame';
 import { GrowthTrack, ReinvestCost } from '#src/client/v3/cards/GrowthTrack';
 import { Markers } from '#src/client/v3/cards/Markers';
@@ -47,12 +50,7 @@ function Stage({ card, owned }: Omit<PartProps, 'game'>) {
     <Help
       topic='stage'
       className='stage'
-      detail={[
-        grown
-          ? `牌面是${printed}期，已经养到${STAGE_NAME[now]}期。`
-          : `这家公司是${printed}期。`,
-        ...(owned ? heldLines(owned) : []),
-      ]}
+      about={stageAbout(card, owned)}
     >
       {grown ? `${printed} → ${STAGE_NAME[now]}期` : `${printed}期`}
     </Help>
@@ -60,19 +58,17 @@ function Stage({ card, owned }: Omit<PartProps, 'game'>) {
 }
 
 function Band({ game, card, owned }: PartProps) {
-  const industry = INDUSTRY_NAME[card.industry];
   return (
     <div className={`card-band ${INDUSTRY_CLASS[card.industry]}`}>
-      <Help
-        topic='industry'
-        detail={[
-          `这家公司属于${industry}业。${industry}现在的行业倍数是 ×${game.multiples[card.industry]}，基准是 ×${game.bases[card.industry]}。`,
-        ]}
-      >
-        {industry}
+      <Help topic='industry' about={industryAbout(game, card)}>
+        {INDUSTRY_NAME[card.industry]}
       </Help>
       <Provides card={card} />
-      {card.unicorn && <Help topic='unicorn'>独角兽</Help>}
+      {card.unicorn && (
+        <Help topic='unicorn' about={unicornAbout(card)}>
+          独角兽
+        </Help>
+      )}
       <Stage card={card} owned={owned} />
     </div>
   );
@@ -87,7 +83,7 @@ function NameRow({ game, card, owned }: PartProps) {
       <Help
         topic='cashFlow'
         className={classes('flow', flow < 0 && 'loss')}
-        detail={cashFlowDetail(game, card, owned)}
+        about={cashFlowAbout(game, card, owned)}
       >
         {plain(flow)}
       </Help>
@@ -100,7 +96,7 @@ function PriceStrip({ game, card, owned }: PartProps) {
     <Help
       topic='price'
       className='strip'
-      detail={stripDetail(game, card, owned)}
+      about={stripAbout(game, card, owned)}
     >
       {MULTIPLES.map(multiple => (
         <span
@@ -131,8 +127,7 @@ function BuyPrice({
     <Help
       topic='price'
       className='money'
-      title={text}
-      detail={purchaseDetail(game, card, seat)}
+      about={buyAbout(game, card, seat, text)}
     >
       {text}
     </Help>
@@ -146,8 +141,7 @@ function ValueNow({ game, owned }: { game: GameView; owned: Owned }) {
     <Help
       topic='risk'
       className='money'
-      title={text}
-      detail={terminalDetail(game, owned)}
+      about={terminalAbout(game, owned, text)}
     >
       {text}
     </Help>
@@ -164,7 +158,7 @@ function RiskLine({
   return (
     <div className='card-line'>
       <span>
-        <Help topic='risk' title='风险' detail={riskDetail(game, card, owned)}>
+        <Help topic='risk' about={riskAbout(game, card, owned)}>
           风险
         </Help>{' '}
         <b>{risk}</b>
@@ -186,8 +180,7 @@ function AcquireLine({ game, card, owned }: PartProps) {
         <Help
           topic='acquireEffect'
           className='effect'
-          title={`收购时 · ${effect.name}`}
-          detail={[effect.text]}
+          about={acquireAbout(card)}
         >
           {effect.name}
         </Help>
@@ -203,7 +196,7 @@ function Skill({ card, owned }: Omit<PartProps, 'game'>) {
     <Help
       topic='skill'
       className={classes('card-skill', !active && 'off')}
-      detail={skillDetail(card, owned)}
+      about={skillAbout(card, owned)}
     >
       <span>
         <span className='skill-kind'>{SKILL_KINDS[card.skillType]}</span>{' '}
@@ -216,11 +209,11 @@ function Skill({ card, owned }: Omit<PartProps, 'game'>) {
 function CardFoot({ card, owned }: Omit<PartProps, 'game'>) {
   return (
     <div className='card-foot'>
-      <Help topic='liquidation' detail={liquidationDetail(card, owned)}>
+      <Help topic='liquidation' about={liquidationAbout(card, owned)}>
         清算{' '}
         {owned ? liquidationValue(owned.seat, owned.holding) : card.liquidation}
       </Help>
-      <Help topic='priceBase' detail={baseDetail(card, owned)}>
+      <Help topic='priceBase' about={baseAbout(card, owned)}>
         定价基数 {card.priceBase}
       </Help>
     </div>

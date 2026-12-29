@@ -128,7 +128,6 @@ function turnCandidates(state: GameState, index: number): TurnAction[] {
     ...drivers.flatMap(cardId => driverPlays(player, cardId)),
     ...owned.flatMap(cardId => skillUses(player, cardId)),
     ...owned.flatMap(cardId => [
-      { kind: 'buyEfficiency' as const, cardId },
       { kind: 'accelerate' as const, cardId },
       { kind: 'issueDebt' as const, cardId },
       { kind: 'issueEquity' as const, cardId },

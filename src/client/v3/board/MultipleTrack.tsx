@@ -1,4 +1,5 @@
 import { Help, HelpMark } from '#src/client/help/Help';
+import { FIGURES } from '#src/client/help/text/things';
 import { classes, INDUSTRY_CLASS, MULTIPLES } from '#src/client/v3/labels';
 import { INDUSTRY_NAME, TRAITS } from '#src/v3/data/names';
 import { INDUSTRIES } from '#src/v3/rules';
@@ -24,18 +25,26 @@ function TrackRow({ game, industry }: { game: GameView; industry: Industry }) {
       <Help
         topic='trait'
         className={`track-name ${INDUSTRY_CLASS[industry]}`}
-        title={`${name} · ${trait.name}`}
-        detail={[trait.text]}
+        about={{
+          title: trait.name,
+          kind: `行业特性 · ${name}`,
+          explain: [trait.text],
+        }}
       >
         {name}
       </Help>
       <Help
         topic='multiple'
         className='track-row'
-        detail={[
-          `${name}现在的行业倍数是 ×${multiple}，基准是 ×${base}。`,
-          gapLine(game, industry),
-        ]}
+        about={{
+          title: `${name}的行业倍数`,
+          kind: '行业倍数',
+          explain: [FIGURES.multiple],
+          state: [
+            `${name}现在的行业倍数是 ×${multiple}，基准是 ×${base}。`,
+            gapLine(game, industry),
+          ],
+        }}
       >
         {MULTIPLES.map(cell => (
           <span

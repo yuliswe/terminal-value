@@ -11,13 +11,13 @@ export const P0 = {
   F_MS2: 1, N_SCALE: 6, N_CAPITAL: 230, N_COW: 60, N_ENGINE: 8, N_STEADY: 3, N_LEADER: 24, N_DIVERS: 0, N_STAR: 18, N_COVER: 36, N_COVERD: 2, N_EXIT4: 5, N_EXITCASH: 120, N_EXIT6: 7, N_CHAIN: 3, N_CYCLE: 5, N_UNI: 18,
   F_FOLLOW: 0, STAKE_MIN: 0, FOL_STAKE: 5, FOL_MIN: 3, F_MSROW: 1, MSR_PTS: 25, MSR_ROT: 1, MSR_ROW: [0, 0, 1, 2, 3], MSR_END: [0, 0, 2, 3, 3], TB: 10,
   DEBT: 20, DEBT_PEN: 20, DIL_PEN: 30, INT: 2, DEBT_PER: 8, EQ_MULT: 2, EQ_GROW: 2, EQ_NONE: 10, EQ_FIX: 14,
-  G_DISC: 4, EFF_COST: 18, EFF_MAX: 2, CMP_DISC: 12, LONG_PTS: 30, DVD_INT: 4, PAS_CASH: 10, K_ADD: 0, V_M: 8, V_D: 6, CON_DISC: 14, MOM_CASH: 8, E_BONUS: 6,
+  G_DISC: 4, CMP_DISC: 12, LONG_PTS: 30, DVD_INT: 4, PAS_CASH: 10, PAS_DRIVER: 2, K_ADD: 0, V_M: 8, V_D: 6, CON_DISC: 14, MOM_CASH: 8, E_BONUS: 6,
   CHG_MAX: 2, CHG_CASH: 6, KACT: 2,
   MS_PTS: [20, 12, 8], MS_END: 5, MS_PLAY: 7, DEP: 20,
   COSTADD: 0, COST_S: 5, COST_G: 1, PB_S: 0, PB_G: 0, PB_D: -1, PB_M: 0, PB_C: 1, PB_HM: -1, PB_F: 0, PB_R: 0, PB_T: 0, PB_H: 0, PB_I: 0, L_CASH: 3, AUTO_PB: 1, PB_UNI: 1, A_S: 0.47, A_G: 0.63, A_D: 0.8, FOC_ADD: 2, UTIL_MAX: 4, SLB: 12, CON_TOL: 1, PB_ID: 0, PB_FM: -1, PB_RS: -1, SUP_OWN: 0, SUP_CAP: 3, SUP_OUT_CF: 0, R_LO: 2, R_UP: 2, R_HI: 5, F_UP: 2, F_DN: 2, F_MID: 0, I_3: 2, I_2: 0, M_PR: 0.92, TURN: 12,
   M_CAPITAL: 170, M_COW: 44, M_ENGINE: 8, M_STAR: 14, M_COVER: 30,
   // 开关：每项新机制都能单独关掉
-  F_CHARGE: 0, F_CAPITAL: 0, F_LINK: 1, F_TRAIT: 1, F_GATE: 1, F_APP: 1, LINK: 2, C_LINK: 0, OUT_LINK: 0, OUT_CAP: 1, F_J: 1, J_EARLY: 1, J_BONUS: 2, F_HALF: 0, RATE_R: 0, ACCEL_ADD: 6, T_TOP: 3, T_LOW: 2, STEP_CAP: 2, F_SHELL: 1, F_FLOOR: 1, BUYBACK: 15, PAT: 5, BRAND_MAX: 2, OUT_FEE: 4, ACCEL: 2, F_CHAIN: 1, F_MACRO2: 1, F_ONE: 1, F_FIN: 1, F_TILES: 1, F_UPG: 1, F_ACQ: 1, F_DTV: 1, F_DSLOT: 0, F_EFF: 1, F_LUCK: 0, F_KEEPTAG: 0,
+  F_CHARGE: 0, F_CAPITAL: 0, F_LINK: 1, F_TRAIT: 1, F_GATE: 1, F_APP: 1, LINK: 2, C_LINK: 0, OUT_LINK: 0, OUT_CAP: 1, F_J: 1, J_EARLY: 1, J_BONUS: 2, F_HALF: 0, RATE_R: 0, ACCEL_ADD: 6, T_TOP: 3, T_LOW: 2, STEP_CAP: 2, F_SHELL: 1, F_FLOOR: 1, BUYBACK: 15, MGMT: 14, MGMT_RISK: 2, PAT: 5, BRAND_MAX: 2, OUT_FEE: 4, ACCEL: 2, F_CHAIN: 1, F_MACRO2: 1, F_ONE: 1, F_FIN: 1, F_TILES: 1, F_UPG: 1, F_ACQ: 1, F_DTV: 1, F_DSLOT: 0, F_EFF: 1, F_LUCK: 0, F_KEEPTAG: 0,
   DISC: 0.93, VCARD: 5, ACTC: 2,
   // 对抗机制（第三轮）：公司只从市场来、创始公司、竞购、恶意收购、多空、研究报告、要素稀缺
   F_MKT: 1, MKT_ADD: 2, F_FOUND: 1, FOUND_CASH: 40, F_BID: 1, BID_F: 0.5,
@@ -82,7 +82,7 @@ const ROWS = [
   ['轻骑电动', 'C', 'G', 2, 3, 3, 0, 3, 6, 6, 3, 'cash', 'parts,energy', '', 'premium', '增长溢价', 'Growth premium', 'X', '出售时，它每有 1 个增长标记，多得 4 现金。'],
   ['驰远汽车', 'C', 'G', 4, 2, 2, 0, 3, 8, 7, 8, 'hype', 'parts,compute,capital', '', 'heat', '风口', 'Hot sector', 'H', '它所在行业的倍数高于基准的年份，它的再投资不用付。'],
   ['鹿角运动', 'C', 'G', 5, 2, 2, 0, 2, 6, 6, 3, 'cash', 'parts,data', '', 'franchise', '加盟', 'Franchising', 'H', '它每走一格，你得 3 现金。'],
-  ['谷雨食品', 'C', 'M', 5, 1, 0, 0, 0, 0, 6, 4, 'synergy', 'ore,energy', '', 'mgmt', '管理层更换', 'Management change', 'A', '付 6 现金，让你任意一家公司的风险 −1，最低 0。'],
+  ['谷雨食品', 'C', 'M', 5, 1, 0, 0, 0, 0, 6, 4, 'synergy', 'ore,energy', '', 'mgmt', '管理层更换', 'Management change', 'A', '付 14 现金：你一家风险不低于 2 的成熟期或衰退期公司放 1 个效率标记，风险 −1。'],
   ['长青乳业', 'C', 'M', 9, 0, 0, 0, 0, 0, 8, 6, 'dividend', 'ore,cover', '', 'defensive', '防御性', 'Defensive', 'H', '宏观牌不会减少它的现金流；今年的宏观牌让任何行业倍数下降时，它多给 3。'],
   ['安居按揭', 'F', 'M', 7, 2, 0, 0, 0, 0, 8, 8, 'lender', 'data', 'capital', 'collateral', '资产抵押', 'Collateral', 'H', '你每次发债多得 8 现金。'],
   ['霓虹影院', 'C', 'D', 11, 2, 0, 0, 0, 0, 3, 12, 'lender', '', '', 'realty', '地产', 'Real estate', 'X', '清算时，它每有 1 个减值标记，多得 4 现金。'],
@@ -95,7 +95,7 @@ const ROWS = [
   ['绿洲存储', 'T', 'G', 5, 3, 2, 0, 3, 8, 6, 4, 'synergy', 'equip', 'compute', 'cyc', '周期性', 'Cyclical', 'H', '财年结算时，它所在行业的倍数高于基准它多给 4，低于基准少给 4。'],
   ['立方代工', 'I', 'G', 4, 2, 1, 0, 4, 7, 6, 6, 'dividend', 'equip', 'parts', 'consol', '行业整合', 'Consolidation', 'X', '出售时额外得 6 现金，出售后行业倍数不下降。'],
   ['恒星硬件', 'I', 'G', 3, 2, 2, 0, 4, 9, 7, 6, 'cash', 'parts', 'equip', 'launch', '新品发布', 'Product launch', 'A', '它所在行业的倍数 +1 格，你得 4 现金。'],
-  ['精工轴承', 'I', 'M', 6, 2, 0, 0, 0, 0, 6, 6, 'draw', 'ore', 'parts,equip', 'costLead', '成本领先', 'Cost leadership', 'H', '你的驱动牌费用和买效率标记的费用 −2，最低 0。'],
+  ['精工轴承', 'I', 'M', 6, 2, 0, 0, 0, 0, 6, 6, 'draw', 'ore', 'parts,equip', 'costLead', '成本领先', 'Cost leadership', 'H', '你的驱动牌费用 −2，最低 0。'],
   ['四方包装', 'I', 'M', 4, 0, 0, 0, 0, 0, 6, 6, 'synergy', '', 'parts,equip', 'buyback', '回购', 'Buyback', 'A', '付 15 现金，从你的一家公司上拿掉 1 个稀释标记。'],
   ['远航重工', 'I', 'M', 10, 2, 0, 0, 0, 0, 9, 10, 'lender', 'energy', 'equip,parts', 'util', '产能利用率', 'Capacity utilization', 'H', '财年结算时，它每给你的一家公司配套，多给 2，最多 4。'],
   ['老矿钢铁', 'I', 'D', 11, 3, 0, 0, 0, 0, 4, 10, 'dividend', '', 'equip', 'exitOpt', '退出期权', 'Exit option', 'A', '立即清算它，不需要做「退出」，多得 6 现金。'],
@@ -165,8 +165,8 @@ export function companies(P = P0) {
 
 // id, 名字, 英文, 费用, 张数, 文本
 export const DRIVERS = [
-  ['margin', '提升利润率', 'Operating margin', 8, 3, '一家成熟期或衰退期公司放 1 个效率标记。'],
-  ['scale', '规模效应', 'Economies of scale', 8, 2, '一家初创期或成长期公司放 1 个效率标记。'],
+  ['margin', '提升利润率', 'Operating margin', 8, 4, '一家成熟期或衰退期公司放 1 个效率标记。'],
+  ['scale', '规模效应', 'Economies of scale', 8, 3, '一家初创期或成长期公司放 1 个效率标记。'],
   ['wacc', '优化资本结构', 'Cost of capital', 6, 3, '一家公司风险 −1。'],
   ['moat', '护城河', 'Moat', 10, 2, '一家公司风险 −1，并放 1 个护城河标记：宏观牌不会给它放减值标记。'],
   ['rnd', '研发突破', 'R&D breakthrough', 0, 3, '你的一家初创期或成长期公司今年的再投资不用付。'],
@@ -242,7 +242,7 @@ export const TILES = [
   { id: 'port', name: '持仓之道', sides: [['FOC', '集中派', 'Concentration', '你自己的公司配套的每个需要多给 2。', '持仓上限 −1。'], ['DIV', '分散派', 'Diversification', '持仓上限 +1。', '你的外购费翻倍。']] },
   { id: 'pace', name: '节奏之道', sides: [['LONG', '长线派', 'Buy and hold', '终局时，持有满 4 次财年结算的公司每家多得 30 分。', '不能出售公司，只能清算。'], ['SHORT', '短线派', 'Trading', '每次出售多得 6 现金；新买的公司没有锁定期。', '每家公司每年的再投资 +3。']] },
   { id: 'cycle', name: '时机之道', sides: [['CON', '逆向派', 'Contrarian', '收购行业倍数低于基准的公司，价格 −14。', '不能收购行业倍数比基准高 2 格或更多的公司。'], ['MOM', '顺势派', 'Momentum', '收购行业倍数高于基准的公司后，立即得 8 现金。', '不能收购行业倍数低于基准的公司。']] },
-  { id: 'ops', name: '经营之道', sides: [['ACT', '主动派', 'Active ownership', '每次经营多打 1 张驱动牌；驱动牌费用 −2，最低 0。', '每次经营只能发动 1 家公司的主动技能。'], ['PAS', '被动派', 'Passive ownership', '没有做「经营」的年份，财年结算得 10 现金。', '不能买效率标记。']] },
+  { id: 'ops', name: '经营之道', sides: [['ACT', '主动派', 'Active ownership', '每次经营多打 1 张驱动牌；驱动牌费用 −2，最低 0。', '每次经营只能发动 1 家公司的主动技能。'], ['PAS', '被动派', 'Passive ownership', '没有做「经营」的年份，财年结算得 10 现金。', '驱动牌费用 +2。']] },
   { id: 'pay', name: '回报之道', sides: [['DVD', '分红派', 'Dividends', '每年的存款利息多得 4。', '手牌上限 −2。'], ['CMP', '复利派', 'Compounding', '每年你付的一笔再投资 −12。', '不得存款利息。']] },
 ];
 

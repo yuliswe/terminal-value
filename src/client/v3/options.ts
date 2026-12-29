@@ -23,7 +23,7 @@ export function optionsOf<K extends Action['kind']>(
 export const SLOT_KINDS: Record<ActionSlot, Action['kind'][]> = {
   research: ['researchMarket', 'researchDeck'],
   acquire: ['acquire', 'hostile'],
-  operate: ['playDriver', 'useSkill', 'buyEfficiency', 'accelerate'],
+  operate: ['playDriver', 'useSkill', 'accelerate'],
   finance: ['issueDebt', 'issueEquity', 'repay'],
   exit: ['sell', 'liquidate'],
 };

@@ -1,3 +1,5 @@
+import type { About } from '#src/client/help/about';
+import { FIGURES } from '#src/client/help/text/things';
 import { plain, signed } from '#src/client/v3/labels';
 import { undilutedValue } from '#src/client/v3/table';
 import { companyOf } from '#src/v3/cards';
@@ -122,11 +124,9 @@ function companyDetail(
 }
 
 /** One player's score, row by row, as lines for the rules modal. */
-export function scoreDetail(game: GameView, line: ScoreLine): string[] {
+function scoreLines(game: GameView, line: ScoreLine): string[] {
   const rows = scoreRows(game, line);
-  const { name } = game.players[line.playerIndex];
   return [
-    `${name} 现在 ${plain(line.total)} 分：按桌上现在的样子算分，就是这个数。`,
     ...shownRows(rows).flatMap(row => [
       `${rowName(row, line)} ${row === 'cash' || row === 'value' ? plain(rows[row]) : signed(rows[row])}`,
       ...(row === 'value'
@@ -136,4 +136,15 @@ export function scoreDetail(game: GameView, line: ScoreLine): string[] {
         : []),
     ]),
   ];
+}
+
+/** What the popup on a player's score says. */
+export function scoreAbout(game: GameView, line: ScoreLine): About {
+  const { name } = game.players[line.playerIndex];
+  return {
+    title: `${name} ${plain(line.total)} 分`,
+    kind: '现在的分数',
+    explain: [FIGURES.score],
+    state: scoreLines(game, line),
+  };
 }

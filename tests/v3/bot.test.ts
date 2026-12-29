@@ -1,4 +1,6 @@
 import { chooseAction } from '#src/v3/bot/choose';
+import { standing } from '#src/v3/bot/value';
+import { legalOptions } from '#src/v3/options';
 import type { GameState } from '#src/v3/state';
 import { dealDriver, give, id, scenario, step, withSides } from '#tests/v3/scenario';
 
@@ -46,5 +48,41 @@ describe('computer players and 恶意收购', () => {
     state.multiples.T = 9;
     const acted = step(state, { kind: 'pass', slot: 'exit' });
     expect(chooseAction(acted)).toEqual({ kind: 'endTurn' });
+  });
+});
+
+describe('computer players and 管理层更换', () => {
+  /** Only 谷雨食品, its supplier, and two companies the skill may be used on. */
+  function managed(year: number): GameState {
+    const state = scenario(2);
+    state.year = year;
+    for (const name of ['谷雨食品', '金沙矿业', '远航重工', '黑石煤业'])
+      give(state, 0, name);
+    return state;
+  }
+  const uses = (state: GameState) =>
+    legalOptions(state).filter(({ action }) => action.kind === 'useSkill');
+
+  it('value the marker and the risk on the target against the 14 it costs', () => {
+    const state = managed(5);
+    const gain = (name: string): number => {
+      const use = uses(state).find(
+        ({ action }) => action.kind === 'useSkill' && action.target === id(name)
+      );
+      return use ? standing(use.next, 0) - standing(state, 0) : 0;
+    };
+    // A mature company keeps its terminal value; a declining one scores its liquidation.
+    expect(gain('远航重工')).toBeGreaterThan(14);
+    expect(gain('远航重工')).toBeGreaterThan(gain('黑石煤业'));
+  });
+
+  it('use it on the company that gains most when they can do nothing better', () => {
+    const state = managed(5);
+    state.players[0].usedSlots = ['research', 'acquire', 'finance', 'exit'];
+    expect(chooseAction(state)).toEqual({
+      kind: 'useSkill',
+      cardId: id('谷雨食品'),
+      target: id('远航重工'),
+    });
   });
 });

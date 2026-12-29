@@ -27,12 +27,19 @@ function MilestoneCard({ game, id }: { game: GameView; id: MilestoneId }) {
       <Help
         topic='milestone'
         className='milestone-name'
-        detail={[
-          `「${name}」：${text}`,
-          met
-            ? '你现在满足条件，可以在自己的回合结束时拿走它。'
-            : '你现在还不满足条件。',
-        ]}
+        about={{
+          title: name,
+          kind: `里程碑 · ${P.MSR_PTS} 分`,
+          explain: [text],
+          state:
+            game.you === null
+              ? undefined
+              : [
+                  met
+                    ? '你现在满足条件，可以在自己的回合结束时拿走它。'
+                    : '你现在还不满足条件。',
+                ],
+        }}
       >
         {name}
       </Help>

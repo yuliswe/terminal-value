@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { HelpMark } from '#src/client/help/Help';
 import type { HelpTopicId } from '#src/client/help/topics';
 
-/** One tinted area of the main column: a heading line, then a single row of cards. */
+/** One tinted area of the main column: a heading line, then its cards, on as many lines as they need. */
 export function Section({
   name,
   title,

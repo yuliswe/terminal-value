@@ -1,15 +1,10 @@
+import { BLUR, GOLD, GRAIN, imageOf, METAL } from '#src/client/v3/cards/art';
 import type { DriverType } from '#src/v3/types';
 
 /**
  * The illustration on each driver card, drawn on a 170 by 46 field. The drawings come from
- * the approved design and are kept as finished SVG; the pieces most of them share are
- * named below.
+ * the approved design and are kept as finished SVG.
  */
-
-const BLUR = "<filter id='b3' x='-20%' y='-50%' width='140%' height='200%'><feGaussianBlur stdDeviation='3'/></filter><filter id='b2' x='-20%' y='-50%' width='140%' height='200%'><feGaussianBlur stdDeviation='1.6'/></filter><filter id='b1' x='-20%' y='-50%' width='140%' height='200%'><feGaussianBlur stdDeviation='0.7'/></filter><filter id='b0' x='-10%' y='-10%' width='120%' height='120%'><feGaussianBlur stdDeviation='0.35'/></filter><filter id='gr' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.55 0 0 0 -0.22'/></filter>";
-const GOLD = "<linearGradient id='ce' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#a8730f'/><stop offset='0.45' stop-color='#f8d970'/><stop offset='1' stop-color='#9c6a0b'/></linearGradient><linearGradient id='ct' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fff0a8'/><stop offset='1' stop-color='#dfa520'/></linearGradient>";
-const METAL = "<linearGradient id='m' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#f6f9fb'/><stop offset='0.25' stop-color='#8d99a8'/><stop offset='0.45' stop-color='#e9eef3'/><stop offset='0.72' stop-color='#56616f'/><stop offset='1' stop-color='#c5ced8'/></linearGradient>";
-const GRAIN = "<rect width='170' height='46' filter='url(#gr)' opacity='0.28'/>";
 
 const DRAWINGS: Record<DriverType, string> = {
   // 提升利润率
@@ -41,14 +36,6 @@ const DRAWINGS: Record<DriverType, string> = {
   // 恶意收购
   raid: `<defs>${BLUR}<linearGradient id='bg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0a1024'/><stop offset='0.6' stop-color='#1c2a52'/><stop offset='1' stop-color='#2e4274'/></linearGradient><radialGradient id='mo' cx='0.16' cy='0.2' r='0.3'><stop offset='0' stop-color='#dfe8ff' stop-opacity='0.6'/><stop offset='1' stop-color='#dfe8ff' stop-opacity='0'/></radialGradient><radialGradient id='la' cx='0.76' cy='0.6' r='0.16'><stop offset='0' stop-color='#ffcf7a' stop-opacity='0.9'/><stop offset='1' stop-color='#ffcf7a' stop-opacity='0'/></radialGradient><linearGradient id='fn' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#e3ebf7'/><stop offset='0.6' stop-color='#93a3c0'/><stop offset='1' stop-color='#4a5878'/></linearGradient></defs><rect width='170' height='46' fill='url(#bg)'/><rect width='170' height='46' fill='url(#mo)'/><circle cx='27' cy='9' r='4.4' fill='#eef3ff'/><ellipse cx='38' cy='11' rx='16' ry='2.6' fill='#141d3a' opacity='0.85' filter='url(#b1)'/><path d='M0 31q10.6 -3 21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0V46H0Z' fill='#243a6e' opacity='1'/><rect width='170' height='46' fill='url(#la)'/><path d='M120 30h20l-3 4.6h-14z' fill='#3a2a1c'/><path d='M129 30V18' stroke='#3a2a1c' stroke-width='0.9'/><path d='M129.6 18.5l9 9.5h-9z' fill='#e8e0cf'/><circle cx='124' cy='27.6' r='1.5' fill='#ffd98a'/><circle cx='124' cy='27.6' r='3.6' fill='#ffcf7a' opacity='0.5' filter='url(#b1)'/><path d='M58 35Q68 9 88 5Q81 21 95 35Z' fill='url(#fn)'/><path d='M66 30q5 -14 16 -21' fill='none' stroke='#fff' stroke-width='0.6' opacity='0.5'/><path d='M0 34.5q10.6 -3.4 21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0V46H0Z' fill='#1a2c58' opacity='1'/><path d='M54 36q8 -3 18 -1M82 35.6q9 -2.4 18 0.4' fill='none' stroke='#cfdcff' stroke-width='0.6' opacity='0.7' stroke-linecap='round'/><path d='M0 39.5q10.6 -2.6 21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0t21.25 0V46H0Z' fill='#101c3c' opacity='1'/><path d='M112 36.5q8 1.2 16 0M134 37.5q6 1 12 0' fill='none' stroke='#ffcf7a' stroke-width='0.5' opacity='0.6'/>${GRAIN}`,
 };
-
-const OPEN =
-  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 46' preserveAspectRatio='xMidYMid slice'>";
-
-/** As an image of its own, so the ids inside one drawing never meet those of another. */
-function imageOf(drawing: string): string {
-  return `data:image/svg+xml,${encodeURIComponent(`${OPEN}${drawing}</svg>`)}`;
-}
 
 /** The illustration of a kind of driver card, as the address of an image. */
 export const DRIVER_ART = Object.fromEntries(

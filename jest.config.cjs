@@ -23,6 +23,7 @@ const jestConfig = {
   roots: ['<rootDir>'],
   modulePaths: ['./'],
   moduleNameMapper: {
+    '#docs/(.*)': `<rootDir>/docs/$1`,
     '#tests/(.*)': `<rootDir>/tests/$1`,
     '#src/(.*)': `<rootDir>/src/$1`,
   },

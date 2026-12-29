@@ -8,7 +8,7 @@ import {
   SLOTS,
 } from '#src/client/v3/labels';
 import { Tiles } from '#src/client/v3/players/Tiles';
-import { placeOf, scoreDetail } from '#src/client/v3/score/score';
+import { placeOf, scoreAbout } from '#src/client/v3/score/score';
 import { totalCashFlow, totalDebt } from '#src/v3/rules';
 import type { GameView } from '#src/v3/view';
 
@@ -73,7 +73,7 @@ function BlockHead({
       <Help
         topic='scoreTrack'
         className='block-score'
-        detail={scoreDetail(game, line)}
+        about={scoreAbout(game, line)}
       >
         {plain(line.total)} 分
       </Help>
@@ -110,8 +110,8 @@ export function PlayerBlock({
             {SLOT_NAMES[slot]}
           </span>
         ))}
-        <Tiles game={game} playerIndex={playerIndex} />
       </div>
+      <Tiles game={game} playerIndex={playerIndex} />
     </section>
   );
 }

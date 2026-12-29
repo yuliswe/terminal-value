@@ -45,6 +45,8 @@ export type Decision =
       offer: number;
       /** Poison pill markers a refusal costs, fixed by the offer. */
       pillMarkers: number;
+      /** What playing the card cost; rooms saved before cards of 0 could cost lack it. */
+      cardCost?: number;
     }
   /** 技术转让: put an efficiency marker on another of your companies. */
   | { kind: 'spinout'; playerIndex: number; sourceCardId: string }
@@ -68,7 +70,6 @@ export type Turn = {
   closed: boolean;
   driversPlayed: number;
   skillsUsed: number;
-  boughtEfficiency: boolean;
   accelerated: boolean;
   issued: boolean;
   /** An exit this turn opened the way to buy one company from hand at once. */
@@ -153,7 +154,6 @@ export function newTurn(playerIndex: number): Turn {
     closed: false,
     driversPlayed: 0,
     skillsUsed: 0,
-    boughtEfficiency: false,
     accelerated: false,
     issued: false,
     freeAcquire: false,

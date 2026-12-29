@@ -1,5 +1,7 @@
+import type { About } from '#src/client/help/about';
 import { Help, HelpMark } from '#src/client/help/Help';
 import { SETTLEMENT_STEPS } from '#src/client/help/settlementSteps';
+import { APPETITE_ABOUT } from '#src/client/help/text/things';
 import { lastingEffects, moodText } from '#src/client/v3/board/macro';
 import { roundOf } from '#src/client/v3/waiting';
 import { macroOf } from '#src/v3/cards';
@@ -52,6 +54,22 @@ function Year({ game }: { game: GameView }) {
   );
 }
 
+function macroAbout(game: GameView): About {
+  const spec = macroOf(game.macro);
+  const appetite = APPETITE_ABOUT[spec.appetite];
+  return {
+    title: spec.name,
+    english: spec.english,
+    kind: `宏观牌 · 第 ${game.year} 年`,
+    explain: [
+      { label: '今年', text: spec.textNow },
+      ...(appetite ? [{ label: '风险偏好', text: appetite }] : []),
+      { label: '从此', text: spec.textLasting },
+    ],
+    state: lastingEffects(game).map(effect => `以前的宏观牌仍在生效：${effect}`),
+  };
+}
+
 /** The year, and this year's macro card with what it does now and from now on. */
 export function YearBox({ game }: { game: GameView }) {
   const spec = macroOf(game.macro);
@@ -60,7 +78,9 @@ export function YearBox({ game }: { game: GameView }) {
     <section className='box year-box'>
       <Year game={game} />
       <div className='macro-name'>
-        <strong>{spec.name}</strong>
+        <Help topic='macro' className='macro-card' about={macroAbout(game)}>
+          {spec.name}
+        </Help>
         <span className='muted'>{spec.english}</span>
         <HelpMark
           topic='macro'

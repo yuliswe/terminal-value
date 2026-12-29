@@ -39,7 +39,7 @@ export function checkInvariants(state: GameState): void {
     COMPANIES.map(card => card.id),
     'company cards'
   );
-  assert(DRIVER_CARDS.length === 32, 'the driver deck has 32 cards');
+  assert(DRIVER_CARDS.length === 34, 'the driver deck has 34 cards');
   sameSet(
     [
       ...state.driverDeck,

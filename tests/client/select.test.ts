@@ -26,6 +26,7 @@ import {
   dealCompany,
   dealDriver,
   give,
+  id,
   scenario,
   showInMarket,
   step,
@@ -48,6 +49,40 @@ function texts(view: GameView, mode: Mode, chosen: string[]): string[] {
 function openIn(state: GameState, mode: Mode, chosen: string[] = []): Set<string> {
   return selectable(playsIn(toView(state, 0), mode), chosen);
 }
+
+describe('choosing a company of your own for 经营', () => {
+  it('is possible only with an active skill or a cell to walk', () => {
+    const state = scenario(2);
+    for (const name of ['同仁医院', '回春堂药厂', '极点云']) give(state, 0, name);
+    expect(openIn(state, 'operate')).toEqual(
+      new Set([id('回春堂药厂'), id('极点云')])
+    );
+    expect(texts(toView(state, 0), 'operate', [id('极点云')])).toEqual(['加速极点云']);
+  });
+});
+
+describe('choosing whose management changes', () => {
+  it('opens exactly the companies it may be used on', () => {
+    const state = scenario(2);
+    for (const name of ['谷雨食品', '金沙矿业', '黑石煤业', '远航重工', '同仁医院'])
+      give(state, 0, name);
+    expect(openIn(state, 'operate', [id('谷雨食品')])).toEqual(
+      new Set([id('黑石煤业'), id('远航重工')])
+    );
+    state.players[0].cash = 13;
+    expect(openIn(state, 'operate').size).toBe(0);
+  });
+
+  it('confirms with one card when 谷雨食品 changes its own, and still opens the others', () => {
+    const state = scenario(2);
+    for (const name of ['谷雨食品', '金沙矿业', '远航重工']) give(state, 0, name);
+    state.players[0].holdings[0].riskMod = 1;
+    const own = id('谷雨食品');
+    expect(texts(toView(state, 0), 'operate', [own])).toHaveLength(1);
+    expect(openIn(state, 'operate', [own])).toEqual(new Set([id('远航重工')]));
+    expect(texts(toView(state, 0), 'operate', [own, id('远航重工')])).toHaveLength(1);
+  });
+});
 
 describe('matching chosen cards with moves', () => {
   it('opens every card of any move at first', () => {

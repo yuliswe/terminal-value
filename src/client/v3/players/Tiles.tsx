@@ -1,51 +1,55 @@
+import { useState } from 'react';
 import { Help } from '#src/client/help/Help';
-import { TILES } from '#src/v3/data/tiles';
-import { openTiles } from '#src/v3/settlement';
-import type { SideId, TileSpec } from '#src/v3/types';
-import type { GameView } from '#src/v3/view';
+import { Modal } from '#src/client/Modal';
+import { faceOf, sideAbout, tileOf } from '#src/client/v3/cards/tileAbout';
+import { TileRow } from '#src/client/v3/cards/TileCard';
+import { classes } from '#src/client/v3/labels';
+import type { GameView, PlayerView } from '#src/v3/view';
 
-type Side = TileSpec['sides'][number];
-
-function sideLines(side: Side): string[] {
-  return [
-    `${side.name}（${side.english}）`,
-    `　加成：${side.gain}`,
-    `　放弃：${side.cost}`,
-  ];
+/** The viewer's three tiles, only to be read. */
+function OwnTiles({ player, onClose }: { player: PlayerView; onClose: () => void }) {
+  return (
+    <Modal
+      className='tiles-modal'
+      label='你的投资理念'
+      bar={<h2>你的投资理念</h2>}
+      onClose={onClose}
+    >
+      <div className='modal-body'>
+        <p>
+          三块板块，每块两面选一面。第 1、3、5 年财年结算时各翻定一块；翻定之前两面都不生效。
+        </p>
+        {player.tiles.map(id => (
+          <TileRow key={id} tile={tileOf(id)} fixed={player.sides} player={player.name} />
+        ))}
+      </div>
+    </Modal>
+  );
 }
 
-function sideOf(id: SideId): { tile: TileSpec; side: Side } | undefined {
-  for (const tile of TILES) {
-    const side = tile.sides.find(candidate => candidate.id === id);
-    if (side) return { tile, side };
-  }
-  return undefined;
+function OwnTilesButton({ player }: { player: PlayerView }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        className='tiles-open'
+        onClick={event => {
+          // Not on to the block, which would switch the table.
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        投资理念 ›
+      </button>
+      {open && <OwnTiles player={player} onClose={() => setOpen(false)} />}
+    </>
+  );
 }
 
-/** What the popup says about one player's tiles: both sides while a tile is still open. */
-function tileDetail(committed: SideId[], open: TileSpec[]): string[] {
-  return [
-    ...committed.flatMap(id => {
-      const found = sideOf(id);
-      return found ? [`${found.tile.name}，已经翻定。`, ...sideLines(found.side)] : [];
-    }),
-    ...open.flatMap(tile => [
-      `${tile.name}，还没有翻定。`,
-      ...tile.sides.flatMap(sideLines),
-    ]),
-  ];
-}
-
-function openText(open: TileSpec[], own: boolean, committed: number): string {
-  if (open.length === 0) return '';
-  if (!own) return `还有 ${open.length} 块没翻定`;
-  const names = open
-    .map(tile => tile.sides.map(side => side.name).join(' / '))
-    .join(' · ');
-  return `${names}（${committed === 0 ? '都' : '还'}没翻定）`;
-}
-
-/** The philosophy sides a player has committed, and the tiles still open. */
+/**
+ * The philosophy sides a player has fixed. The tiles still open are the player's own
+ * business: only the viewer's block has a way to them.
+ */
 export function Tiles({
   game,
   playerIndex,
@@ -54,24 +58,24 @@ export function Tiles({
   playerIndex: number;
 }) {
   const player = game.players[playerIndex];
-  const own = game.you === playerIndex;
-  const open = TILES.filter(tile => openTiles(player).includes(tile.id));
-  const committed = player.sides.flatMap(id => sideOf(id)?.side.name ?? []);
-  const text = [...committed, openText(open, own, committed.length)]
-    .filter(Boolean)
-    .join(' · ');
-  if (!text) return null;
+  const mine = game.you === playerIndex;
+  if (player.sides.length === 0 && !mine) return null;
   return (
-    <Help
-      topic='philosophy'
-      className='phil'
-      title={`${player.name} 的投资理念`}
-      detail={[
-        ...tileDetail(player.sides, own ? open : []),
-        ...(!own && open.length > 0 ? [`还有 ${open.length} 块没翻定。`] : []),
-      ]}
-    >
-      {text}
-    </Help>
+    <div className='tile-chips'>
+      {player.sides.map(id => {
+        const { side, look } = faceOf(id);
+        return (
+          <Help
+            key={id}
+            topic='philosophy'
+            className={classes('tile-chip', look)}
+            about={sideAbout(id, true, player.name)}
+          >
+            {side.name}
+          </Help>
+        );
+      })}
+      {mine && <OwnTilesButton player={player} />}
+    </div>
   );
 }

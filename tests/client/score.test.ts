@@ -1,4 +1,4 @@
-import { placeOf, scoreDetail, scoreRows } from '#src/client/v3/score/score';
+import { placeOf, scoreAbout, scoreRows } from '#src/client/v3/score/score';
 import { turnChanges } from '#src/client/v3/score/turnChanges';
 import { nextTurnStart } from '#src/client/v3/score/turnStart';
 import { applyAction } from '#src/v3/game';
@@ -6,6 +6,7 @@ import type { GameState } from '#src/v3/state';
 import { toView } from '#src/v3/view';
 import { playRandomly } from '#tests/v3/playRandomly';
 import {
+  dealDriver,
   dealCompany,
   give,
   id,
@@ -42,7 +43,7 @@ describe('the score sheet', () => {
       owed: -7,
     });
     expect(rowSum(state, 0)).toBe(view.scores[0].total);
-    expect(scoreDetail(view, view.scores[0]).join('')).toContain('磐石软件');
+    expect(scoreAbout(view, view.scores[0]).state!.join('')).toContain('磐石软件');
   });
 
   it('puts what several pill markers cost in the dilution row', () => {
@@ -127,7 +128,9 @@ describe('what a turn has changed', () => {
 
   it('includes the cash flow a move adds, which the score sheet has no row for', () => {
     const { state, start } = begun();
-    const next = step(state, { kind: 'buyEfficiency', cardId: id('磐石软件') });
+    const cardId = dealDriver(state, 0, 'margin');
+    const target = id('磐石软件');
+    const next = step(state, { kind: 'playDriver', cardId, target });
     const changes = turnChanges(toView(next, 0), 0, start);
     expect([changes.cashFlow, changes.interest]).toEqual([2, 0]);
     expect(changes.rows.map(({ row }) => row)).toEqual(['cash', 'value']);

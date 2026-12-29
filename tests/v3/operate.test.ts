@@ -1,14 +1,17 @@
 import { growStep, stepBlock } from '#src/v3/growth';
 import { legalOptions } from '#src/v3/options';
-import { cashFlowOf, riskOf, stageOf, trackLength } from '#src/v3/rules';
+import { cashFlowOf, driverCost, riskOf, stageOf, trackLength } from '#src/v3/rules';
 import type { GameState } from '#src/v3/state';
-import type { DriverType } from '#src/v3/types';
+import type { DriverType, SideId } from '#src/v3/types';
+import { playRandomly } from '#tests/v3/playRandomly';
 import {
+  dealCompany,
   dealDriver,
   give,
   id,
   play,
   scenario,
+  settle,
   step,
   withSides,
 } from '#tests/v3/scenario';
@@ -149,14 +152,63 @@ describe('active skills', () => {
     expect(() => use(state, '回春堂药厂')).toThrow();
   });
 
-  it('lowers any company’s risk for 6 with 管理层更换', () => {
-    const start = scenario();
-    give(start, 0, '谷雨食品');
-    give(start, 0, '金沙矿业');
-    give(start, 0, '黑石煤业');
-    const state = use(start, '谷雨食品', { target: id('黑石煤业') });
-    expect(state.players[0].cash).toBe(94);
-    expect(riskOf(state.players[0], state.players[0].holdings[2])).toBe(3);
+  describe('管理层更换', () => {
+    /** 谷雨食品 with its need supplied, and one company of each kind beside it. */
+    const managed = (cash = 100): GameState => {
+      const start = scenario(2, cash);
+      give(start, 0, '谷雨食品');
+      give(start, 0, '金沙矿业');
+      give(start, 0, '黑石煤业', { debt: 1 });
+      give(start, 0, '远航重工');
+      give(start, 0, '轻骑电动');
+      give(start, 0, '极光电池');
+      return start;
+    };
+    const targets = (state: GameState): string[] =>
+      legalOptions(state).flatMap(({ action }) =>
+        action.kind === 'useSkill' && action.target ? [action.target] : []
+      );
+
+    it('pays 14 for an efficiency marker and 1 less risk', () => {
+      const state = use(managed(), '谷雨食品', { target: id('黑石煤业') });
+      const [player] = state.players;
+      expect(player.cash).toBe(86);
+      expect(player.holdings[2]).toMatchObject({ efficiency: 1, riskMod: -1 });
+      expect(riskOf(player, player.holdings[2])).toBe(3);
+      expect(() => use(state, '谷雨食品', { target: id('远航重工') })).toThrow('used this year');
+    });
+
+    it('takes only mature and declining companies at risk 2 or more', () => {
+      expect(targets(managed())).toEqual([id('黑石煤业'), id('远航重工')]);
+      const start = managed();
+      expect(() => use(start, '谷雨食品', { target: id('金沙矿业') })).toThrow('risk 2');
+      expect(() => use(start, '谷雨食品', { target: id('轻骑电动') })).toThrow('mature');
+      expect(() => use(start, '谷雨食品', { target: id('极光电池') })).toThrow('mature');
+      expect(() => use(start, '谷雨食品')).toThrow('Choose');
+      // The stage now, not the printed one: 轻骑电动 grown up, its risk held at 2.
+      Object.assign(start.players[0].holdings[4], { growth: 3 });
+      expect(targets(start)).toContain(id('轻骑电动'));
+    });
+
+    it('takes its own company when that qualifies', () => {
+      const start = managed();
+      start.players[0].holdings[0].riskMod = 1;
+      expect(targets(start)).toContain(id('谷雨食品'));
+      const [own] = use(start, '谷雨食品', { target: id('谷雨食品') }).players[0].holdings;
+      expect(own).toMatchObject({ efficiency: 1, riskMod: 0 });
+    });
+
+    it('is not offered without 14 cash, a target, or its need', () => {
+      expect([targets(managed(13)).length, targets(managed(14)).length]).toEqual([0, 2]);
+      const none = scenario();
+      give(none, 0, '谷雨食品');
+      give(none, 0, '金沙矿业');
+      expect(targets(none)).toEqual([]);
+      const unsupplied = scenario();
+      give(unsupplied, 0, '谷雨食品');
+      give(unsupplied, 0, '远航重工');
+      expect(targets(unsupplied)).toEqual([]);
+    });
   });
 
   it('lifts its own industry and pays 4 with 新品发布', () => {
@@ -266,26 +318,131 @@ describe('active skills', () => {
   });
 });
 
-describe('efficiency markers and acceleration', () => {
-  it('buys one marker an action for 18, two a company over the game', () => {
-    const start = scenario();
+describe('what a driver card costs', () => {
+  const passive = (cash = 100): GameState => {
+    const start = scenario(2, cash);
+    withSides(start, 0, 'PAS');
+    return start;
+  };
+
+  it('is 2 more for 被动派, 0 included, and the printed cost with 成本领先', () => {
+    const start = passive();
     give(start, 0, '磐石软件');
-    const state = step(start, { kind: 'buyEfficiency', cardId: id('磐石软件') });
-    expect(state.players[0].cash).toBe(82);
-    expect(cashFlowOf(state.players[0], state.players[0].holdings[0])).toBe(9);
-    expect(() => step(state, { kind: 'buyEfficiency', cardId: id('磐石软件') })).toThrow('One');
-    const full = scenario();
-    give(full, 0, '磐石软件', { boughtEfficiency: 2, efficiency: 2 });
-    expect(() => step(full, { kind: 'buyEfficiency', cardId: id('磐石软件') })).toThrow('two');
-    const passive = scenario();
-    give(passive, 0, '磐石软件');
-    withSides(passive, 0, 'PAS');
-    expect(() => step(passive, { kind: 'buyEfficiency', cardId: id('磐石软件') })).toThrow();
-    const lean = scenario();
-    give(lean, 0, '磐石软件');
-    give(lean, 0, '精工轴承');
-    give(lean, 0, '金沙矿业');
-    expect(step(lean, { kind: 'buyEfficiency', cardId: id('磐石软件') }).players[0].cash).toBe(84);
+    expect(drive(structuredClone(start), 'margin', '磐石软件').players[0].cash).toBe(90);
+    expect(drive(structuredClone(start), 'dd').players[0].cash).toBe(98);
+    const [seat] = start.players;
+    expect([0, 1, 8].map(cost => driverCost(seat, cost))).toEqual([2, 3, 10]);
+    give(start, 0, '精工轴承');
+    give(start, 0, '金沙矿业');
+    expect([0, 1, 8].map(cost => driverCost(seat, cost))).toEqual([0, 1, 8]);
+    seat.sides = [];
+    expect([0, 1, 8].map(cost => driverCost(seat, cost))).toEqual([0, 0, 6]);
+    seat.sides = ['ACT'];
+    expect([0, 3, 8].map(cost => driverCost(seat, cost))).toEqual([0, 0, 4]);
+  });
+
+  it('has to be in hand: a card that cannot be paid for is no option', () => {
+    const offered = (cash: number): boolean => {
+      const start = passive(cash);
+      dealDriver(start, 0, 'dd');
+      return legalOptions(start).some(({ action }) => action.kind === 'playDriver');
+    };
+    expect([offered(1), offered(2)]).toEqual([false, true]);
+  });
+
+  it('comes on top of the price with 流动性折价, and into what the company cost', () => {
+    // 磐石软件 at x9 is 54; 6 less with the card.
+    const buy = (cash: number, card = true): GameState => {
+      const start = passive(cash);
+      dealCompany(start, 0, '磐石软件');
+      if (card) dealDriver(start, 0, 'illiq');
+      return start;
+    };
+    const action = { kind: 'acquire' as const, cardId: id('磐石软件'), illiquidity: true };
+    const offered = (state: GameState): boolean =>
+      legalOptions(state).some(
+        option => option.action.kind === 'acquire' && option.action.illiquidity === true
+      );
+    expect([offered(buy(49)), offered(buy(50))]).toEqual([false, true]);
+    expect(() => step(buy(49), action)).toThrow('Not enough cash');
+    const [player] = step(buy(60), action).players;
+    expect(player.cash).toBe(60 - 48 - 2);
+    expect(player.holdings[0]).toMatchObject({ paid: 50, pricePaid: 48 });
+    const free = buy(60);
+    free.players[0].sides = [];
+    expect(step(free, action).players[0].holdings[0].paid).toBe(48);
+  });
+
+  it('is paid with 控制权溢价 before the money of the sale arrives', () => {
+    const sale = (cash: number): GameState => {
+      const start = passive(cash);
+      give(start, 0, '磐石软件');
+      dealDriver(start, 0, 'ctrl');
+      return start;
+    };
+    const action = { kind: 'sell' as const, cardId: id('磐石软件'), controlPremium: true };
+    const offered = (state: GameState): boolean =>
+      legalOptions(state).some(
+        option => option.action.kind === 'sell' && option.action.controlPremium === true
+      );
+    expect([offered(sale(1)), offered(sale(2))]).toEqual([false, true]);
+    expect(() => step(sale(1), action)).toThrow('Not enough cash');
+    expect(step(sale(2), action).players[0].cash).toBe(6 * 11);
+  });
+
+  it('is paid for 恶意收购 whatever the answer, and not when it is swapped', () => {
+    const raid = (cash: number): GameState => {
+      const start = passive(cash);
+      give(start, 1, '磐石软件');
+      start.multiples.T = 7;
+      dealDriver(start, 0, 'raid');
+      return start;
+    };
+    const offers = (state: GameState): number =>
+      legalOptions(state).filter(({ action }) => action.kind === 'hostile').length;
+    expect([offers(raid(67)), offers(raid(68))]).toEqual([0, 1]);
+    const action = { kind: 'hostile' as const, owner: 1, cardId: id('磐石软件'), offer: 66 };
+    expect(() => step(raid(67), action)).toThrow('Not enough cash');
+    const asked = step(raid(100), action);
+    expect(asked.players[0].cash).toBe(98);
+    const refused = step(asked, { kind: 'takeover', accept: false });
+    expect(refused.players[0].cash).toBe(98);
+    const accepted = step(asked, { kind: 'takeover', accept: true });
+    expect(accepted.players[0].cash).toBe(32);
+    expect(accepted.players[0].holdings[0]).toMatchObject({ paid: 68, pricePaid: 66 });
+    expect(step(raid(1), { kind: 'discardRaid' }).players[0].cash).toBe(1);
+  });
+
+  it('counts for a company bought this year as it was paid', () => {
+    const paid = (...sides: SideId[]): number => {
+      const start = scenario();
+      give(start, 0, '磐石软件', { isNew: true, paid: 54 });
+      withSides(start, 0, ...sides);
+      return drive(start, 'margin', '磐石软件').players[0].holdings[0].paid;
+    };
+    expect([paid(), paid('ACT'), paid('PAS')]).toEqual([62, 60, 64]);
+  });
+});
+
+describe('efficiency markers and acceleration', () => {
+  it('never offers a marker for cash', () => {
+    const kinds = new Set<string>();
+    playRandomly(3, 11, state => {
+      for (const { action } of legalOptions(state)) kinds.add(action.kind);
+    });
+    expect(kinds.has('playDriver') && kinds.has('accelerate')).toBe(true);
+    expect(kinds.has('buyEfficiency')).toBe(false);
+  });
+
+  it('keeps markers bought before the rule changed, in a room saved back then', () => {
+    const start = scenario();
+    give(start, 0, '磐石软件', { efficiency: 2 });
+    const saved = JSON.parse(JSON.stringify(start)) as GameState;
+    Object.assign(saved.players[0].holdings[0], { boughtEfficiency: 2 });
+    Object.assign(saved.turn!, { boughtEfficiency: true });
+    const next = settle(saved);
+    expect(next.year).toBe(3);
+    expect(cashFlowOf(next.players[0], next.players[0].holdings[0])).toBe(11);
   });
 
   it('accelerates for the reinvestment plus 6', () => {

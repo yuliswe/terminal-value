@@ -18,7 +18,7 @@ the server and for the new browser client. The rulebook text is `docs/v3-rules.t
   `Seat`, a `GameView` is a `Table`): `cashFlowOf`, `riskOf`, `stageOf`, `supplyOf`,
   `supplierOf`, `skillActive`, `purchasePrice`, `saleBase`, `salePrice`, `liquidationValue`,
   `terminalValue`, `debtRoom`, `debtProceeds`, `interestPerMarker`, `interestDue`,
-  `equityProceeds`, `reinvestCost`, `efficiencyCost`, `driverCost`, `milestoneMet`,
+  `equityProceeds`, `reinvestCost`, `driverCost`, `milestoneMet`,
   `holdingLimit`, `trackLength`, `missingNeeds`, `yearIncome`.
 - `src/v3/acquire.ts` `hostileFloor`, `pillStep`, `pillMarkersFor`, `src/v3/operate.ts` `accelerateCost`,
   `src/v3/exit.ts` `isLocked`, `src/v3/settlement.ts` `mayReinvest`, `openTiles`, `handLimit`,
@@ -91,8 +91,8 @@ Screens and parts:
    an acquisition). On your turn a 恶意收购 card in hand has a button to swap it for a new
    driver card.
 4. **Players**: every player, viewer first: cash, owed, live score and rank, hand count,
-   exits, milestones, philosophy tiles (own three with both sides until committed;
-   committed sides for everyone), the five action slots with the ones used this year,
+   exits, milestones, philosophy sides (fixed ones for everyone; the view sends a player's open
+   tiles to that player only, see `docs/v3-tiles.md`), the five action slots with the ones used this year,
    and their companies.
 5. **Action panel** (your turn, nothing pending): the five actions, used ones disabled,
    each opening its choices:
@@ -100,7 +100,7 @@ Screens and parts:
    流动性折价 when legal; or, only while `options` has hostile offers, a 恶意收购 card on
    another player's company: the minimum, and for each step up how many pill markers a
    refusal then costs the owner and what they take off its terminal value); 经营 (driver cards with their targets, active skills with their parameters,
-   an efficiency marker, acceleration, each with its cost); 融资 (debt or equity per
+   acceleration, each with its cost; efficiency markers can no longer be bought); 融资 (debt or equity per
    company with proceeds and what it will cost, repayment); 退出 (sell at the shown price,
    with 控制权溢价 when legal, or liquidate; then the one purchase from hand when
    `turn.freeAcquire`); 空过. Always available: place and cancel outsourcing orders, 撤销,

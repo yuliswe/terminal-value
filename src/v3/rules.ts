@@ -76,10 +76,14 @@ export function supplyOf(seat: Seat, holding: Holding): Supply {
   return { own, outsourced, complete: own + outsourced >= card.needs.length };
 }
 
+/** The two skills that are about supply itself and work with needs still missing. */
+export function supplyIndependent(skill: SkillId): boolean {
+  return skill === 'pivot' || skill === 'earlyrev';
+}
+
 /** Skills only work while every need is supplied; two skills are about supply itself and always work. */
 export function skillActive(seat: Seat, holding: Holding): boolean {
-  const { skill } = companyOf(holding.cardId);
-  if (skill === 'pivot' || skill === 'earlyrev') return true;
+  if (supplyIndependent(companyOf(holding.cardId).skill)) return true;
   return supplyOf(seat, holding).complete;
 }
 
@@ -545,14 +549,13 @@ export function orderFee(table: Table, seat: Seat): number {
   return P.OUT_FEE * doubled * (hasSide(seat, 'DIV') ? 2 : 1);
 }
 
-export function efficiencyCost(seat: Seat): number {
-  return Math.max(0, P.EFF_COST - (skillHolder(seat, 'costLead') ? 2 : 0));
-}
-
+/** What playing a driver card costs, with whichever action. All changes are added up before the floor. */
 export function driverCost(seat: Seat, printed: number): number {
-  const cut =
-    (skillHolder(seat, 'costLead') ? 2 : 0) + (hasSide(seat, 'ACT') ? 2 : 0);
-  return Math.max(0, printed - cut);
+  const change =
+    (hasSide(seat, 'PAS') ? P.PAS_DRIVER : 0) -
+    (hasSide(seat, 'ACT') ? 2 : 0) -
+    (skillHolder(seat, 'costLead') ? 2 : 0);
+  return Math.max(0, printed + change);
 }
 
 /** A macro card never impairs a company behind a moat marker or 巨石搜索's skill. */

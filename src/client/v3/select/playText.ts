@@ -1,3 +1,4 @@
+import { faceOf } from '#src/client/v3/cards/tileAbout';
 import { SLOT_NAMES } from '#src/client/v3/labels';
 import { finalBecause } from '#src/client/v3/options';
 import type { GamePlay } from '#src/client/v3/select/plays';
@@ -67,8 +68,6 @@ export function playText(place: Place, { action }: Pick<GamePlay, 'action'>): st
       return driverText(action);
     case 'useSkill':
       return skillText(action);
-    case 'buyEfficiency':
-      return `给${cardName(action.cardId)}买效率标记`;
     case 'accelerate':
       return `加速${cardName(action.cardId)}`;
     case 'issueDebt':
@@ -100,6 +99,8 @@ export function playText(place: Place, { action }: Pick<GamePlay, 'action'>): st
       return action.cardId === null ? '不发债' : `发债 ${cardName(action.cardId)}`;
     case 'spinout':
       return `效率标记放在${cardName(action.cardId)}上`;
+    case 'tile':
+      return `翻定 ${faceOf(action.side).side.name}`;
     case 'founder':
       return `买下${cardName(action.cardId)}`;
     default:
@@ -115,6 +116,7 @@ const DECISION_KINDS: Action['kind'][] = [
   'default',
   'spinout',
   'founder',
+  'tile',
 ];
 
 /** A warning when one of these moves cannot be taken back. */

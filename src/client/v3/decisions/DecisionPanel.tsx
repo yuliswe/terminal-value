@@ -2,6 +2,7 @@ import { HelpMark } from '#src/client/help/Help';
 import { BackButtons } from '#src/client/v3/actions/BackButtons';
 import { useQuestion } from '#src/client/v3/actions/useQuestion';
 import { AnswerBid, Bid } from '#src/client/v3/decisions/Bidding';
+import { CardView } from '#src/client/v3/cards/CardView';
 import { ChooseCards } from '#src/client/v3/decisions/ChooseCards';
 import { Reinvest } from '#src/client/v3/decisions/Reinvest';
 import { Takeover } from '#src/client/v3/decisions/Takeover';
@@ -32,8 +33,6 @@ function DecisionForm({ decision, ...rest }: AnyDecision) {
       return <Takeover {...rest} decision={decision} />;
     case 'reinvest':
       return <Reinvest {...rest} decision={decision} />;
-    case 'tile':
-      return <Tile {...rest} decision={decision} />;
     // The others are answered by choosing cards.
     default:
       return null;
@@ -53,7 +52,6 @@ function DealtCards({
       game={game}
       me={me}
       kind={decision.kind}
-      cardIds={decision.options}
       onAction={onAction}
       title={
         <>
@@ -63,13 +61,18 @@ function DealtCards({
           <HelpMark topic={founder ? 'founder' : 'research'} />
         </>
       }
-    />
+    >
+      {decision.options.map(cardId => (
+        <CardView key={cardId} game={game} cardId={cardId} />
+      ))}
+    </ChooseCards>
   );
 }
 
 /** The choice the game is waiting for the viewer to make, when it needs a form. */
 export function DecisionPanel(props: PanelProps) {
   const { decision } = props;
+  if (decision.kind === 'tile') return <Tile {...props} />;
   return decision.kind === 'founder' || decision.kind === 'keep' ? (
     <DealtCards {...props} decision={decision} />
   ) : (

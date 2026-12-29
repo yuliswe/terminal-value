@@ -1,3 +1,4 @@
+import { PASSIVE_SCOPE, STAGE_ABOUT } from '#src/client/help/text/things';
 import type { CardTopic, HelpTopic } from '#src/client/help/types';
 import { DRIVER_CARDS } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
@@ -27,10 +28,10 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     english: 'Life cycle',
     body: [
       '公司分初创、成长、成熟、衰退四个阶段。初创和成长公司靠再投资升级，升级后按新的阶段算。',
-      '初创：长期项目。买来就亏，配齐要素才能升级，不供货，借不到债。养成后现金流全场最高。',
-      '成长：市场追捧的故事。能溢价卖出，增发拿得多，买得贵，借不到债。',
-      '成熟：组合的底座。能撑债务，供货最多，不会增长，会被恶意收购。',
-      '衰退：一件工具。便宜，没有锁定期，清算和离场时有大效果。每年放 1 个减值标记，会被恶意收购，重组之后翻身。',
+      `初创：${STAGE_ABOUT.S}`,
+      `成长：${STAGE_ABOUT.G}`,
+      `成熟：${STAGE_ABOUT.M}`,
+      `衰退：${STAGE_ABOUT.D}`,
     ],
     related: ['growth', 'impairment', 'debt', 'hostile'],
   },
@@ -170,7 +171,8 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     title: '驱动牌的费用',
     body: [
       '牌名右边圆圈里的数字，打出这张牌时付这么多现金。0 表示免费。',
-      '主动派和「成本领先」会让它更便宜，圆圈里是算好之后的数。',
+      '主动派和「成本领先」各让它便宜 2，被动派让它贵 2。先把加减算在一起，最低 0。圆圈里是算好之后的数。',
+      PASSIVE_SCOPE,
     ],
     related: ['driver', 'operate', 'philosophy'],
   },

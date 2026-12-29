@@ -7,9 +7,9 @@ export const MARKERS: Record<MarkerTopic, HelpTopic> = {
     english: 'Efficiency',
     body: [
       '每个让这家公司的现金流 +2，也进终值。它不占增长的格子，总数没有上限。',
-      `来自：经营时付 ${P.EFF_COST} 买（每家公司最多买 ${P.EFF_MAX} 个）、驱动牌、公司技能，以及消费业的品牌沉淀。`,
+      '不能用现金买。来自驱动牌「提升利润率」「规模效应」「协同效应」，公司技能「经营杠杆」「技术转让」「管理层更换」，以及消费业的品牌沉淀。',
     ],
-    related: ['cashFlow', 'operate', 'trait'],
+    related: ['cashFlow', 'driver', 'trait'],
   },
   impairment: {
     title: '减值标记',

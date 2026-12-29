@@ -114,8 +114,6 @@ export type Holding = {
   stepsThisYear: number;
   /** All efficiency markers, +2 cash flow each. */
   efficiency: number;
-  /** How many of them were bought in an operate action; two at most. */
-  boughtEfficiency: number;
   /** How many came from the consumer trait; two at most. */
   brandMarkers: number;
   impairment: number;

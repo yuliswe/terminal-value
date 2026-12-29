@@ -1,6 +1,6 @@
 import { Help, HelpMark } from '#src/client/help/Help';
-import { plain, PLAYER_COLORS } from '#src/client/v3/labels';
-import { scoreDetail } from '#src/client/v3/score/score';
+import { PLAYER_COLORS } from '#src/client/v3/labels';
+import { scoreAbout } from '#src/client/v3/score/score';
 import { tokenSpots } from '#src/client/v3/score/tokenSpots';
 import type { ScoreLine } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
@@ -47,8 +47,7 @@ function Tokens({ game, end }: { game: GameView; end: number }) {
           key={index}
           topic='scoreTrack'
           className='rail-token'
-          title={`${game.players[index].name} ${plain(line.total)} 分`}
-          detail={scoreDetail(game, line)}
+          about={scoreAbout(game, line)}
           style={{
             left: `${spots[index]}%`,
             background: PLAYER_COLORS[index],

@@ -9,7 +9,6 @@ export function newHolding(cardId: string, pricePaid = 0): Holding {
     growth: 0,
     stepsThisYear: 0,
     efficiency: 0,
-    boughtEfficiency: 0,
     brandMarkers: 0,
     impairment: 0,
     riskMod: 0,

@@ -21,10 +21,11 @@
 }
 
 /*
- * The page itself never scrolls and never bounces, which also turns off the browser's
- * pull-to-refresh. Whatever is longer than the screen scrolls inside #root or the table.
+ * The page scrolls but never bounces, which also turns off the browser's pull-to-refresh.
+ * The room of the scrollbar is always kept, so nothing moves when the page starts to scroll.
  */
 html {
+  scrollbar-gutter: stable;
   /* Phones must not enlarge the text of a page wider than the screen on their own. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -32,16 +33,7 @@ html {
 
 html,
 body {
-  height: 100%;
-  overflow: hidden;
   overscroll-behavior: none;
-}
-
-#root {
-  height: 100vh;
-  height: 100dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 [hidden] {
@@ -329,8 +321,8 @@ select {
 /* The table: two columns on a wide screen, side by side and centred */
 
 .game {
-  height: 100%;
   display: flex;
+  align-items: flex-start;
   justify-content: center;
   gap: 5px;
   padding: 4px;
@@ -344,8 +336,6 @@ select {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .side-column {
@@ -353,6 +343,14 @@ select {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+/* It stays in view while the page scrolls, and scrolls by itself when it is taller. */
+.game > .side-column {
+  position: sticky;
+  top: 4px;
+  height: calc(100vh - 8px);
+  height: calc(100dvh - 8px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -368,7 +366,7 @@ select {
   gap: 5px;
 }
 
-/* Main column: tinted areas with one row of cards each */
+/* Main column: tinted areas with a row of cards each */
 
 .area {
   flex: none;
@@ -418,18 +416,31 @@ select {
   text-decoration: none;
 }
 
-/* Always one line. A row with more cards than fit scrolls sideways by itself. */
+/*
+ * Up to 1380 px wide there is no width to spare: at 1366 six cards (1052), the borders of an
+ * area (2) and the side column (288) leave 9 px beside a scrollbar of 15.
+ */
+@media (min-width: 1100px) and (max-width: 1380px) {
+  .game {
+    gap: 3px;
+    padding: 4px 2px;
+  }
+
+  .area {
+    padding: 3px 1px 4px;
+  }
+
+  .area-head {
+    padding: 0 2px;
+  }
+}
+
+/* Cards that do not fit on the line start another one. */
 .card-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  /* Room for the glow around a card, taken back from the area's own padding. */
-  margin: -3px -3px -4px;
-  padding: 3px 3px 4px;
-  min-height: 221px;
+  min-height: 214px;
 }
 
 .row-empty {
@@ -592,6 +603,12 @@ select {
 .resource.met {
   color: var(--ink);
   border: 1px solid;
+}
+
+.gives .help,
+.needs .help {
+  display: flex;
+  text-decoration: none;
 }
 
 .tight .needs {
@@ -802,6 +819,202 @@ select {
   font-weight: 700;
 }
 
+/*
+ * Philosophy tiles: a card for each side. The front of a tile is dark with a gold line, the
+ * back is parchment; the layout is the same.
+ */
+
+.tile-card.front {
+  --tile-line: #c9a24a;
+  --tile-hairline: rgba(201, 162, 74, 0.55);
+  --tile-kind: #e3c172;
+  --tile-name: #fff;
+  --tile-soft: #b9a9cf;
+  --tile-gain: #7fe0aa;
+  --tile-cost: #ff9d92;
+  --tile-rule: rgba(201, 162, 74, 0.45);
+  background: #231638;
+  color: #f1e9d8;
+}
+
+.tile-card.back {
+  --tile-line: #7a5a24;
+  --tile-hairline: #a9843f;
+  --tile-kind: #7a5a24;
+  --tile-name: #3a2a12;
+  --tile-soft: #7a6a4c;
+  --tile-gain: #1b6b3f;
+  --tile-cost: #a3262b;
+  --tile-rule: #c7ae78;
+  background: #f3e7cc;
+  color: #3a2a12;
+}
+
+.tile-card {
+  border-color: var(--tile-line);
+}
+
+.tile-card::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--tile-hairline);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.tile-card .card-band {
+  justify-content: center;
+  padding: 5px 4px 0;
+  letter-spacing: 1px;
+  color: var(--tile-kind);
+}
+
+.tile-card .card-body {
+  padding: 3px 8px 6px;
+}
+
+.tile-card .card-name {
+  align-items: baseline;
+  justify-content: center;
+  padding-top: 1px;
+}
+
+.tile-card .card-name .help {
+  text-decoration: none;
+}
+
+.tile-card .card-name strong {
+  font-size: 14px;
+  color: var(--tile-name);
+}
+
+.tile-english {
+  font-size: 10px;
+  color: var(--tile-soft);
+}
+
+.tile-art {
+  box-sizing: content-box;
+  height: 44px;
+  margin: 2px 0;
+  border: 1px solid var(--tile-line);
+  border-radius: 3px;
+  background: center / cover no-repeat;
+}
+
+.tile-label {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tile-gain .tile-label {
+  color: var(--tile-gain);
+}
+
+.tile-cost .tile-label {
+  color: var(--tile-cost);
+}
+
+.tile-text {
+  margin-top: 1px;
+}
+
+.tile-cost {
+  margin-top: 1px;
+  padding-top: 2px;
+  border-top: 1px dashed var(--tile-rule);
+}
+
+.tile-card .card-foot {
+  margin-top: auto;
+  justify-content: center;
+  color: var(--tile-soft);
+}
+
+.tile-card.front.fixed {
+  outline: 2px solid #f2c230;
+  box-shadow: 0 0 0 4px rgba(242, 194, 48, 0.28);
+}
+
+.tile-card.back.fixed {
+  outline: 2px solid #c98a00;
+  box-shadow: 0 0 0 4px rgba(201, 138, 0, 0.3);
+}
+
+.tile-badge {
+  position: absolute;
+  top: 66px;
+  right: 4px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #f2b632;
+  color: #14213d;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* A tile: its name, then both sides */
+
+.tile-row,
+.tile-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tile-row {
+  margin: 8px 0;
+}
+
+.tile-head {
+  flex: none;
+  width: 96px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tile-head b,
+.tile-head small {
+  display: block;
+}
+
+.tile-head b {
+  font-size: 13px;
+}
+
+.tile-head small {
+  font-size: 10px;
+  color: #4b5670;
+}
+
+.tile-or {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4b5670;
+}
+
+.tile-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tile-choice .tile-row {
+  margin: 0;
+}
+
+.narrow .tile-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.narrow .tile-head {
+  width: auto;
+}
+
 /* Choosing cards: what cannot be chosen is grey, what can be breathes, what is chosen is ticked */
 
 .card.pick-dim {
@@ -976,9 +1189,6 @@ select {
   left: -2px;
   min-width: min(620px, calc(100% + 4px));
   max-width: calc(100% + 4px);
-  overflow-y: auto;
-  overflow-anchor: none;
-  overscroll-behavior: contain;
   background: #fff;
   border: 2px solid var(--ink);
   border-radius: 8px;
@@ -1136,35 +1346,6 @@ select {
   margin: 6px 0;
 }
 
-.tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.tile {
-  flex: 1;
-  min-width: 260px;
-  border: 1.5px solid var(--purple);
-  border-radius: 8px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.tile-name {
-  font-weight: 800;
-  color: var(--purple);
-}
-
-.side {
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .turn-delta {
   background: var(--tint);
   border: 1px solid var(--line);
@@ -1280,7 +1461,8 @@ select {
   gap: 5px;
 }
 
-.macro-name strong {
+.macro-card {
+  font-weight: 700;
   font-size: 15px;
 }
 
@@ -1423,8 +1605,47 @@ select {
   color: #fff;
 }
 
-.phil {
-  color: #5b3fa0;
+/* The sides a player has fixed, in the colours of their face, and the way to the viewer's own tiles */
+
+.tile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.tile-chip,
+.tiles-open {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.tile-chip.front {
+  background: #231638;
+  border: 1px solid #c9a24a;
+  color: #f1e9d8;
+}
+
+.tile-chip.back {
+  background: #f3e7cc;
+  border: 1px solid #7a5a24;
+  color: #3a2a12;
+}
+
+.tiles-open {
+  margin-left: auto;
+  background: #fff;
+  border: 1px dashed #231638;
+  color: #231638;
 }
 
 .side-column .log {
@@ -1574,6 +1795,19 @@ select {
   line-height: 1.6;
 }
 
+.tiles-modal {
+  width: max-content;
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+  border: 2px solid var(--ink);
+}
+
+.tiles-modal .modal-body p {
+  font-size: 12px;
+  color: #4b5670;
+}
+
 .log-modal .log-entry {
   padding: 3px 0;
   border-bottom: 1px solid var(--tint);
@@ -1599,6 +1833,39 @@ select {
   font-size: 11px;
   font-weight: 400;
   color: var(--grey);
+}
+
+.help-kind {
+  font-size: 12px;
+  color: var(--grey);
+}
+
+.explained h4 {
+  margin: 0 0 1px;
+  font-size: 12px;
+  color: var(--grey);
+}
+
+/* The general rules under a popup about one thing, closed until they are asked for. */
+.fold-head {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.fold-arrow {
+  display: inline-block;
+  margin-right: 6px;
+  transition: transform 0.15s ease;
+}
+
+.fold-head[aria-expanded='true'] .fold-arrow {
+  transform: rotate(90deg);
 }
 
 .help-links {
@@ -1674,6 +1941,20 @@ select {
 .narrow > .modal-backdrop > .modal {
   flex: none;
   width: min(520px, calc(100vw - 24px));
+}
+
+/* Two cards side by side with the word between them: 172 + 7 + 12 + 7 + 172, 4 for the glow, 2 of border. */
+.narrow > .modal-backdrop > .tiles-modal {
+  width: 382px;
+  max-width: none;
+}
+
+.narrow .tiles-modal .modal-body {
+  padding: 4px 4px 10px;
+}
+
+.narrow .tiles-modal .tile-pair {
+  gap: 7px;
 }
 
 .side-button {
@@ -1778,7 +2059,6 @@ select {
 /* The side column as it is on a wide screen; the sheet does the scrolling. */
 .sheet-body .side-column {
   width: 288px;
-  overflow: visible;
 }
 
 .sheet-body .side-column .log {
@@ -1796,33 +2076,15 @@ select {
 }
 
 /* The table at its natural size on a page that scrolls and zooms as the player likes. */
-.table-page,
-.table-page body {
-  height: auto;
-  overflow: visible;
-}
-
-.table-page {
-  overflow: auto;
-}
-
-.table-page #root {
-  height: auto;
-  overflow: visible;
-}
-
 .game.narrow {
-  height: auto;
   width: 1073px;
 }
 
 .narrow .main-column {
   flex: 0 0 1065px;
-  overflow: visible;
 }
 
 /* A finger on a row must still be able to pan a page that is zoomed in. */
-.narrow .card-row,
 .narrow .markers,
 .narrow .player-chips {
   overscroll-behavior: auto;

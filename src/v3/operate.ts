@@ -17,7 +17,6 @@ import {
   customersOf,
   dilutionMarkers,
   driverCost,
-  efficiencyCost,
   hasSide,
   printedLiquidation,
   reinvestCost,
@@ -161,6 +160,18 @@ export type SkillUse = {
   pillSide?: boolean;
 };
 
+/** 管理层更换: a better run company earns more at less risk; a well run one has nothing to gain. */
+function changeManagement(player: Player, target: Holding): void {
+  need(!isYoung(target), 'New management is for a mature or declining company');
+  need(
+    riskOf(player, target) >= P.MGMT_RISK,
+    'New management is for a company at risk 2 or more'
+  );
+  pay(player, P.MGMT, target);
+  target.efficiency += 1;
+  target.riskMod -= 1;
+}
+
 function buyback(player: Player, target: Holding, pillSide: boolean): void {
   need(dilutionMarkers(target) > 0, 'No dilution marker on that company');
   const removePill = target.pillMarkers > 0 && (pillSide || !target.diluted);
@@ -198,11 +209,7 @@ function skillEffect(
       break;
     case 'mgmt':
       need(target !== undefined, 'Choose a company');
-      if (target) {
-        need(riskOf(player, target) > 0, 'Its risk is already 0');
-        pay(player, 6, target);
-        target.riskMod -= 1;
-      }
+      if (target) changeManagement(player, target);
       break;
     case 'launch':
       moveMultiple(state, card.industry, 1);
@@ -257,31 +264,6 @@ export function useSkill(
   turn.skillsUsed += 1;
   note(state, playerIndex, `发动${card.name}的「${card.skillName}」`);
   skillEffect(state, playerIndex, holding, use);
-}
-
-/** Buys one efficiency marker; a company can be bought two over the whole game. */
-export function buyEfficiency(
-  state: GameState,
-  playerIndex: number,
-  cardId: string
-): void {
-  const player = state.players[playerIndex];
-  const holding = holdingOf(player, cardId);
-  need(!hasSide(player, 'PAS'), 'Your philosophy rules out buying efficiency');
-  need(
-    holding.boughtEfficiency < P.EFF_MAX,
-    `${nameOf(cardId)} has bought its two efficiency markers`
-  );
-  const cost = efficiencyCost(player);
-  need(cost <= player.cash, 'Not enough cash');
-  const turn = openOperate(state, playerIndex);
-  if (turn.boughtEfficiency)
-    throw new Error('One efficiency marker an operate action');
-  pay(player, cost, holding);
-  holding.efficiency += 1;
-  holding.boughtEfficiency += 1;
-  turn.boughtEfficiency = true;
-  note(state, playerIndex, `付 ${cost} 给${nameOf(cardId)}买 1 个效率标记`);
 }
 
 /** What accelerating the company costs: its reinvestment, at least 1, plus 6. */

@@ -1,6 +1,6 @@
 import { Help } from '#src/client/help/Help';
 import { plain, signed } from '#src/client/v3/labels';
-import { rowName, scoreDetail } from '#src/client/v3/score/score';
+import { rowName, scoreAbout } from '#src/client/v3/score/score';
 import { type TurnChanges, turnChanges } from '#src/client/v3/score/turnChanges';
 import type { TurnStart } from '#src/client/v3/score/turnStart';
 import type { MilestoneId } from '#src/v3/types';
@@ -77,7 +77,7 @@ export function TurnDelta({
   return (
     <div className='turn-delta'>
       <div className='turn-delta-head'>
-        <Help topic='scoreTrack' detail={scoreDetail(game, game.scores[me])}>
+        <Help topic='scoreTrack' about={scoreAbout(game, game.scores[me])}>
           这个回合对你分数的影响
         </Help>
         ：

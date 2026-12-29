@@ -113,12 +113,15 @@ actions.
 
 ### Each action
 
+Rule change: efficiency markers can no longer be bought. 经营 has three parts now,
+driver cards, active skills and acceleration, and the table below is up to date.
+
 | Action | What is selectable | Confirm |
 |---|---|---|
 | 调研 | A market card. "从牌库抽牌" is a button in the bar. | "调研：拿走 X" |
 | 收购 | A company in hand that can be bought. Optionally also 「流动性折价」 in hand, which changes the price. | "付 N 收购 X" |
 | 收购 with 恶意收购 | 「恶意收购」 in hand, then a target company on another player's table. The player switches view with the chips while the mode stays on; chips of players who have a valid target pulse too. Then the offer amount in the bar, with the quick amounts for 1, 2 or 3 pill markers. | "报价 N 收购 X" |
-| 经营 | A driver card in hand, then its target company or companies when it needs them. Or one of the viewer's companies, for its active skill, an efficiency marker, or acceleration (one confirm button each). The mode stays on after each play, because 经营 allows several; "完成" leaves it. | per option |
+| 经营 | A driver card in hand, then its target company or companies when it needs them. Or one of the viewer's companies, for its active skill or acceleration (one confirm button each); a company with neither is not selectable. The mode stays on after each play, because 经营 allows several; "完成" leaves it. | per option |
 | 融资 | One of the viewer's companies. | "发债 得 N" / "增发 得 N" / "回购 付 N" |
 | 退出 | One of the viewer's companies. Optionally also 「控制权溢价」 in hand. | "出售 得 N" / "清算 得 N" |
 | 外购 | One of the viewer's companies with an unmet need, then a supplier's card on another player's table. A company with an order can be chosen alone to cancel it. | "下单 每年付 N" / "取消订单" |
@@ -134,8 +137,11 @@ Decisions whose cards are not on the table (keeping cards just drawn, the
 founder choice) keep their panel, but the cards in it use the same look: pulse
 when selectable, overlay with a check mark when selected, one confirm button.
 
-Decisions that are not about cards (bids, answering a takeover, reinvestment,
-flipping a tile) do not change.
+Fixing a philosophy tile works the same way: each side is a card, and the confirm
+button reads "翻定 <side name>" (`docs/v3-tiles.md`, section 5).
+
+Decisions that are not about cards (bids, answering a takeover, reinvestment) do
+not change.
 
 ### Look
 
@@ -163,6 +169,11 @@ The checks in `docs/v3-layout.md`, plus:
   after a programmatic pinch zoom and pan (emulate with CDP
   `Emulation.setPageScaleFactor` or touch gestures), the sheet opens, is
   readable, and closes on a downward swipe;
+- every card that can be chosen can be tapped, in both layouts, at every zoom and
+  scroll position, and while it still slides to a new place after a card left its row
+  (a hand of seven that closes up moves its last card from the second line to the end
+  of the first). A script that taps a card must wait for that slide before it scrolls
+  the card into sight;
 - screenshots `select-…`: each action's mode with nothing selected, with a
   complete selection, a hostile offer in progress while viewing another
   player, the discard decision, and the phone sheet open and half-dragged.

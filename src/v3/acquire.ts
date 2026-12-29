@@ -1,4 +1,4 @@
-import { companyOf, driverIn, isCompany } from '#src/v3/cards';
+import { companyOf, driverIn, driverSpecOf, isCompany } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
 import {
   cashOut,
@@ -8,6 +8,7 @@ import {
   nameOf,
   note,
   oweShortfall,
+  pay,
   takeFromMarket,
 } from '#src/v3/effects';
 import { placeDebt } from '#src/v3/finance';
@@ -16,6 +17,7 @@ import { moveMultiple } from '#src/v3/macro';
 import {
   customersOf,
   debtRoom,
+  driverCost,
   hasRoom,
   hasSide,
   mayAcquire,
@@ -42,6 +44,23 @@ export function discardDriver(
   if (!cardId) throw new Error('You do not hold that driver card');
   player.hand = player.hand.filter(id => id !== cardId);
   state.driverDiscard.push(cardId);
+}
+
+/** What a card played along with another action costs this player; most are printed at 0. */
+export function sideCardCost(seat: Seat, type: DriverType): number {
+  return driverCost(seat, driverSpecOf(type).cost);
+}
+
+/** Plays a driver card along with an exit or a purchase: pays for it and discards it. */
+export function playSideCard(
+  state: GameState,
+  player: Player,
+  type: DriverType
+): number {
+  const cost = sideCardCost(player, type);
+  pay(player, cost);
+  discardDriver(state, player, type);
+  return cost;
 }
 
 /** 协同: 3 cash for every supplied need among your companies that involves the new one. */
@@ -120,7 +139,8 @@ export function acquireFromHand(
   if (!mayAcquire(state, player, card))
     throw new Error('Your philosophy does not allow buying that company now');
   const price = purchasePrice(state, player, card, illiquidity);
-  if (price > player.cash) throw new Error('Not enough cash');
+  const cardCost = illiquidity ? sideCardCost(player, 'illiq') : 0;
+  if (price + cardCost > player.cash) throw new Error('Not enough cash');
   const hot = state.multiples[card.industry] > state.bases[card.industry];
 
   if (turn.freeAcquire) turn.freeAcquire = false;
@@ -128,10 +148,11 @@ export function acquireFromHand(
     claimSlot(state, playerIndex, 'acquire').closed = true;
     player.acquiredThisYear = true;
   }
-  if (illiquidity) discardDriver(state, player, 'illiq');
+  if (illiquidity) playSideCard(state, player, 'illiq');
   player.hand = player.hand.filter(id => id !== cardId);
   player.cash -= price;
   const holding = newHolding(cardId, price);
+  holding.paid += cardCost;
   player.holdings.push(holding);
   note(state, playerIndex, `以 ${price} 现金收购${card.name}`);
 
@@ -225,10 +246,11 @@ export function hostileOffer(
     throw new Error('Your philosophy does not allow buying that company now');
   if (!Number.isInteger(offer) || offer < hostileFloor(state, state.players[owner], target))
     throw new Error('The offer is below the minimum');
-  if (offer > player.cash) throw new Error('Not enough cash');
+  if (offer + sideCardCost(player, 'raid') > player.cash)
+    throw new Error('Not enough cash');
   const pillMarkers = pillMarkersFor(state, state.players[owner], target, offer);
   claimSlot(state, playerIndex, 'acquire').closed = true;
-  discardDriver(state, player, 'raid');
+  const cardCost = playSideCard(state, player, 'raid');
   player.acquiredThisYear = true;
   note(state, playerIndex, `打出「恶意收购」，出价 ${offer} 收购${nameOf(cardId)}`);
   state.pending.unshift({
@@ -238,6 +260,7 @@ export function hostileOffer(
     cardId,
     offer,
     pillMarkers,
+    cardCost,
   });
 }
 
@@ -253,6 +276,7 @@ export function discardRaid(state: GameState, playerIndex: number): void {
 export function answerTakeover(state: GameState, accept: boolean): void {
   const decision = decisionOf(state, 'takeover');
   const { playerIndex: ownerIndex, attacker, cardId, offer, pillMarkers } = decision;
+  const { cardCost = 0 } = decision;
   const owner = state.players[ownerIndex];
   const buyer = state.players[attacker];
   state.pending.shift();
@@ -273,7 +297,7 @@ export function answerTakeover(state: GameState, accept: boolean): void {
   Object.assign(holding, {
     isNew: true,
     age: 0,
-    paid: offer,
+    paid: offer + cardCost,
     pricePaid: offer,
     stepsThisYear: 0,
     skillUsedThisYear: false,

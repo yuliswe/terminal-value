@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import type { About } from '#src/client/help/about';
 import { Help } from '#src/client/help/Help';
+import { FIGURES } from '#src/client/help/text/things';
 import { CardFrame } from '#src/client/v3/cards/CardFrame';
 import { DRIVER_ART } from '#src/client/v3/cards/driverArt';
 import { driverSpecOf } from '#src/v3/cards';
@@ -25,16 +27,38 @@ function costDetail(spec: DriverSpec, cost: number): string[] {
   ];
 }
 
+function whenPlayed(spec: DriverSpec): string {
+  return WHEN[spec.type] ?? '经营时打出';
+}
+
+function cardAbout(spec: DriverSpec, cost: number): About {
+  return {
+    title: spec.name,
+    english: spec.english,
+    kind: `驱动牌 · ${whenPlayed(spec)}`,
+    explain: [spec.text],
+    state: costDetail(spec, cost),
+  };
+}
+
+function costAbout(spec: DriverSpec, cost: number): About {
+  return {
+    kind: `驱动牌 · ${spec.name}`,
+    explain: [FIGURES.driverCost],
+    state: costDetail(spec, cost),
+  };
+}
+
 function Band({ spec, cost }: { spec: DriverSpec; cost: number }) {
   return (
     <div className='card-band driver'>
-      <Help topic='driver' detail={[`${spec.name}（${spec.english}）`]}>
+      <Help topic='driver' about={cardAbout(spec, cost)}>
         驱动牌
       </Help>
       <Help
         topic='driverCost'
         className='stage'
-        detail={costDetail(spec, cost)}
+        about={costAbout(spec, cost)}
       >
         {cost === 0 ? '免费' : `费用 ${cost}`}
       </Help>
@@ -70,7 +94,7 @@ export function DriverCard({
         <Help
           topic='driverCost'
           className='flow cost'
-          detail={costDetail(spec, cost)}
+          about={costAbout(spec, cost)}
         >
           {cost}
         </Help>
@@ -80,7 +104,7 @@ export function DriverCard({
         style={{ backgroundImage: `url("${DRIVER_ART[card.type]}")` }}
       />
       <div className='driver-when'>
-        {WHEN[card.type] ?? '经营时打出'}
+        {whenPlayed(spec)}
         {action}
       </div>
       <div className='driver-text'>{spec.text}</div>

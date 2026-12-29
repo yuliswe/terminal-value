@@ -1070,7 +1070,7 @@ export const COMPANIES: CompanyCard[] = [
     "skillName": "管理层更换",
     "skillEnglish": "Management change",
     "skillType": "active",
-    "skillText": "付 6 现金，让你任意一家公司的风险 −1，最低 0。",
+    "skillText": "付 14 现金：你一家风险不低于 2 的成熟期或衰退期公司放 1 个效率标记，风险 −1。",
     "unicorn": false
   },
   {
@@ -1419,7 +1419,7 @@ export const COMPANIES: CompanyCard[] = [
     "skillName": "成本领先",
     "skillEnglish": "Cost leadership",
     "skillType": "hold",
-    "skillText": "你的驱动牌费用和买效率标记的费用 −2，最低 0。",
+    "skillText": "你的驱动牌费用 −2，最低 0。",
     "unicorn": false
   },
   {

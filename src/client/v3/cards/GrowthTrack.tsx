@@ -1,9 +1,6 @@
 import { Help } from '#src/client/help/Help';
-import {
-  growthDetail,
-  type Owned,
-  reinvestDetail,
-} from '#src/client/v3/cards/companyDetail';
+import { growthAbout, reinvestAbout } from '#src/client/v3/cards/companyAbout';
+import type { Owned } from '#src/client/v3/cards/companyDetail';
 import { classes, plain } from '#src/client/v3/labels';
 import { reinvestCost, trackLength } from '#src/v3/rules';
 import type { CompanyCard } from '#src/v3/types';
@@ -32,7 +29,7 @@ export function GrowthTrack({
     (_, index) => index + 1
   );
   return (
-    <Help topic='growth' className='steps' detail={growthDetail(card, owned)}>
+    <Help topic='growth' className='steps' about={growthAbout(card, owned)}>
       {cells.map(cell => (
         <span
           key={cell}
@@ -66,7 +63,7 @@ export function ReinvestCost({
     <Help
       topic='reinvest'
       className='reinvest'
-      detail={reinvestDetail(game, card, owned)}
+      about={reinvestAbout(game, card, owned)}
     >
       {owned
         ? `下一格再投资 ${reinvestCost(game, owned.seat, owned.holding)}`

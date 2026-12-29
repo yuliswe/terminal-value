@@ -41,6 +41,9 @@ export function cardSets(game: GameView, action: Action): string[][] {
       return action.controlPremium
         ? withCopy('ctrl', action.cardId)
         : [[action.cardId]];
+    // Each side of a tile is a card.
+    case 'tile':
+      return [[action.side]];
     case 'order':
       return [[action.cardId, action.supplierCardId]];
     default: {

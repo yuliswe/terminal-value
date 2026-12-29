@@ -9,7 +9,7 @@ import {
 import { liquidateCompany, sellCompany } from '#src/v3/exit';
 import { issueDebt, issueEquity, repayDebt } from '#src/v3/finance';
 import { chooseSpinout } from '#src/v3/growth';
-import { accelerate, buyEfficiency, playDriver, useSkill } from '#src/v3/operate';
+import { accelerate, playDriver, useSkill } from '#src/v3/operate';
 import type { DriverPlay, SkillUse } from '#src/v3/operate';
 import { cancelOrder, placeOrder } from '#src/v3/orders';
 import {
@@ -52,7 +52,6 @@ export type TurnAction =
   | { kind: 'discardRaid' }
   | ({ kind: 'playDriver' } & DriverPlay)
   | ({ kind: 'useSkill' } & SkillUse)
-  | { kind: 'buyEfficiency'; cardId: string }
   | { kind: 'accelerate'; cardId: string }
   | { kind: 'issueDebt'; cardId: string }
   | { kind: 'issueEquity'; cardId: string }
@@ -164,8 +163,6 @@ function act(state: GameState, index: number, action: TurnAction): void {
       return playDriver(state, index, action);
     case 'useSkill':
       return useSkill(state, index, action);
-    case 'buyEfficiency':
-      return buyEfficiency(state, index, action.cardId);
     case 'accelerate':
       return accelerate(state, index, action.cardId);
     case 'issueDebt':
