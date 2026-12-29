@@ -1,3 +1,4 @@
+import { claimParts } from '#src/client/v3/select/opening';
 import { cardOf } from '#src/v3/cards';
 import type { Action } from '#src/v3/game';
 import type { DriverType } from '#src/v3/types';
@@ -46,6 +47,9 @@ export function cardSets(game: GameView, action: Action): string[][] {
       return [[action.side]];
     case 'order':
       return [[action.cardId, action.supplierCardId]];
+    // What is claimed about the card is chosen like cards are.
+    case 'openReport':
+      return [[action.cardId, ...claimParts(action)]];
     default: {
       const { cardId, cardIds, target, customer } = action as {
         cardId?: string | null;

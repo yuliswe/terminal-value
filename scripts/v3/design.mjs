@@ -23,6 +23,10 @@ export const P0 = {
   F_MKT: 1, MKT_ADD: 2, F_FOUND: 1, FOUND_CASH: 40, F_BID: 1, BID_F: 0.5,
   F_HOSTILE: 1, HOST_COLS: 2, PILL_MAX: 3, F_POS: 1, STAKE: 5, POS_MAX: 2, POS_CAP: 3, F_REP: 1, REP_MOVE: 2, BELIEF: 0.5, BLUFF: 1, SCARCE: 1, POS_FREE: 1, POS_MINV: 2, BID_MIN: 10,
   NEED_CUT: 1, NEED_S: 1, EQ_X: 1,
+  // 研究报告：押多少、每格多少钱、每局几张、真报告多走几格、起手的人多算几个人头、假牌亏掉的比例（起手的人 2 人局另算）
+  STAKES: [4, 8, 12], CELL_CASH: 12, REPORTS: 3, REAL_CELLS: 2, OPEN_BONUS: 1, FOL_LOSE: 0.5, OPEN_LOSE: 0.5, OPEN_LOSE2: 0.25,
+  // 出售询价：最多高出「售价基数 × ASK_BASES」，至少 ASK_MIN；破产重组：扣分、补到多少、翻几张、抽几张
+  ASK_BASES: 4, ASK_MIN: 10, REORG_PTS: 30, REORG_CASH: 90, REORG_PICK: 2, REORG_DRAW: 4,
   F_CFIN: 1, DIL_TM: 3, DEBT_PER_C: 6, INT_C: 1, EQ_OFF: 5, EQ_SG: 12, LOW_R: 2, F_STAKE: 1, STAKE_MAX: 15, BEL: [0.15, 0.35, 0.55, 0.75], ROT2: 3, MKT2: 0,
 };
 
@@ -179,13 +183,13 @@ export const DRIVERS = [
   ['ctrl', '控制权溢价', 'Control premium', 0, 2, '出售的同时打出：按高一格的行业倍数读售价。'],
   ['illiq', '流动性折价', 'Illiquidity discount', 0, 2, '收购的同时打出：价格减去该公司的定价基数。'],
   ['raid', '恶意收购', 'Hostile takeover', 0, 3, '做「收购」时打出，代替从手牌买公司：对别的玩家一家成熟期或衰退期公司报价。只有它所在行业的倍数低于基准时才能打。'],
-  ['up', '评级上调', 'Upgrade', 0, 3, '任选一个行业，行业倍数 +1。'],
-  ['short', '做空报告', 'Short report', 0, 2, '对手的一家公司风险 +1。不能用在有护城河的公司上。'],
-  ['down', '评级下调', 'Downgrade', 0, 2, '任选一个行业，行业倍数 −1。'],
+  // 研究报告：每个行业一张，每局随机 REPORTS 张进牌库
+  ['short', '做空报告', 'Short report', 0, 6, '研究报告。起手做空时扣出去；翻开时行业和方向都对得上，这个行业的倍数再降 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。'],
+  ['long', '买入评级', 'Buy rating', 0, 6, '研究报告。起手做多时扣出去；翻开时行业和方向都对得上，这个行业的倍数再升 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。'],
 ];
 export function drivers(P = P0) {
   const L = [];
-  for (const [id, name, en, cost, n, text] of DRIVERS) { if (P.F_REP && (id === 'up' || id === 'down' || id === 'short')) continue; for (let i = 0; i < n; i++) L.push({ k: 'dr', id, n: name, cost }); }
+  for (const [id, name, en, cost, n, text] of DRIVERS) { if (id === 'short' || id === 'long') continue; for (let i = 0; i < n; i++) L.push({ k: 'dr', id, n: name, cost }); }
   if (P.F_REP) for (const ind of IND) { L.push({ k: 'dr', id: 'rep', n: '做空报告', cost: 0, ind, dir: -1 }); if (P.F_REP !== 2) L.push({ k: 'dr', id: 'rep', n: '买入评级', cost: 0, ind, dir: 1 }); }
   return L;
 }
@@ -295,8 +299,7 @@ export function mdTiles() {
 }
 export function mdDrivers() {
   const out = ['| 驱动牌 | 张数 | 费用 | 效果 |', '|---|---|---|---|'];
-  for (const x of DRIVERS) { if (P0.F_REP && ['up', 'down', 'short'].includes(x[0])) continue; out.push(`| **${x[1]}** ${x[2]} | ${x[4]} | ${x[3]} | ${x[5]} |`); }
-  if (P0.F_REP) { out.push('| **做空报告** Short report | 6（每个行业 1 张） | 0 | 研究报告。放空头标记时扣在标记下面；结算时亮出，这个行业的倍数 −2，然后移出游戏。 |'); out.push('| **买入评级** Buy rating | 6（每个行业 1 张） | 0 | 研究报告。放多头标记时扣在标记下面；结算时亮出，这个行业的倍数 +2，然后移出游戏。 |'); }
+  for (const x of DRIVERS) { out.push(`| **${x[1]}** ${x[2]} | ${x[4]} | ${x[3]} | ${x[5]} |`); }
   return out.join('\n');
 }
 export function mdMs(P = P0) {

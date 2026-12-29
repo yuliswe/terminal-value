@@ -53,6 +53,7 @@ export type ScoreRows = {
   milestones: number;
   bonus: number;
   owed: number;
+  reorg: number;
 };
 
 /** The rows of the score sheet, in the order of a DCF; they add up to the total. */
@@ -70,6 +71,7 @@ export function scoreRows(game: GameView, line: ScoreLine): ScoreRows {
     milestones: line.milestonePoints,
     bonus: add(company => company.bonus),
     owed: 0 - line.owed,
+    reorg: 0 - line.reorgPenalty,
   };
 }
 
@@ -81,6 +83,7 @@ export const ROW_NAMES: Record<keyof ScoreRows, string> = {
   milestones: '⑤ 里程碑',
   bonus: '⑥ 长线派加分',
   owed: '⑦ 欠款',
+  reorg: '⑧ 破产重组',
 };
 
 /** The name of row two: a 市场定价派 player is scored by price, not by terminal value. */

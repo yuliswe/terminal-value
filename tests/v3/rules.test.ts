@@ -1,4 +1,9 @@
-import { companyNamed, DRIVER_CARDS, driverSpecOf } from '#src/v3/cards';
+import {
+  companyNamed,
+  DRIVER_CARDS,
+  driverSpecOf,
+  REPORT_CARDS,
+} from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
 import {
   cashFlowOf,
@@ -24,8 +29,9 @@ import type { Holding } from '#src/v3/types';
 import { held, seatWith, tableWith } from '#tests/v3/helpers';
 
 describe('third edition card data', () => {
-  it('has 34 driver cards, three of them 恶意收购 at no cost', () => {
-    expect(DRIVER_CARDS).toHaveLength(34);
+  it('has 34 driver cards and 12 reports, three of the cards 恶意收购 at no cost', () => {
+    expect(DRIVER_CARDS).toHaveLength(46);
+    expect(REPORT_CARDS).toHaveLength(12);
     expect([driverSpecOf('margin').copies, driverSpecOf('scale').copies]).toEqual([4, 3]);
     expect(driverSpecOf('raid')).toMatchObject({ name: '恶意收购', cost: 0, copies: 3 });
   });

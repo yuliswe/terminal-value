@@ -1,6 +1,8 @@
 import { Help, HelpMark } from '#src/client/help/Help';
 import { FIGURES } from '#src/client/help/text/things';
+import { ReportBadges } from '#src/client/v3/board/ReportBadges';
 import { classes, INDUSTRY_CLASS, MULTIPLES } from '#src/client/v3/labels';
+import { revealedText } from '#src/client/v3/reports';
 import { INDUSTRY_NAME, TRAITS } from '#src/v3/data/names';
 import { INDUSTRIES } from '#src/v3/rules';
 import type { Industry } from '#src/v3/types';
@@ -59,20 +61,27 @@ function TrackRow({ game, industry }: { game: GameView; industry: Industry }) {
           </span>
         ))}
       </Help>
+      <ReportBadges game={game} industry={industry} />
     </div>
   );
 }
 
 /** The six industry multiples with their baselines. An industry's name opens its trait. */
 export function MultipleTrack({ game }: { game: GameView }) {
+  const revealed = revealedText(game);
   return (
-    <section className='box track'>
+    <section className='box track' data-anchor='track'>
       <h3>
         行业倍数 <HelpMark topic='multiple' />
       </h3>
       {INDUSTRIES.map(industry => (
         <TrackRow key={industry} game={game} industry={industry} />
       ))}
+      {revealed && (
+        <Help topic='report' className='plain revealed'>
+          {revealed}
+        </Help>
+      )}
     </section>
   );
 }

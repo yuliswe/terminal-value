@@ -7,6 +7,7 @@ import { growStep, stepBlock } from '#src/v3/growth';
 import { liquidateHolding } from '#src/v3/leaving';
 import { flipMacro, moveMultiple } from '#src/v3/macro';
 import { rotateMilestones } from '#src/v3/milestones';
+import { revealReports } from '#src/v3/reports';
 import {
   cashFlowOf,
   hasSide,
@@ -417,5 +418,6 @@ export function beginSettlement(state: GameState): void {
     spillUsed: [],
   };
   note(state, null, `第 ${state.year} 年财年结算`, 'system');
+  revealReports(state);
   runSettlement(state);
 }

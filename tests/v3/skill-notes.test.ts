@@ -38,6 +38,8 @@ import {
   settle,
   showInMarket,
   step,
+  noOffers,
+  sellToBank,
 } from '#tests/v3/scenario';
 
 /**
@@ -330,7 +332,7 @@ describe('skill notes: what is written about prices', () => {
   it('liquidity may be sold in the year it was bought', () => {
     const state = scenario(2);
     own(state, 'liquidity', { isNew: true });
-    expect(act(state, { kind: 'sell', cardId: id('蓝湾风电') }).players[0].exits).toBe(1);
+    expect(sellToBank(state, id('蓝湾风电')).players[0].exits).toBe(1);
     const other = scenario(2);
     own(other, 'carveout', { isNew: true });
     expect(() => act(other, { kind: 'sell', cardId: id('青山铜业') })).toThrow();
@@ -378,7 +380,7 @@ describe('skill notes: what is written about liquidation', () => {
     const other = scenario(2);
     own(other, 'carveout');
     own(other, 'salvage');
-    const sold = act(other, { kind: 'sell', cardId: id('青山铜业') });
+    const sold = sellToBank(other, id('青山铜业'));
     expect(gained(other, sold)).toBe(60 + 5);
     expect(sold.players[0].hand.length).toBe(2);
     says('salvage', 49, 54);
@@ -597,7 +599,7 @@ describe('skill notes: what is written about financing and the other players', (
       own(state, skill);
       const action = prepare(state);
       const other = act(state, { kind: 'pass', slot: 'research' }, { kind: 'endTurn' });
-      return gained(other, step(other, action));
+      return gained(other, noOffers(step(other, action)));
     };
     const cardId = id('同仁医院');
     expect(

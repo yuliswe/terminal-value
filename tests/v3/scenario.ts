@@ -129,6 +129,23 @@ export function play(state: GameState, ...actions: Action[]): GameState {
   return actions.reduce(step, state);
 }
 
+/** Everyone asked for an offer stays out, so the bank buys the company on sale. */
+export function noOffers(state: GameState): GameState {
+  let current = state;
+  while (current.pending[0]?.kind === 'offer')
+    current = step(current, { kind: 'offer', amount: null });
+  return current;
+}
+
+/** Sells a company with nobody offering more than the bank, whoever is asked. */
+export function sellToBank(
+  state: GameState,
+  cardId: string,
+  controlPremium = false
+): GameState {
+  return noOffers(step(state, { kind: 'sell', cardId, controlPremium }));
+}
+
 /** Everyone passes on whatever they have left until the settlement starts. */
 export function passToSettlement(state: GameState): GameState {
   let current = state;

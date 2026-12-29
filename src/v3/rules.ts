@@ -346,6 +346,41 @@ export function salePrice(
   return price;
 }
 
+/**
+ * The ask (公布价): all the cash the bank pays for this sale, before any debt is repaid. It
+ * is what a sale to the bank fetches and what another player's offer has to beat.
+ */
+export function askOf(
+  table: Table,
+  seat: Seat,
+  holding: Holding,
+  controlPremium = false
+): number {
+  return (
+    salePrice(table, seat, holding, controlPremium) +
+    salvageCash(seat, holding.cardId)
+  );
+}
+
+/** 残值: what another of your companies pays you when this one leaves by your choice. */
+export function salvageCash(seat: Seat, leavingCardId: string): number {
+  const salvage = skillHolder(seat, 'salvage');
+  return salvage && salvage.cardId !== leavingCardId ? 5 : 0;
+}
+
+/** The highest offer a player with this much cash may make for a company on sale. */
+export function highestOffer(ask: number, base: number, cash: number): number {
+  return Math.min(cash, ask + Math.max(P.ASK_MIN, base * P.ASK_BASES));
+}
+
+/**
+ * What was paid for a company, as far as it counts: what was offered above the ask, or above
+ * the lowest hostile offer possible, never does.
+ */
+export function countedPrice({ pricePaid, ask, lowestOffer }: Holding): number {
+  return Math.min(pricePaid, ask ?? pricePaid, lowestOffer ?? pricePaid);
+}
+
 /** The liquidation value printed on the card, as it stands now. */
 export function printedLiquidation(holding: Holding): number {
   return holding.liquidationSpent ? 0 : companyOf(holding.cardId).liquidation;
@@ -362,7 +397,7 @@ export function liquidationValue(
   if (has(seat, holding, 'realty')) value += 4 * holding.impairment;
   if (has(seat, holding, 'breakup')) value += 4;
   if (has(seat, holding, 'replace'))
-    value = Math.max(value, holding.pricePaid);
+    value = Math.max(value, countedPrice(holding));
   if (exitOption) value += 6;
   return value;
 }
@@ -863,12 +898,14 @@ export function scoreOf(table: Table, playerIndex: number): ScoreLine {
   });
   const debt = P.DEBT * totalDebt(seat);
   const milestonePoints = P.MSR_PTS * seat.milestones.length;
+  const reorgPenalty = P.REORG_PTS * seat.reorgs;
   const total =
     seat.cash -
     seat.owed +
     companies.reduce((sum, line) => sum + line.value + line.bonus, 0) -
     debt +
-    milestonePoints;
+    milestonePoints -
+    reorgPenalty;
   return {
     playerIndex,
     cash: seat.cash,
@@ -877,6 +914,7 @@ export function scoreOf(table: Table, playerIndex: number): ScoreLine {
     companies,
     debt,
     milestonePoints,
+    reorgPenalty,
     total,
   };
 }

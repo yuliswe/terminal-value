@@ -1,4 +1,4 @@
-import { cardOf, companyOf, isCompany } from '#src/v3/cards';
+import { cardOf, companyOf, isCompany, isReportType } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
 import { stepBlock } from '#src/v3/growth';
 import { newHolding } from '#src/v3/holding';
@@ -29,6 +29,8 @@ const DRIVER_VALUE = 4;
  * than the cards still there at year end, most of which found no use.
  */
 const RAID_VALUE = 7;
+/** A research report pays its opener once it is played, whoever follows. */
+const REPORT_VALUE = 12;
 
 /** Years of cash flow still to come, counting this one until its settlement has paid out. */
 export function yearsLeft(state: GameState): number {
@@ -119,16 +121,25 @@ export function portfolioValue(
   }, 0);
 }
 
-/** What adding the company would be worth to the player, before paying for it. */
+/** What adding the company as it stands would be worth to the player, before paying for it. */
+export function addedValue(
+  state: GameState,
+  index: number,
+  holding: Holding,
+  base = portfolioValue(state, index, state.players[index].holdings)
+): number {
+  const { holdings } = state.players[index];
+  return portfolioValue(state, index, [...holdings, holding]) - base;
+}
+
+/** What buying the card from hand would be worth to the player, before paying for it. */
 export function buyValue(
   state: GameState,
   index: number,
   cardId: string,
-  base = portfolioValue(state, index, state.players[index].holdings)
+  base?: number
 ): number {
-  const { holdings } = state.players[index];
-  const withCard = [...holdings, newHolding(cardId)];
-  return portfolioValue(state, index, withCard) - base;
+  return addedValue(state, index, newHolding(cardId), base);
 }
 
 /** A company card in hand: worth most of its surplus if it can be bought, less if not yet. */
@@ -154,20 +165,28 @@ function handCompanyValue(
 /** 顺势派 can never play 恶意收购. */
 function handDriverValue(player: Player, cardId: string): number {
   const card = cardOf(cardId);
-  if (card.kind !== 'driver' || card.type !== 'raid') return DRIVER_VALUE;
+  if (card.kind !== 'driver') return 0;
+  if (isReportType(card.type)) return REPORT_VALUE;
+  if (card.type !== 'raid') return DRIVER_VALUE;
   return hasSide(player, 'MOM') ? 0 : RAID_VALUE;
 }
 
-function handValue(state: GameState, index: number, base: number): number {
+/** What each card in the player's hand is taken to be worth, in the order they are held. */
+export function handValues(
+  state: GameState,
+  index: number,
+  base = portfolioValue(state, index, state.players[index].holdings)
+): number[] {
   const player = state.players[index];
-  return player.hand.reduce(
-    (sum, cardId) =>
-      sum +
-      (isCompany(cardId)
-        ? handCompanyValue(state, index, cardId, base)
-        : handDriverValue(player, cardId)),
-    0
+  return player.hand.map(cardId =>
+    isCompany(cardId)
+      ? handCompanyValue(state, index, cardId, base)
+      : handDriverValue(player, cardId)
   );
+}
+
+function handValue(state: GameState, index: number, base: number): number {
+  return handValues(state, index, base).reduce((sum, value) => sum + value, 0);
 }
 
 function orderCost(state: GameState, player: Player): number {

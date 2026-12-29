@@ -49,10 +49,12 @@ describe('rules help', () => {
   it('explains all ten settlement steps in order', () => {
     const { body } = HELP.settlement;
     expect(SETTLEMENT_STEPS).toHaveLength(10);
-    expect(body).toHaveLength(SETTLEMENT_STEPS.length + 1);
+    // One line of introduction, then the reports that are turned over before the steps.
+    expect(body).toHaveLength(SETTLEMENT_STEPS.length + 2);
+    expect(body[1]).toContain('扣着的报告');
     SETTLEMENT_STEPS.forEach((step, index) => {
-      expect(body[index + 1].includes(`第 ${index + 1} 步`)).toBe(true);
-      expect(body[index + 1].includes(step.name)).toBe(true);
+      expect(body[index + 2].includes(`第 ${index + 1} 步`)).toBe(true);
+      expect(body[index + 2].includes(step.name)).toBe(true);
     });
   });
 
@@ -74,9 +76,9 @@ describe('rules help', () => {
       expect(sides).toContain(side.name);
   });
 
-  it('does not mention the long and short markers, which are not in the game', () => {
+  it('does not mention the long and short markers of an earlier design', () => {
     const text = JSON.stringify(HELP);
-    for (const word of ['多空', '做空', '做多', '空头', '多头', '研究报告', '押注'])
+    for (const word of ['多空', '空头', '多头', '押注'])
       expect(text).not.toContain(word);
   });
 });

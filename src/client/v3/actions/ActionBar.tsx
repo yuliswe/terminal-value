@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { HelpMark } from '#src/client/help/Help';
 import { BackButtons } from '#src/client/v3/actions/BackButtons';
 import { claimable, EndTurn } from '#src/client/v3/actions/EndTurn';
+import { ReorgButton, ReorgQuestion } from '#src/client/v3/actions/Reorganize';
 import { classes, SLOT_NAMES, SLOTS } from '#src/client/v3/labels';
 import { type OnAction, optionsOf } from '#src/client/v3/options';
 import type { TurnStart } from '#src/client/v3/score/turnStart';
@@ -107,6 +108,9 @@ function TurnButtons({
   );
 }
 
+/** What is open under the bar. */
+type Panel = 'end' | 'reorg' | null;
+
 /** The viewer's turn in one line. An action goes on to choosing its cards on the table. */
 export function ActionBar({
   game,
@@ -121,25 +125,32 @@ export function ActionBar({
   selection: Selection;
   onAction: OnAction;
 }) {
-  const [ending, setEnding] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
   const { enter } = selection;
   const { onStep, onRestart } = waysBack(game, selection, onAction);
-  const close = (): void => setEnding(false);
+  const close = (): void => setPanel(null);
+  const switchTo = (next: Panel): void => setPanel(panel === next ? null : next);
   return (
     <div className='action-bar'>
       <BarHead game={game} me={me} />
       <SlotButtons game={game} me={me} onEnter={enter} />
+      <ReorgButton game={game} onOpen={() => switchTo('reorg')} />
       <span className='bar-divider' />
       <TurnButtons
         game={game}
-        ending={ending}
+        ending={panel === 'end'}
         onOrders={() => enter('orders')}
-        onEnd={() => setEnding(!ending)}
+        onEnd={() => switchTo('end')}
       >
-        <BackButtons onStep={ending ? close : onStep} onRestart={onRestart} />
+        <BackButtons onStep={panel ? close : onStep} onRestart={onRestart} />
       </TurnButtons>
       <HelpMark topic='turn' />
-      {ending && (
+      {panel === 'reorg' && (
+        <SlotPanel>
+          <ReorgQuestion game={game} onAction={onAction} onClose={close} />
+        </SlotPanel>
+      )}
+      {panel === 'end' && (
         <SlotPanel>
           <EndTurn
             game={game}

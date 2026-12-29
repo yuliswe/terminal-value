@@ -41,6 +41,7 @@ describe('the score sheet', () => {
       milestones: 25,
       bonus: 30,
       owed: -7,
+      reorg: 0,
     });
     expect(rowSum(state, 0)).toBe(view.scores[0].total);
     expect(scoreAbout(view, view.scores[0]).state!.join('')).toContain('磐石软件');
@@ -80,6 +81,7 @@ describe('the scores a turn began with', () => {
   it('are kept through the turn and replaced by the next one', () => {
     const state = scenario(2);
     give(state, 0, '磐石软件');
+    state.players[1].cash = 10;
     const begun = nextTurnStart(null, toView(state, 0));
     const sold = step(state, { kind: 'sell', cardId: id('磐石软件') });
     expect(nextTurnStart(begun, toView(sold, 0))).toBe(begun);

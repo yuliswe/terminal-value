@@ -18,7 +18,7 @@ export function ChooseCards({
 }: {
   game: GameView;
   me: number;
-  kind: 'founder' | 'keep' | 'tile';
+  kind: 'founder' | 'keep' | 'reorgBuy' | 'tile';
   title: ReactNode;
   onAction: OnAction;
   /** The cards to choose from. */

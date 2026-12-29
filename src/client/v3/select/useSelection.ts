@@ -38,6 +38,8 @@ export type Selection = {
   enter: (mode: Mode) => void;
   leave: () => void;
   toggle: (cardId: string) => void;
+  /** Puts these in place of everything chosen so far. */
+  choose: (chosen: string[]) => void;
   /**
    * To call once a move is sent: lets go of its cards. The mode stays on for an action that
    * may go on; an outsourcing order is a thing of its own, so it ends there.
@@ -89,6 +91,8 @@ export function useSelection(game: GameView): Selection {
     current.mode && modeAllowed(game, current.mode) ? current.mode : null;
   const plays = mode ? playsIn(game, mode) : [];
   const chosen = stillValid(plays, current.chosen);
+  const choose = (next: string[]): void =>
+    setState({ stage, mode, chosen: next, opened: current.opened });
   return {
     mode,
     plays,
@@ -98,13 +102,8 @@ export function useSelection(game: GameView): Selection {
     enter: next =>
       setState({ stage, mode: next, chosen: [], opened: true }),
     leave: () => setState({ stage, mode: null, chosen: [], opened: false }),
-    toggle: cardId =>
-      setState({
-        stage,
-        mode,
-        chosen: toggled(chosen, cardId),
-        opened: current.opened,
-      }),
+    toggle: cardId => choose(toggled(chosen, cardId)),
+    choose,
     sent: () =>
       setState({
         stage,

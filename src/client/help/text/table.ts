@@ -1,5 +1,5 @@
 import type { HelpTopic, TableTopic } from '#src/client/help/types';
-import { DRIVER_CARDS } from '#src/v3/cards';
+import { DRIVER_CARDS, REPORT_CARDS } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
 import { MACROS } from '#src/v3/data/macros';
 import { MILESTONES } from '#src/v3/data/milestones';
@@ -29,9 +29,9 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
       '深色的格子是现在的倍数，虚线框的格子是基准。两个在同一格时，深色格子带虚线边。点行业名看这个行业的特性。',
       '它决定买入价、售价、恶意收购的最低报价和增发能拿多少钱。它不影响公司的现金流，也不影响终值。',
       '倍数低于基准的行业融资变难：再投资每格多付 2，增发拿不到售价基数那一份。',
-      '什么会让它动：年初的宏观牌；有人收购 +1 格，出售 −1 格，清算不动；年末公开市场弃掉的每张公司牌 +1 格；少数技能和收购时效果；每年结算向基准回 1 格。',
+      '什么会让它动：年初的宏观牌；有人收购 +1 格，出售给银行 −1 格，卖给玩家和清算不动；扣着的研究报告上每押满 12 走 1 格，翻开是真的再走 2 格，是假的走回去；年末公开市场弃掉的每张公司牌 +1 格；少数技能和收购时效果；每年结算向基准回 1 格。',
       `基准开局时科技和医药是 ×${P.BASE.T}，其余是 ×${P.BASE.C}。宏观牌可以永久移动它，范围是 ×${P.BMIN} 到 ×${P.BMAX}。`,
-      '终局触发之后，倍数不再变动。',
+      '终局触发时桌上扣着的报告立刻翻开结清，之后倍数不再变动。',
     ],
     related: ['price', 'macro', 'reinvest', 'finance'],
   },
@@ -89,7 +89,7 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
   deck: {
     title: '牌库与弃牌堆',
     body: [
-      `公司牌 ${COMPANIES.length} 张单独一叠，只用来补公开市场。驱动牌 ${DRIVER_CARDS.length} 张是抽牌用的牌库。`,
+      `公司牌 ${COMPANIES.length} 张单独一叠，只用来补公开市场。驱动牌 ${DRIVER_CARDS.length - REPORT_CARDS.length} 张，加上 ${REPORT_CARDS.length} 张研究报告里随机的 ${P.REPORTS} 张，是抽牌用的牌库。`,
       '哪一叠抽完了，就把它的弃牌洗匀接着用。两边都空了就不再抽。',
     ],
     related: ['research', 'market', 'driver'],
@@ -132,6 +132,7 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
       '你手里的公司牌和驱动牌，只有你自己看得到。别人只能看到你有几张。',
       `年末超过 ${P.HAND} 张的要弃到 ${P.HAND} 张，年中不限。分红派的上限少 2 张。`,
       '手牌不能主动弃掉，玩家之间也不能交换。只有「恶意收购」例外：自己的回合可以弃掉它，抽 1 张驱动牌。',
+      '起手发报告时可以把任何一张手牌扣到桌上，翻开是假牌就回到手里。破产重组会弃掉全部手牌。',
     ],
     related: ['research', 'acquire', 'driver'],
   },

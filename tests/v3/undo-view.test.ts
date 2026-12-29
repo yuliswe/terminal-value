@@ -18,6 +18,8 @@ describe('taking a turn back', () => {
   it('undoes what the player has done since the turn began', () => {
     const start = scenario();
     give(start, 1, '磐石软件');
+    // Too little to make an offer with, so the sale goes straight to the bank.
+    start.players[0].cash = 10;
     const begun = play(start, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
     expect(begun.turn?.playerIndex).toBe(1);
     expect(begun.canUndo).toBe(false);

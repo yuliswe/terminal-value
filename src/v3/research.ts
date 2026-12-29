@@ -1,10 +1,13 @@
+import { INDUSTRY_NAME } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
 import { drawDriver } from '#src/v3/decks';
 import { drawDrivers, nameOf, note, takeFromMarket } from '#src/v3/effects';
-import { skillHolder } from '#src/v3/rules';
+import { isStake, OPENING_NAME, putMoney } from '#src/v3/reports';
+import { INDUSTRIES, skillHolder } from '#src/v3/rules';
 import { decisionOf } from '#src/v3/state';
 import type { GameState } from '#src/v3/state';
-import { claimSlot } from '#src/v3/turn';
+import { claimSlot, turnOf } from '#src/v3/turn';
+import type { Industry, Player, Report, ReportDirection } from '#src/v3/types';
 
 function marketCard(state: GameState, marketIndex: number): string {
   const cardId = state.market[marketIndex];
@@ -127,4 +130,94 @@ export function keepCards(state: GameState, cardIds: string[]): void {
   state.driverDiscard.push(...options.filter(id => !chosen.has(id)));
   note(state, playerIndex, `从驱动牌库抽 ${options.length} 张，留 ${keep} 张`);
   state.pending.shift();
+}
+
+export type ReportOpening = {
+  /** The card put face down; any card in hand will do. */
+  cardId: string;
+  industry: Industry;
+  direction: ReportDirection;
+  stake: number;
+};
+
+/** Why the report cannot be opened as described, or null. Whose turn it is is not asked here. */
+export function openingBlock(
+  state: Pick<GameState, 'trigger' | 'reports' | 'multiples'>,
+  player: Pick<Player, 'hand' | 'cash'>,
+  { cardId, industry, direction, stake }: ReportOpening
+): string | null {
+  if (state.trigger !== null) return 'No report can be opened in the last action';
+  if (!player.hand.includes(cardId)) return 'That card is not in your hand';
+  if (!INDUSTRIES.includes(industry)) return 'No such industry';
+  if (direction !== 'short' && direction !== 'long') return 'No such direction';
+  if (!isStake(stake)) return 'A stake is 4, 8 or 12';
+  if (stake > player.cash) return 'Not enough cash';
+  if (state.reports.some(report => report.direction === direction))
+    return 'A report of that direction has been opened this year';
+  const end = direction === 'short' ? P.MMIN : P.MMAX;
+  return state.multiples[industry] === end
+    ? 'That multiple is at the end of its track'
+    : null;
+}
+
+/** The other players who can put the smallest stake down, clockwise from the opener's left. */
+function followersOf(state: GameState, opener: number): number[] {
+  const count = state.players.length;
+  return Array.from(
+    { length: count - 1 },
+    (_, offset) => (opener + 1 + offset) % count
+  ).filter(index => state.players[index].cash >= P.STAKES[0]);
+}
+
+/**
+ * Research, third option: put a card face down as a report on an industry, with money on
+ * it. No cards are taken; the others say at once whether they follow.
+ */
+export function openReport(
+  state: GameState,
+  playerIndex: number,
+  { cardId, industry, direction, stake }: ReportOpening
+): void {
+  turnOf(state, playerIndex);
+  const player = state.players[playerIndex];
+  const block = openingBlock(state, player, { cardId, industry, direction, stake });
+  if (block) throw new Error(block);
+  claimSlot(state, playerIndex, 'research').closed = true;
+  player.hand = player.hand.filter(id => id !== cardId);
+  const report: Report = {
+    opener: playerIndex,
+    cardId,
+    industry,
+    direction,
+    stakes: [],
+    cells: 0,
+    moved: 0,
+  };
+  state.reports.push(report);
+  const claim = `${OPENING_NAME[direction]}${INDUSTRY_NAME[industry]}`;
+  note(state, playerIndex, `起手：扣一张牌${claim}，押 ${stake}`);
+  putMoney(state, report, { playerIndex, amount: stake });
+  const [first, ...queue] = followersOf(state, playerIndex);
+  if (first === undefined) return;
+  state.pending.unshift({
+    kind: 'follow',
+    playerIndex: first,
+    reportIndex: state.reports.length - 1,
+    queue,
+  });
+}
+
+/** Puts 4, 8 or 12 on the report just opened, or null to stay out. Everyone answers once. */
+export function followReport(state: GameState, amount: number | null): void {
+  const decision = decisionOf(state, 'follow');
+  const { playerIndex, reportIndex, queue } = decision;
+  if (amount !== null) {
+    if (!isStake(amount)) throw new Error('A stake is 4, 8 or 12');
+    if (amount > state.players[playerIndex].cash) throw new Error('Not enough cash');
+    note(state, playerIndex, `跟 ${amount}`);
+    putMoney(state, state.reports[reportIndex], { playerIndex, amount });
+  } else note(state, playerIndex, '不跟');
+  const [next, ...rest] = queue;
+  if (next === undefined) state.pending.shift();
+  else state.pending[0] = { ...decision, playerIndex: next, queue: rest };
 }

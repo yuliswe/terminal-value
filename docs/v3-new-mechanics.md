@@ -64,8 +64,8 @@ the multiple moves (1.4) and the others are asked (1.3).
 Opening counts as having done 调研 for anything that asks. It is not "playing a driver
 card": no cost, 被动派's +2 does not apply, nothing that reacts to a played card fires.
 
-After the end of the game is triggered, in the one last action: opening is allowed, the
-others may follow, but the multiple does not move on the spot.
+In the one last action after the end of the game is triggered, opening is **not** allowed
+(`openReport` is not among the options).
 
 ### 1.3 Following (当场跟)
 
@@ -90,16 +90,19 @@ handled in one place.
 
 ### 1.5 Year-end reveal
 
-At the very start of fiscal settlement, before step 1, and at the final scoring when the
-game ends without a settlement (section 13), turn over every open report in the order they
-were opened; settle one fully before the next.
+At the very start of fiscal settlement, before step 1, turn over every open report in the
+order they were opened; settle one fully before the next. In the year the end of the game
+is triggered the reveal does not wait: it happens at the moment of the trigger, before the
+other players take their last actions (section 13). That reveal is the last thing that
+moves a multiple; it must move it even though the trigger is already set.
 
 - Real (the card is a report whose industry and direction are the ones claimed): the
-  multiple moves 2 more cells in its direction (stopping at the end); this happens even
-  after the end of the game was triggered. Stakes are not returned. Each follower receives
+  multiple moves 2 more cells in its direction (stopping at the end). Stakes are not
+  returned. Each follower receives
   from the bank `own stake × N`; the opener receives `own stake × (N + 1)`; `N` is the
   number of players with money on the card, opener included. The card is removed from the
-  game and listed publicly.
+  game and listed publicly. Only a report settled as real leaves the game; a report shown
+  as a fake (wrong industry or direction) is an ordinary card again.
 - Fake (anything else, including a report of another industry or direction): the multiple
   moves back by `moved` cells (stopping at an end), whatever happened to it in between.
   Each follower gets half their stake back; the other half goes to the opener. The opener
@@ -114,9 +117,12 @@ received what, for example
 
 ### 1.6 Other rules that touch it
 
-- Money on a report is nobody's cash until the reveal: it cannot pay for anything, earns
-  nothing, does not count for milestones, for the bankruptcy condition or in the live
-  score.
+- Money on a report is nobody's cash until the reveal: it cannot pay for anything, does
+  not count for milestones or in the live score. One exception: for bankruptcy
+  reorganization (section 3) a player's own money on reports is added back to their cash,
+  both for the condition and for the top-up to 90.
+- Money and cards coming back at a reveal arrive before step 1 of the settlement.
+- The driver discard pile is face down; no view shows which cards are in it.
 - A face-down card is not a hand card: it does not count toward the hand limit and
   bankruptcy reorganization does not discard it. The opener's stake and card stay on the
   table if the opener reorganizes.
@@ -126,7 +132,8 @@ received what, for example
 - Tests must cover: every legality condition; pooling and cell movement including a track
   end; real and fake payouts for 1, 2, 3 and 4 people on a card; the two-player quarter;
   a fake walking back after another effect moved the multiple; reveal order with two
-  cards; reveal at a game end without settlement; the view hiding the card; nothing about
+  cards; the reveal at the moment of the trigger (multiples move, last actions afterwards
+  move nothing, no opening in a last action); the view hiding the card; nothing about
   the boxed reports leaking; save and load of a room with open reports; a room saved
   before this change still loads (missing fields get defaults).
 
@@ -228,8 +235,8 @@ Use only what that player can see: the public table and its own hand.
    counts as newly bought by the buyer: lock-up exactly as for a purchase from hand, age
    0, bought this year; no on-acquire effect; no discount of any kind; patents are not
    placed again; the consumer brand-marker cap stays per company. The seller gets **no**
-   exit marker. The seller's exit skill still works, and so do 换仓, 市场定价派 and 壳资源's
-   immediate purchase. Dilution markers travel with the company.
+   exit marker. The seller's exit skill still works, and so do 换仓 and 市场定价派's immediate purchase (壳资源 works
+   on liquidation only). 交易抽成 pays on a sale to a player too. Dilution markers travel with the company.
 7. Final-year cap: the holding remembers the ask. If the game ends this year it scores at
    cost only up to the ask, and 重置成本's "price paid" counts only up to the ask.
 8. A buyer does not take a milestone on the seller's turn; only at the end of their own
@@ -271,7 +278,7 @@ New turn action `{ kind: 'reorganize' }`, legal when all hold:
 
 - it is your turn, no action begun this turn, and you have a disc left this year;
 - you have no companies;
-- your cash is at most 90; **or** it is above 90 and you can afford none of the company
+- your cash plus your own money on reports is at most 90; **or** it is above 90 and you can afford none of the company
   cards in the public market or in your hand at the price you would pay for them from hand
   now (philosophy and skill discounts counted, discounts that need a card played not
   counted), a company your philosophy forbids counting as unaffordable;
@@ -284,7 +291,8 @@ Effect, in order:
 2. If the second condition was used, log the company cards in the hand by name (they are
    shown to everyone). Discard the whole hand: driver cards and reports to the driver
    discard, company cards to the company discard.
-3. Cash below 90 becomes 90. No seat bonus.
+3. If cash plus the player's own money on reports is below 90, the bank adds the
+   difference (so cash + money on reports = 90). No seat bonus.
 4. Draw company cards one at a time; a card the player cannot afford at its price-strip
    price (no discounts; a forbidden card counts as unaffordable) is discarded; stop at two
    affordable cards, or when deck and discard are exhausted. Decision
@@ -333,10 +341,11 @@ A bot reorganizes whenever it is legal and it has no company it could buy this t
 3. 起手：做「调研」行动时不拿任何牌，改成从手里扣一张牌，任何牌都行，选一个行业和方向，押 4、8 或 12 现金。每年做空只能有一个人起手，做多也只能有一个人起手。倍数在 ×3 的行业不能做空，在 ×13 的不能做多。
 4. 跟：从起手的人左手边开始，其他人每人答一次：不跟，或者押 4、8、12。答完就结束，之后不能加钱。跟不占行动。
 5. 倍数：牌上所有人押的钱加在一起，每满 12，这个行业的倍数马上朝报告的方向走 1 格。
-6. 年底翻牌，在财年结算的十步之前。是真报告：倍数再走 2 格；押的钱不退，跟的人从银行拿「自己押的 × 牌上人数」，起手的人拿「自己押的 ×（牌上人数 + 1）」。牌上人数把起手的人也算进去。
+6. 年底翻牌，在财年结算的十步之前；终局被触发的那一年，触发的那一刻就翻。是真报告：倍数再走 2 格；押的钱不退，跟的人从银行拿「自己押的 × 牌上人数」，起手的人拿「自己押的 ×（牌上人数 + 1）」。牌上人数把起手的人也算进去。
 7. 是假牌：当场走的格数走回去；每个人押的钱退一半，跟的人另一半归起手的人，起手的人另一半归银行，2 人局里起手的人只亏四分之一；扣的那张牌回到起手的人手里。
 8. 押在牌上的钱在翻牌之前不算任何人的现金，也不计入分数。
-9. 报告只改变行业倍数，不改变公司的现金流和终值。假牌只要有人跟，今年剩下的回合里倍数就是动了的，这时候做成的买卖年底不会撤销。
+9. 报告只改变行业倍数，不改变公司的现金流和终值。假牌只要牌上的钱满了 12，今年剩下的回合里倍数就是动了的，这时候做成的买卖年底不会撤销。
+10. 终局触发后的最后一个行动里不能起手。
 
 `saleAsk`: title 「出售询价」, related `exit`, `acquire`, `lockup`, `multiple`. Body:
 
@@ -354,7 +363,7 @@ A bot reorganizes whenever it is legal and it has no company it could buy this t
 `scoring`, `founder`. Body:
 
 1. 面前没有公司的玩家可以重新起步，代价是终局扣 30 分。
-2. 条件：轮到你时面前没有公司，并且现金不超过 90；或者现金超过 90，但公开市场上和你手牌里的公司一张都买不起。理念禁止你收购的公司当作买不起。
+2. 条件：轮到你时面前没有公司，并且现金不超过 90；或者现金超过 90，但公开市场上和你手牌里的公司一张都买不起。理念禁止你收购的公司当作买不起。你押在报告上的钱按原数算在现金里。
 3. 做法：代替这个回合的行动。圆片放在「收购」格上，今年已经用过收购的放在任意一个空格上。
 4. 然后依次：弃掉全部手牌；现金不到 90 的补到 90；从公司牌库翻出 2 张买得起的，必须按当前价格买下 1 张；从驱动牌库抽 4 张；拿 1 个破产重组标记，终局 −30 分。
 5. 这次买公司和创始公司一样：没有折扣，不触发「收购时」效果，行业倍数不动，锁定期照常。

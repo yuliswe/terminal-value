@@ -6,6 +6,7 @@ import {
   id,
   play,
   scenario,
+  sellToBank,
   setMacro,
   settle,
   step,
@@ -17,7 +18,7 @@ const debt = (state: GameState, name: string): GameState =>
 const equity = (state: GameState, name: string): GameState =>
   step(state, { kind: 'issueEquity', cardId: id(name) });
 const sell = (state: GameState, name: string, controlPremium = false): GameState =>
-  step(state, { kind: 'sell', cardId: id(name), controlPremium });
+  sellToBank(state, id(name), controlPremium);
 const liquidate = (state: GameState, name: string): GameState =>
   step(state, { kind: 'liquidate', cardId: id(name) });
 

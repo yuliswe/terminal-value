@@ -100,6 +100,30 @@ describe('moves the engine refuses', () => {
     expect(room.game!.turn?.slot).toBeNull();
   });
 
+  it('are explained for reports, sale inquiries and reorganizations', () => {
+    const refusals: [english: string, shown: string][] = [
+      ['No report can be opened in the last action', '不能起手'],
+      ['That card is not in your hand', '不在你手里'],
+      ['A stake is 4, 8 or 12', '4、8 或 12'],
+      ['A report of that direction has been opened this year', '已经有人'],
+      ['That multiple is at the end of its track', '到头'],
+      ['An offer is more than 54 and at most 78', '高于公布价'],
+      ['That player made no offer', '没有出价'],
+      ['No reorganization in the last action', '不能破产重组'],
+      ['You still have companies', '还有公司'],
+      ['You have no action disc left', '圆片'],
+      ['You can still afford a company', '买得起'],
+      ['Not one of the cards turned up', '翻出来的公司'],
+    ];
+    for (const [english, shown] of refusals)
+      expect(engineMessage(new Error(english))).toContain(shown);
+    const { room, first } = playingRoom();
+    const refused = messageOf(() =>
+      rooms.playAction(room, first, { kind: 'reorganize' })
+    );
+    expect(refused).toBe('面前还有公司，不能破产重组');
+  });
+
   it('have a fallback for a message nobody translated', () => {
     expect(engineMessage(new Error('Something else'))).toBe('这一步现在不能做');
     expect(engineMessage(new Error('Not enough cash'))).toBe('现金不够');

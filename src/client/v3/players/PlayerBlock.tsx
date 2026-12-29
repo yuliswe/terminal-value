@@ -7,6 +7,7 @@ import {
   SLOT_NAMES,
   SLOTS,
 } from '#src/client/v3/labels';
+import { PlayerMarks } from '#src/client/v3/players/PlayerMarks';
 import { Tiles } from '#src/client/v3/players/Tiles';
 import { placeOf, scoreAbout } from '#src/client/v3/score/score';
 import { totalCashFlow, totalDebt } from '#src/v3/rules';
@@ -110,6 +111,7 @@ export function PlayerBlock({
             {SLOT_NAMES[slot]}
           </span>
         ))}
+        <PlayerMarks game={game} playerIndex={playerIndex} />
       </div>
       <Tiles game={game} playerIndex={playerIndex} />
     </section>

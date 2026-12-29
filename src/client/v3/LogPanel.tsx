@@ -10,6 +10,9 @@ import type { GameView } from '#src/v3/view';
 /** Lines kept in the side column; only the last few of them have room. */
 const SHOWN = 40;
 
+/** How the line of a report turned over begins; that comes before the first step. */
+const REVEAL = '翻开';
+
 /** How the settlement's log lines begin, and which step wrote them. */
 const STEP_OF: [start: string, step: number][] = [
   ['存款利息', 1],
@@ -33,7 +36,20 @@ function stepAbout(entry: LogEntry): About | null {
   };
 }
 
+/** A report turned over: whose card it was opens the rule, what came of it is only text. */
+function RevealText({ text }: { text: string }) {
+  const end = text.indexOf('：');
+  return (
+    <>
+      <Help topic='report'>{text.slice(0, end)}</Help>
+      {text.slice(end)}
+    </>
+  );
+}
+
 function EntryText({ entry }: { entry: LogEntry }) {
+  if (entry.kind === 'settlement' && entry.text.startsWith(REVEAL))
+    return <RevealText text={entry.text} />;
   const about = stepAbout(entry);
   if (!about) return <>{entry.text}</>;
   return (

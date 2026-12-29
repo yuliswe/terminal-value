@@ -5,13 +5,15 @@ import { BackButtons } from '#src/client/v3/actions/BackButtons';
 import { useQuestion } from '#src/client/v3/actions/useQuestion';
 import type { OnAction } from '#src/client/v3/options';
 import { Confirms, FinalWarning } from '#src/client/v3/select/Confirms';
-import { waysBack } from '#src/client/v3/select/goBack';
+import { leaveMode, waysBack } from '#src/client/v3/select/goBack';
 import { cardless } from '#src/client/v3/select/matching';
 import {
   isTableDecision,
   type Mode,
+  modeAllowed,
   unfinished,
 } from '#src/client/v3/select/mode';
+import { OpeningChips } from '#src/client/v3/select/OpeningChips';
 import type { GamePlay } from '#src/client/v3/select/plays';
 import { playText } from '#src/client/v3/select/playText';
 import { modeName, promptText } from '#src/client/v3/select/prompt';
@@ -29,6 +31,7 @@ type BarProps = {
 
 const TOPICS: Record<Mode, HelpTopicId> = {
   research: 'research',
+  opening: 'report',
   acquire: 'acquire',
   operate: 'operate',
   finance: 'finance',
@@ -118,6 +121,24 @@ function Prompt({ game, mode, selection }: Pick<BarProps, 'game' | 'mode' | 'sel
   );
 }
 
+/** From 调研 on to opening a report, and back. */
+function OpeningSwitch({ game, mode, selection }: Pick<BarProps, 'game' | 'mode' | 'selection'>) {
+  if (mode === 'opening')
+    return (
+      <button className='bar-button' onClick={() => leaveMode(selection)}>
+        返回
+      </button>
+    );
+  return mode === 'research' && modeAllowed(game, 'opening') ? (
+    <button
+      className='bar-button plain-move to-opening'
+      onClick={() => selection.enter('opening')}
+    >
+      起手发报告
+    </button>
+  ) : null;
+}
+
 function LeaveButton({ game, mode, selection }: Pick<BarProps, 'game' | 'mode' | 'selection'>) {
   if (isTableDecision(mode))
     return (
@@ -152,6 +173,7 @@ export function SelectBar({ game, me, mode, selection, onAction }: BarProps) {
         现金 <b>{game.players[me].cash}</b>
       </span>
       <Prompt game={game} mode={mode} selection={selection} />
+      {mode === 'opening' && <OpeningChips selection={selection} />}
       <div className='pick-actions'>
         <Confirming
           game={game}
@@ -165,6 +187,7 @@ export function SelectBar({ game, me, mode, selection, onAction }: BarProps) {
             selection={selection}
             onPlay={(play, text) => send(play.action, text)}
           />
+          <OpeningSwitch game={game} mode={mode} selection={selection} />
           <LeaveButton game={game} mode={mode} selection={selection} />
           <BackButtons
             onStep={question ? cancel : onStep}

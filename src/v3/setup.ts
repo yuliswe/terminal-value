@@ -1,4 +1,4 @@
-import { DRIVER_CARDS, companyOf } from '#src/v3/cards';
+import { DRIVER_CARDS, REPORT_CARDS, companyOf } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
 import { MACROS } from '#src/v3/data/macros';
 import { MILESTONES } from '#src/v3/data/milestones';
@@ -42,9 +42,14 @@ export function createGame(args: {
     COMPANIES.map(card => card.id),
     args.seed
   );
-  const driverShuffle = shuffled(
-    DRIVER_CARDS.map(card => card.id),
+  const reports = shuffled(
+    REPORT_CARDS.map(card => card.id),
     companyShuffle.seed
+  );
+  const boxedReports = reports.items.slice(P.REPORTS);
+  const driverShuffle = shuffled(
+    DRIVER_CARDS.map(card => card.id).filter(id => !boxedReports.includes(id)),
+    reports.seed
   );
   const macroShuffle = shuffled(
     MACROS.map(spec => spec.id),
@@ -71,6 +76,7 @@ export function createGame(args: {
       hand: driverDeck.splice(-P.HAND0),
       holdings: [],
       exits: 0,
+      reorgs: 0,
       usedSlots: [],
       operatedThisYear: false,
       acquiredThisYear: false,
@@ -89,6 +95,9 @@ export function createGame(args: {
     driverDeck,
     driverDiscard: [],
     market: companyDeck.splice(-(count + P.MKT_ADD)),
+    reports: [],
+    settledReports: [],
+    boxedReports,
     multiples: { ...P.BASE },
     bases: { ...P.BASE },
     rate: 0,

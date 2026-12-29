@@ -16,6 +16,7 @@ export function seatWith(
     owed: 0,
     holdings,
     exits: 0,
+    reorgs: 0,
     usedSlots: [],
     operatedThisYear: false,
     acquiredThisYear: false,

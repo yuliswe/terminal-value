@@ -24,6 +24,7 @@ const ROW_TOPICS: Record<keyof ScoreRows, HelpTopicId> = {
   milestones: 'milestone',
   bonus: 'philosophy',
   owed: 'default',
+  reorg: 'reorg',
 };
 
 function CompanyRows({ game, line }: { game: GameView; line: ScoreLine }) {

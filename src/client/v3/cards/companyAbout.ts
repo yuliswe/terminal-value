@@ -191,6 +191,16 @@ export function buyAbout(
   };
 }
 
+/** The price a purchase without discounts costs, which is what the strip says. */
+export function listedAbout(game: GameView, card: CompanyCard, title: string): About {
+  return {
+    title,
+    kind: card.name,
+    explain: ['这次买公司没有折扣，按价格条上现在的价格付。'],
+    state: stripDetail(game, card),
+  };
+}
+
 export function terminalAbout(
   game: GameView,
   owned: Owned,

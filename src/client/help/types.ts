@@ -14,12 +14,15 @@ export type FlowTopic =
 export type ActionTopic =
   | 'research'
   | 'bid'
+  | 'report'
   | 'acquire'
   | 'hostile'
   | 'operate'
   | 'accelerate'
   | 'finance'
   | 'exit'
+  | 'saleAsk'
+  | 'reorg'
   | 'swap'
   | 'order';
 

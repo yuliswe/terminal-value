@@ -7,18 +7,23 @@ import type { Industry, MacroId } from '#src/v3/types';
 const clamp = (value: number, low: number, high: number): number =>
   Math.max(low, Math.min(high, value));
 
-/** Moves an industry multiple by whole cells. Nothing moves it once the end has been triggered. */
+/**
+ * Moves an industry multiple by whole cells and returns how many it really moved: it stops
+ * at the ends of the track, and nothing moves it once the end has been triggered.
+ */
 export function moveMultiple(
   state: GameState,
   industry: Industry,
   cells: number
-): void {
-  if (state.trigger !== null) return;
+): number {
+  if (state.trigger !== null) return 0;
+  const before = state.multiples[industry];
   state.multiples[industry] = clamp(
     state.multiples[industry] + cells * P.MSTEP,
     P.MMIN,
     P.MMAX
   );
+  return Math.abs(state.multiples[industry] - before) / P.MSTEP;
 }
 
 /** Turns the next macro card face up and carries out everything on it that happens at once. */

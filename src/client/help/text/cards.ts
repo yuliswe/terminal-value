@@ -1,6 +1,6 @@
 import { PASSIVE_SCOPE, STAGE_ABOUT } from '#src/client/help/text/things';
 import type { CardTopic, HelpTopic } from '#src/client/help/types';
-import { DRIVER_CARDS } from '#src/v3/cards';
+import { DRIVER_CARDS, REPORT_CARDS } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
 import { ACQUIRE_EFFECTS } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
@@ -160,7 +160,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     title: '驱动牌',
     english: 'Value drivers',
     body: [
-      `改变公司价值的牌，一共 ${DRIVER_CARDS.length} 张，每种对应一个估值术语。靠调研抽到。`,
+      `改变公司价值的牌，一共 ${DRIVER_CARDS.length - REPORT_CARDS.length} 张，每种对应一个估值术语。牌库里还有 ${REPORT_CARDS.length} 张研究报告里随机的 ${P.REPORTS} 张。靠调研抽到。`,
       '多数在「经营」行动里打出，每次至多 2 张，付牌上的费用，用后弃掉。只能用在自己的公司上。',
       '「流动性折价」在从手牌收购的同时打出，「控制权溢价」在出售的同时打出，都不占经营的张数，每次限 1 张。',
       '「恶意收购」在做「收购」行动时打出，代替从手牌买公司，也不占经营的张数。用不上时，可以在自己的回合弃掉它，换抽 1 张驱动牌。',

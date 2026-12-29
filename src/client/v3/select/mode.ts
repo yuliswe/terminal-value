@@ -15,7 +15,7 @@ const TABLE_DECISIONS = [
 
 export type TableDecision = (typeof TABLE_DECISIONS)[number];
 /** What the cards on the table are being chosen for. */
-export type Mode = ActionSlot | 'orders' | TableDecision;
+export type Mode = ActionSlot | 'opening' | 'orders' | TableDecision;
 
 export function isTableDecision(mode: string): mode is TableDecision {
   return (TABLE_DECISIONS as readonly string[]).includes(mode);
@@ -58,6 +58,7 @@ export function modeAllowed(game: GameView, mode: Mode): boolean {
   const [decision] = game.pending;
   if (decision) return decision.kind === mode;
   if (mode === 'orders') return orderCount(game) > 0;
+  if (mode === 'opening') return optionsOf(game, 'openReport').length > 0;
   return !isTableDecision(mode) && openSlots(game).includes(mode);
 }
 
@@ -65,6 +66,8 @@ export function modeAllowed(game: GameView, mode: Mode): boolean {
 export function playsIn(game: GameView, mode: Mode): GamePlay[] {
   if (mode === 'orders')
     return playsOf(game, ({ kind }) => kind === 'order' || kind === 'cancelOrder');
+  if (mode === 'opening')
+    return playsOf(game, ({ kind }) => kind === 'openReport');
   if (isTableDecision(mode)) return playsOf(game, ({ kind }) => kind === mode);
   const kinds = game.turn?.freeAcquire ? ['acquire'] : SLOT_KINDS[mode];
   return playsOf(

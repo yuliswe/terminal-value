@@ -4,7 +4,7 @@ import { CompanyCard } from '#src/client/v3/cards/CompanyCard';
 import type { GameView } from '#src/v3/view';
 
 function DeckCounts({ game }: { game: GameView }) {
-  const drivers = game.driverDiscard.length;
+  const drivers = game.driverDiscardCount;
   const companies = game.companyDiscard.length;
   return (
     <Help

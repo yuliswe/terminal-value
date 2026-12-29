@@ -5,6 +5,8 @@ import { TILES } from '#src/v3/data/tiles';
 import { applyAction, awaitedPlayer } from '#src/v3/game';
 import type { Action, DecisionAction, TurnAction } from '#src/v3/game';
 import { INDUSTRIES, missingNeeds } from '#src/v3/rules';
+import { reorganizeBlock } from '#src/v3/reorganize';
+import { openingBlock } from '#src/v3/research';
 import { openTiles } from '#src/v3/settlement';
 import type { Decision, GameState } from '#src/v3/state';
 import type { ActionSlot, Holding, Player } from '#src/v3/types';
@@ -108,6 +110,25 @@ function raidChoices(state: GameState, index: number): TurnAction[] {
   return [...offers, { kind: 'discardRaid' }];
 }
 
+/** Every report the player could open now. All of these are legal, so none needs trying out. */
+function openings(state: GameState, index: number): TurnAction[] {
+  const player = state.players[index];
+  if (state.turn?.slot !== null || player.usedSlots.includes('research')) return [];
+  return player.hand.flatMap(cardId =>
+    (['short', 'long'] as const).flatMap(direction =>
+      INDUSTRIES.flatMap(industry =>
+        P.STAKES.map(stake => ({ cardId, industry, direction, stake }))
+      )
+    )
+  )
+    .filter(opening => openingBlock(state, player, opening) === null)
+    .map(opening => ({ kind: 'openReport' as const, ...opening }));
+}
+
+function reorganizing(state: GameState, index: number): TurnAction[] {
+  return reorganizeBlock(state, index) === null ? [{ kind: 'reorganize' }] : [];
+}
+
 function turnCandidates(state: GameState, index: number): TurnAction[] {
   const player = state.players[index];
   const owned = player.holdings.map(holding => holding.cardId);
@@ -120,6 +141,8 @@ function turnCandidates(state: GameState, index: number): TurnAction[] {
       marketIndex,
     })),
     { kind: 'researchDeck' },
+    ...openings(state, index),
+    ...reorganizing(state, index),
     ...companies.flatMap(cardId => [
       { kind: 'acquire' as const, cardId },
       { kind: 'acquire' as const, cardId, illiquidity: true },
@@ -153,6 +176,15 @@ function bidChoices(state: GameState, decision: Decision): DecisionAction[] {
   ];
 }
 
+/** The lowest offer, one half way and the highest; any whole number between is legal too. */
+function offerChoices({ ask, most }: Extract<Decision, { kind: 'offer' }>): DecisionAction[] {
+  const amounts = [ask + 1, Math.floor((ask + 1 + most) / 2), most];
+  return [
+    { kind: 'offer', amount: null },
+    ...[...new Set(amounts)].map(amount => ({ kind: 'offer' as const, amount })),
+  ];
+}
+
 function decisionCandidates(state: GameState, decision: Decision): DecisionAction[] {
   const player = state.players[decision.playerIndex];
   const owned = player.holdings.map(holding => holding.cardId);
@@ -168,6 +200,20 @@ function decisionCandidates(state: GameState, decision: Decision): DecisionActio
         kind: 'keep',
         cardIds,
       }));
+    case 'follow':
+      return [null, ...P.STAKES].map(amount => ({ kind: 'follow', amount }));
+    case 'offer':
+      return offerChoices(decision);
+    case 'pickOffer':
+      return [
+        { kind: 'pickOffer', buyer: null },
+        ...decision.offers.map(offer => ({
+          kind: 'pickOffer' as const,
+          buyer: offer.playerIndex,
+        })),
+      ];
+    case 'reorgBuy':
+      return decision.options.map(cardId => ({ kind: 'reorgBuy', cardId }));
     case 'pickMarket':
       return [
         { kind: 'pickMarket', marketIndex: null },
@@ -225,14 +271,39 @@ export function candidateActions(state: GameState): Action[] {
 
 export type Option = { action: Action; next: GameState };
 
+/**
+ * There can be hundreds of ways to open a report, all known to be legal, so the state each
+ * leads to is only worked out when somebody asks for it.
+ */
+function openingOption(state: GameState, index: number, action: Action): Option {
+  return {
+    action,
+    get next() {
+      return applyAction(state, index, action);
+    },
+  };
+}
+
+/** Tells the client when a sale will first be put to the other players. */
+function flagged(action: Action, next: GameState): Action {
+  return action.kind === 'sell' && next.pending[0]?.kind === 'offer'
+    ? { ...action, asks: true }
+    : action;
+}
+
 /** The legal actions of the awaited player, each with the state it leads to. */
 export function legalOptions(state: GameState): Option[] {
   const index = awaitedPlayer(state);
   if (index === null) return [];
   const options: Option[] = [];
   for (const action of candidateActions(state)) {
+    if (action.kind === 'openReport') {
+      options.push(openingOption(state, index, action));
+      continue;
+    }
     try {
-      options.push({ action, next: applyAction(state, index, action) });
+      const next = applyAction(state, index, action);
+      options.push({ action: flagged(action, next), next });
     } catch {
       // An illegal candidate; the rules said no.
     }

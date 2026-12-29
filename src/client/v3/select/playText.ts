@@ -2,9 +2,10 @@ import { faceOf } from '#src/client/v3/cards/tileAbout';
 import { SLOT_NAMES } from '#src/client/v3/labels';
 import { finalBecause } from '#src/client/v3/options';
 import type { GamePlay } from '#src/client/v3/select/plays';
-import { cardOf, companyOf, driverSpecOf } from '#src/v3/cards';
+import { cardNameOf, companyOf, isCompany } from '#src/v3/cards';
 import { ELEMENT_NAME, INDUSTRY_NAME } from '#src/v3/data/names';
 import type { Action } from '#src/v3/game';
+import { OPENING_NAME } from '#src/v3/reports';
 import { skillHolder } from '#src/v3/rules';
 import type { GameView } from '#src/v3/view';
 
@@ -18,10 +19,8 @@ type Place = { game: GameView; me: number };
 type Of<K extends Action['kind']> = Extract<Action, { kind: K }>;
 
 export function cardName(cardId: string): string {
-  const card = cardOf(cardId);
-  return card.kind === 'company'
-    ? card.name
-    : `「${driverSpecOf(card.type).name}」`;
+  const name = cardNameOf(cardId);
+  return isCompany(cardId) ? name : `「${name}」`;
 }
 
 function names(cardIds: string[]): string {
@@ -59,6 +58,8 @@ export function playText(place: Place, { action }: Pick<GamePlay, 'action'>): st
       return `调研：拿走${market(action.marketIndex)}`;
     case 'researchDeck':
       return drawText(place);
+    case 'openReport':
+      return `起手：${OPENING_NAME[action.direction]}${INDUSTRY_NAME[action.industry]}，押 ${action.stake}`;
     case 'acquire':
       return `${action.illiquidity ? '打出「流动性折价」' : ''}收购${cardName(action.cardId)}`;
     // The amount is the choice itself. What it does to the owner is not said.
@@ -102,6 +103,7 @@ export function playText(place: Place, { action }: Pick<GamePlay, 'action'>): st
     case 'tile':
       return `翻定 ${faceOf(action.side).side.name}`;
     case 'founder':
+    case 'reorgBuy':
       return `买下${cardName(action.cardId)}`;
     default:
       return '';
@@ -116,14 +118,25 @@ const DECISION_KINDS: Action['kind'][] = [
   'default',
   'spinout',
   'founder',
+  'reorgBuy',
   'tile',
 ];
 
+/** What happens first when a sale will be put to the other players. */
+function inquiryWarning({ action }: GamePlay): string[] {
+  return action.kind === 'sell' && action.asks
+    ? [`出售${cardName(action.cardId)}：先向其他玩家询价，宣布后不能收回。`]
+    : [];
+}
+
 /** A warning when one of these moves cannot be taken back. */
 export function finalWarning(game: GameView, plays: GamePlay[]): string {
+  const inquiries = plays.flatMap(inquiryWarning);
   const final = plays.some(
-    ({ action }) =>
-      DECISION_KINDS.includes(action.kind) || finalBecause(game, action) !== null
+    play =>
+      inquiryWarning(play).length === 0 &&
+      (DECISION_KINDS.includes(play.action.kind) ||
+        finalBecause(game, play.action) !== null)
   );
-  return final ? '确认之后不能撤销' : '';
+  return [...new Set(inquiries), ...(final ? ['确认之后不能撤销'] : [])].join('');
 }

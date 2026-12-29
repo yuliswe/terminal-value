@@ -70,6 +70,16 @@ function finish(state: GameState): void {
   note(state, null, '游戏结束，开始算分', 'system');
 }
 
+/** Whether the player has an action disc left to place this year. */
+export function hasDisc(player: Player): boolean {
+  return player.usedSlots.length < P.NACT;
+}
+
+function seatToMove(state: GameState): Player {
+  const { players, startIndex, turnNumber } = state;
+  return players[(startIndex + turnNumber) % players.length];
+}
+
 function nextTurn(state: GameState): void {
   const count = state.players.length;
   if (state.trigger !== null) {
@@ -78,7 +88,10 @@ function nextTurn(state: GameState): void {
     else state.turn = newTurn(next);
     return;
   }
-  state.turnNumber += 1;
+  // A player who bought a company in a sale inquiry has already spent the disc of a turn.
+  do {
+    state.turnNumber += 1;
+  } while (state.turnNumber < P.NACT * count && !hasDisc(seatToMove(state)));
   if (state.turnNumber >= P.NACT * count) beginSettlement(state);
   else state.turn = newTurn((state.startIndex + state.turnNumber) % count);
 }

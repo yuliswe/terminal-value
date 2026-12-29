@@ -1,26 +1,17 @@
 import { companyOf } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
-import {
-  cashOut,
-  detach,
-  drawDrivers,
-  holdingOf,
-  nameOf,
-  note,
-  oweShortfall,
-  payOthers,
-} from '#src/v3/effects';
+import { holdingOf, nameOf, oweShortfall } from '#src/v3/effects';
 import { playSideCard, sideCardCost } from '#src/v3/acquire';
 import { liquidateHolding } from '#src/v3/leaving';
-import { moveMultiple } from '#src/v3/macro';
 import {
+  askOf,
   hasRoom,
   hasSide,
   hasSkill,
   saleBase,
-  salePrice,
-  skillHolder,
+  salvageCash,
 } from '#src/v3/rules';
+import { askOthers, sellToBank } from '#src/v3/sale';
 import type { GameState } from '#src/v3/state';
 import { claimSlot } from '#src/v3/turn';
 import type { Holding, Player, Seat } from '#src/v3/types';
@@ -33,11 +24,10 @@ export function isLocked(player: Seat, holding: Holding): boolean {
   return !hasSkill(player, holding, 'liquidity');
 }
 
-/** An exit made by choice earns an exit marker and 残值 from another of your companies. */
+/** A liquidation made by choice earns an exit marker and 残值 from another of your companies. */
 export function countExit(player: Player, leavingCardId: string): void {
   player.exits += 1;
-  const salvage = skillHolder(player, 'salvage');
-  if (salvage && salvage.cardId !== leavingCardId) player.cash += 5;
+  player.cash += salvageCash(player, leavingCardId);
 }
 
 function openExit(
@@ -52,6 +42,10 @@ function openExit(
   return holding;
 }
 
+/**
+ * Announces a sale. Other players may offer more than the bank would pay; when nobody can,
+ * or in the last action after the end is triggered, the bank buys it at once.
+ */
 export function sellCompany(
   state: GameState,
   playerIndex: number,
@@ -76,20 +70,9 @@ export function sellCompany(
   // Paid before the money of the sale arrives.
   if (controlPremium) playSideCard(state, player, 'ctrl');
 
-  const wasFull = !hasRoom(player);
-  const proceeds = salePrice(state, player, holding, controlPremium);
-  const keepsMultiple = hasSkill(player, holding, 'consol');
-  const carveout = hasSkill(player, holding, 'carveout');
-  countExit(player, cardId);
-  detach(state, playerIndex, cardId);
-  cashOut(player, holding, proceeds);
-  oweShortfall(player);
-  state.companyDiscard.push(cardId);
-  if (!keepsMultiple) moveMultiple(state, industry, -1);
-  payOthers(state, playerIndex, 'take', 3);
-  if (carveout) drawDrivers(state, playerIndex, 2);
-  turn.freeAcquire = wasFull || hasSide(player, 'K');
-  note(state, playerIndex, `出售${nameOf(cardId)}，得 ${proceeds} 现金`);
+  const ask = askOf(state, player, holding, controlPremium);
+  if (!askOthers(state, playerIndex, holding, ask))
+    sellToBank(state, playerIndex, cardId, ask);
 }
 
 export function liquidateCompany(

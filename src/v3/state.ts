@@ -5,6 +5,8 @@ import type {
   MilestoneId,
   Player,
   RateRegime,
+  Report,
+  Stake,
   Table,
 } from '#src/v3/types';
 
@@ -48,6 +50,37 @@ export type Decision =
       /** What playing the card cost; rooms saved before cards of 0 could cost lack it. */
       cardCost?: number;
     }
+  /** Put money on the report just opened, or stay out. */
+  | {
+      kind: 'follow';
+      playerIndex: number;
+      reportIndex: number;
+      /** Players still to be asked after this one, in order. */
+      queue: number[];
+    }
+  /** Offer more than the ask for a company another player is selling, or stay out. */
+  | {
+      kind: 'offer';
+      playerIndex: number;
+      seller: number;
+      cardId: string;
+      /** What the bank would pay for it, before debts. */
+      ask: number;
+      /** The highest offer this player may make. */
+      most: number;
+      queue: number[];
+      offers: Stake[];
+    }
+  /** The seller takes one of the offers, or the bank's price. */
+  | {
+      kind: 'pickOffer';
+      playerIndex: number;
+      cardId: string;
+      ask: number;
+      offers: Stake[];
+    }
+  /** Bankruptcy reorganization: buy one of the companies turned up. */
+  | { kind: 'reorgBuy'; playerIndex: number; options: string[] }
   /** 技术转让: put an efficiency marker on another of your companies. */
   | { kind: 'spinout'; playerIndex: number; sourceCardId: string }
   /** Fiscal settlement, step 4: pay reinvestments one at a time, then finish. */
@@ -105,6 +138,12 @@ export type GameState = {
   driverDeck: string[];
   driverDiscard: string[];
   market: (string | null)[];
+  /** Research reports lying face down, in the order they were opened this year. */
+  reports: Report[];
+  /** Reports revealed as real; they are out of the game for good. */
+  settledReports: string[];
+  /** Reports that are not in play this game. Nobody is told which they are. */
+  boxedReports: string[];
   multiples: Record<Industry, number>;
   bases: Record<Industry, number>;
   rate: RateRegime;

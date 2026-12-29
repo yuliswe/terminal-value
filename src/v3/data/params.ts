@@ -104,5 +104,23 @@ export const P = {
   "INT_C": 1,
   "EQ_SG": 12,
   "LOW_R": 2,
-  "ROT2": 3
+  "ROT2": 3,
+  "STAKES": [
+    4,
+    8,
+    12
+  ],
+  "CELL_CASH": 12,
+  "REPORTS": 3,
+  "REAL_CELLS": 2,
+  "OPEN_BONUS": 1,
+  "FOL_LOSE": 0.5,
+  "OPEN_LOSE": 0.5,
+  "OPEN_LOSE2": 0.25,
+  "ASK_BASES": 4,
+  "ASK_MIN": 10,
+  "REORG_PTS": 30,
+  "REORG_CASH": 90,
+  "REORG_PICK": 2,
+  "REORG_DRAW": 4
 } as const;

@@ -178,8 +178,14 @@ function takerOf(was: GameView, now: GameView): number {
   );
 }
 
+/** Whether the card is one the viewer has put face down as a report. */
+function isReport({ reports }: GameView, cardId: string): boolean {
+  return reports.some(report => report.cardId === cardId);
+}
+
 /** The place a card that is no longer on the screen has gone to. */
 function destination(was: GameView, now: GameView, cardId: string): string {
+  if (isReport(now, cardId)) return 'track';
   const holder = holderOf(now, cardId);
   if (holder >= 0) return `player-${holder}`;
   if (now.you !== null && now.players[now.you].hand.includes(cardId))
@@ -195,7 +201,7 @@ function origin(was: GameView, now: GameView, cardId: string): string {
   const heldBefore = holderOf(was, cardId) >= 0;
   // An opponent's purchase comes out of their hidden hand.
   if (holder >= 0 && holder !== now.you && !heldBefore) return `hand-${holder}`;
-  return 'deck';
+  return isReport(was, cardId) ? 'track' : 'deck';
 }
 
 function moved(from: DOMRect, to: DOMRect): boolean {

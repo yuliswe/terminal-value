@@ -70,7 +70,16 @@ export type DriverSpec = {
   text: string;
 };
 
-export type DriverCard = { kind: 'driver'; id: string; type: DriverType };
+/** The two kinds of research report, named after what their opener claims. */
+export type ReportDirection = 'short' | 'long';
+
+export type DriverCard = {
+  kind: 'driver';
+  id: string;
+  type: DriverType;
+  /** The industry a research report is about; other driver cards have none. */
+  industry?: Industry;
+};
 export type Card = CompanyCard | DriverCard;
 
 export type MacroSpec = {
@@ -127,6 +136,10 @@ export type Holding = {
   paid: number;
   /** What the buyer actually paid for it. */
   pricePaid: number;
+  /** Bought in a sale inquiry: the seller's ask, the most `pricePaid` ever counts for. */
+  ask?: number;
+  /** Bought in a hostile takeover: the lowest offer possible, the most `pricePaid` ever counts for. */
+  lowestOffer?: number;
   /** Fiscal settlements it has been through in this owner's hands. */
   age: number;
   debt: number;
@@ -161,6 +174,8 @@ export type Player = {
   hand: string[];
   holdings: Holding[];
   exits: number;
+  /** Bankruptcy reorganizations so far; each costs points at the end. */
+  reorgs: number;
   usedSlots: ActionSlot[];
   /** Really did an operate or acquire action this year; a pass on that slot does not count. */
   operatedThisYear: boolean;
@@ -178,6 +193,7 @@ export type Seat = Pick<
   | 'cash'
   | 'holdings'
   | 'exits'
+  | 'reorgs'
   | 'usedSlots'
   | 'operatedThisYear'
   | 'acquiredThisYear'
@@ -186,6 +202,25 @@ export type Seat = Pick<
   | 'milestones'
   | 'owed'
 >;
+
+/** Money a player has put on a research report. */
+export type Stake = { playerIndex: number; amount: number };
+
+/** A research report lying face down beside the multiple track until it is revealed. */
+export type Report = {
+  opener: number;
+  /** The face-down card: any card at all, whatever is claimed. */
+  cardId: string;
+  /** What the opener says it is. */
+  industry: Industry;
+  direction: ReportDirection;
+  /** The opener's first, then the followers' in the order they answered. */
+  stakes: Stake[];
+  /** Cells all this money calls for. */
+  cells: number;
+  /** Cells the multiple really moved, which a fake walks back. */
+  moved: number;
+};
 
 /** The public table state the rule queries read. */
 export type Table = {
@@ -217,5 +252,7 @@ export type ScoreLine = {
   }[];
   debt: number;
   milestonePoints: number;
+  /** What the player's bankruptcy reorganizations take off, 0 or more. */
+  reorgPenalty: number;
   total: number;
 };

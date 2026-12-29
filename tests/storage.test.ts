@@ -6,6 +6,7 @@ import { saveRoom } from '#src/server/storage';
 import type { PlayerAction } from '#src/shared/protocol';
 import type { GameState } from '#src/v3/state';
 import type { GameView } from '#src/v3/view';
+import { dealDriver, give, id, scenario, step } from '#tests/v3/scenario';
 
 // tests/test.setupBeforeEnv.ts points the data directory at a scratch folder.
 const { dataDir } = Env;
@@ -120,6 +121,81 @@ describe('saving rooms to disk', () => {
     expect(game).toMatchObject({ canUndo: false, canRestart: true });
     rooms.playAction(rooms.findRoom(roomId), token, { kind: 'restart' });
     expect(rooms.findRoom(roomId).game!.turn?.slot).toBeNull();
+  });
+
+  it('loads a game saved before reports, inquiries and reorganizations', () => {
+    const { host, guest, roomId } = startedRoom();
+    const tokens = [host.token, guest.token];
+    chooseFounders(roomId, tokens);
+    const { token } = actor(roomId, tokens);
+    const room = rooms.findRoom(roomId);
+    rooms.playAction(room, token, { kind: 'pass', slot: 'exit' });
+    /** Takes the new fields out of a game, as an older server would have saved it. */
+    const aged = (game: GameState): GameState => {
+      const { reports, settledReports, boxedReports, ...old } = game;
+      expect([reports, settledReports, boxedReports.length]).toEqual([[], [], 9]);
+      const players = game.players.map(({ reorgs, ...player }) => {
+        expect(reorgs).toBe(0);
+        return player;
+      });
+      return { ...old, players } as unknown as GameState;
+    };
+    const agedText = (saved: string) => JSON.stringify(aged(JSON.parse(saved) as GameState));
+    const game = aged(room.game!);
+    game.checkpoint = agedText(room.game!.checkpoint!);
+    game.steps = room.game!.steps.map(agedText);
+    saveRoom({ ...room, game, updatedAt: 1 });
+    rooms.restoreRooms();
+
+    const loaded = rooms.findRoom(roomId).game!;
+    expect(loaded).toMatchObject({ reports: [], settledReports: [] });
+    expect(loaded.boxedReports).toHaveLength(12);
+    expect(loaded.players.map(player => player.reorgs)).toEqual([0, 0]);
+    rooms.playAction(rooms.findRoom(roomId), token, { kind: 'undo' });
+    const view = rooms.viewRoom(rooms.findRoom(roomId), token).game!;
+    expect(view.reports).toEqual([]);
+    expect(view.scores.every(line => Number.isFinite(line.total))).toBe(true);
+    // Any card can still be put down in such a game; it only has no real reports.
+    const opening = view.options.find(option => option.kind === 'openReport');
+    rooms.playAction(rooms.findRoom(roomId), token, opening!);
+    expect(rooms.findRoom(roomId).game!.reports).toHaveLength(1);
+  });
+
+  it('brings a room back in the middle of a report and of a sale inquiry', () => {
+    const { host, guest, roomId } = startedRoom();
+    const tokens = [host.token, guest.token];
+    const reload = (game: GameState) => {
+      const ids = rooms.findRoom(roomId).members.map(member => member.id);
+      const players = game.players.map((player, i) => ({ ...player, id: ids[i] }));
+      saveRoom({ ...rooms.findRoom(roomId), game: { ...game, players }, updatedAt: 1 });
+      rooms.restoreRooms();
+      return tokens.map(token => rooms.viewRoom(rooms.findRoom(roomId), token).game!);
+    };
+    const send = (seat: number, action: PlayerAction) =>
+      rooms.playAction(rooms.findRoom(roomId), tokens[seat], action);
+
+    const start = scenario(2, 200);
+    const cardId = dealDriver(start, 0, 'margin');
+    const claim = { industry: 'T', direction: 'short', stake: 12 } as const;
+    const views = reload(step(start, { kind: 'openReport', cardId, ...claim }));
+    expect(views.map(view => view.reports[0].cardId)).toEqual([cardId, null]);
+    send(1, { kind: 'follow', amount: 8 });
+    const [mine] = reload(rooms.findRoom(roomId).game!);
+    expect(mine.reports[0].stakes).toHaveLength(2);
+
+    const selling = scenario(2, 200);
+    give(selling, 0, '磐石软件');
+    const [, bidder] = reload(step(selling, { kind: 'sell', cardId: id('磐石软件') }));
+    expect(bidder.pending[0]).toMatchObject({ kind: 'offer', ask: 54, most: 78 });
+    send(1, { kind: 'offer', amount: 70 });
+    reload(rooms.findRoom(roomId).game!);
+    send(0, { kind: 'pickOffer', buyer: 1 });
+    expect(rooms.findRoom(roomId).game!.players[1].holdings).toHaveLength(1);
+
+    const broke = scenario(2, 40);
+    const [buyer] = reload(step(broke, { kind: 'reorganize' }));
+    send(0, buyer.options[0]);
+    expect(rooms.findRoom(roomId).game!.players[0].reorgs).toBe(1);
   });
 
   it('keeps a lobby and its seats before the game has started', () => {

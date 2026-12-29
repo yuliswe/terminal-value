@@ -226,6 +226,8 @@ describe('what the buttons say', () => {
   it('warns only about moves that are final', () => {
     const state = scenario(2);
     const axle = give(state, 0, '精工轴承');
+    // Nobody can offer more than the bank, so the sale can be taken back.
+    state.players[1].cash = 10;
     showInMarket(state, 0, '黑石煤业');
     const view = toView(state, 0);
     const warned = (mode: Mode, cardId: string) =>
@@ -238,7 +240,8 @@ describe('what the buttons say', () => {
     const plain = new Set(['pass', 'researchDeck', 'pickMarket', 'lender']);
     const formed = new Set([
       'endTurn', 'discardRaid', 'bid', 'answerBid', 'takeover', 'reinvest',
-      'finishReinvest', 'tile',
+      'finishReinvest', 'tile', 'openReport', 'follow', 'offer', 'pickOffer',
+      'reorganize', 'reorgBuy',
     ]);
     playRandomly(3, 12, state => {
       const [decision] = state.pending;

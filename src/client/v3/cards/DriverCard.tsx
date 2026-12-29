@@ -4,12 +4,15 @@ import { Help } from '#src/client/help/Help';
 import { FIGURES } from '#src/client/help/text/things';
 import { CardFrame } from '#src/client/v3/cards/CardFrame';
 import { DRIVER_ART } from '#src/client/v3/cards/driverArt';
-import { driverSpecOf } from '#src/v3/cards';
+import { classes, INDUSTRY_CLASS } from '#src/client/v3/labels';
+import { cardNameOf, driverSpecOf, isReportType } from '#src/v3/cards';
+import { INDUSTRY_NAME } from '#src/v3/data/names';
 import { driverCost } from '#src/v3/rules';
 import type {
   DriverCard as Card,
   DriverSpec,
   DriverType,
+  Industry,
 } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
@@ -17,9 +20,12 @@ const WHEN: Partial<Record<DriverType, string>> = {
   ctrl: '出售的同时打出',
   illiq: '收购的同时打出',
   raid: '做「收购」时打出',
+  short: '起手时扣出去',
+  long: '起手时扣出去',
 };
 
 function costDetail(spec: DriverSpec, cost: number): string[] {
+  if (isReportType(spec.type)) return ['扣出去的时候不付费用。'];
   return [
     cost === spec.cost
       ? `打出「${spec.name}」要付 ${cost} 现金。`
@@ -49,11 +55,28 @@ function costAbout(spec: DriverSpec, cost: number): About {
   };
 }
 
-function Band({ spec, cost }: { spec: DriverSpec; cost: number }) {
+/** A report has the colour and the name of its industry on it. */
+function Band({
+  spec,
+  cost,
+  industry,
+}: {
+  spec: DriverSpec;
+  cost: number;
+  industry?: Industry;
+}) {
   return (
-    <div className='card-band driver'>
-      <Help topic='driver' about={cardAbout(spec, cost)}>
-        驱动牌
+    <div
+      className={classes(
+        'card-band',
+        industry ? INDUSTRY_CLASS[industry] : 'driver'
+      )}
+    >
+      <Help
+        topic={industry ? 'report' : 'driver'}
+        about={cardAbout(spec, cost)}
+      >
+        {industry ? `${INDUSTRY_NAME[industry]} · 研究报告` : '驱动牌'}
       </Help>
       <Help
         topic='driverCost'
@@ -64,6 +87,12 @@ function Band({ spec, cost }: { spec: DriverSpec; cost: number }) {
       </Help>
     </div>
   );
+}
+
+/** What playing the card costs the viewer. A report is put down, not played, so it is free. */
+function costFor(game: GameView, spec: DriverSpec): number {
+  if (game.you === null || isReportType(spec.type)) return spec.cost;
+  return driverCost(game.players[game.you], spec.cost);
 }
 
 export function DriverCard({
@@ -78,16 +107,16 @@ export function DriverCard({
   /** What can be done with the card right where it lies, next to when it is played. */
   action?: ReactNode;
 }) {
-  const spec = driverSpecOf(card.type);
-  const viewer = game.you === null ? null : game.players[game.you];
-  const cost = viewer ? driverCost(viewer, spec.cost) : spec.cost;
+  // A report's name includes its industry.
+  const spec = { ...driverSpecOf(card.type), name: cardNameOf(card.id) };
+  const cost = costFor(game, spec);
   return (
     <CardFrame
       className='driver-card'
       cardId={card.id}
       name={spec.name}
       still={still}
-      band={<Band spec={spec} cost={cost} />}
+      band={<Band spec={spec} cost={cost} industry={card.industry} />}
     >
       <div className='card-name'>
         <strong>{spec.name}</strong>

@@ -10,6 +10,7 @@ import {
 import { join, resolve } from 'node:path';
 import { Env } from '#src/server/env';
 import type { GameState } from '#src/v3/state';
+import { upgradeGame } from '#src/v3/upgrade';
 
 const VERSION = 1;
 const EXTENSION = '.json';
@@ -87,7 +88,7 @@ function readRoom(file: string): StoredRoom | null {
     // A game of an earlier edition cannot go on; its players return to the lobby.
     return {
       ...stored,
-      game: isCurrentGame(stored.game) ? withSteps(stored.game) : null,
+      game: isCurrentGame(stored.game) ? upgradeGame(withSteps(stored.game)) : null,
     };
   } catch {
     return null;

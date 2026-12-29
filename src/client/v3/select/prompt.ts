@@ -7,6 +7,7 @@ import type { GameView } from '#src/v3/view';
 
 export function modeName(game: GameView, mode: Mode): string {
   if (mode === 'orders') return '外购';
+  if (mode === 'opening') return SLOT_NAMES.research;
   if (isTableDecision(mode)) return '轮到你了';
   return game.turn?.freeAcquire ? '换仓' : SLOT_NAMES[mode];
 }
@@ -20,6 +21,8 @@ function firstStep(game: GameView, mode: Mode, selection: Selection): string {
   switch (mode) {
     case 'research':
       return '点公开市场里要拿的公司，或者从牌库抽牌';
+    case 'opening':
+      return '起手：点一张手牌扣出去，再选方向、行业和押多少';
     case 'acquire': {
       const buy = has(selection, 'acquire') ? ['点手牌里要买的公司'] : [];
       const raid = has(selection, 'hostile')
@@ -66,7 +69,8 @@ function nextStep(game: GameView, { chosen, open }: Selection): string {
 
 /** One line saying what to pick now. */
 export function promptText(game: GameView, mode: Mode, selection: Selection): string {
-  if (selection.chosen.length === 0) return firstStep(game, mode, selection);
+  // The rows below show what is chosen, so the line stays as it is.
+  if (mode === 'opening' || selection.chosen.length === 0) return firstStep(game, mode, selection);
   if (selection.complete.length === 0) return nextStep(game, selection);
   const discounts = [...selection.open].map(cardName).filter(name => name.startsWith('「'));
   const more = [...new Set(discounts)].join('、');

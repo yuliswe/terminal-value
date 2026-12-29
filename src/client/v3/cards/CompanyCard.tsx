@@ -3,6 +3,7 @@ import {
   acquireAbout,
   baseAbout,
   buyAbout,
+  listedAbout,
   cashFlowAbout,
   industryAbout,
   liquidationAbout,
@@ -27,6 +28,7 @@ import {
 } from '#src/client/v3/labels';
 import { companyOf } from '#src/v3/cards';
 import { ACQUIRE_EFFECTS, INDUSTRY_NAME, STAGE_NAME } from '#src/v3/data/names';
+import { founderPrice } from '#src/v3/setup';
 import {
   cashFlowOf,
   liquidationValue,
@@ -134,6 +136,16 @@ function BuyPrice({
   );
 }
 
+/** The price without any discount or skill, for a purchase that allows none. */
+function ListedPrice({ game, card }: { game: GameView; card: Card }) {
+  const text = `你买付 ${founderPrice(game, card.id)}`;
+  return (
+    <Help topic='price' className='money' about={listedAbout(game, card, text)}>
+      {text}
+    </Help>
+  );
+}
+
 function ValueNow({ game, owned }: { game: GameView; owned: Owned }) {
   const { value } = terminalValue(game, owned.seat, owned.holding);
   const text = `当前终值 ${value}`;
@@ -153,7 +165,8 @@ function RiskLine({
   card,
   owned,
   buyer,
-}: PartProps & { buyer: number | null }) {
+  listed,
+}: PartProps & { buyer: number | null; listed?: boolean }) {
   const risk = owned ? riskOf(owned.seat, owned.holding) : card.risk;
   return (
     <div className='card-line'>
@@ -164,7 +177,8 @@ function RiskLine({
         <b>{risk}</b>
       </span>
       {owned && <ValueNow game={game} owned={owned} />}
-      {!owned && buyer !== null && (
+      {listed && <ListedPrice game={game} card={card} />}
+      {!owned && !listed && buyer !== null && (
         <BuyPrice game={game} card={card} buyer={buyer} />
       )}
     </div>
@@ -230,6 +244,7 @@ export function CompanyCard({
   holding,
   playerIndex,
   buyer = game.you,
+  listed,
   still,
 }: {
   game: GameView;
@@ -239,6 +254,8 @@ export function CompanyCard({
   playerIndex?: number;
   /** Whose price a card that can be bought shows; the viewer's unless said otherwise. */
   buyer?: number | null;
+  /** Shows what it costs with no discount and no skill, whoever buys it. */
+  listed?: boolean;
   /** A second picture of a card that lies elsewhere too; it takes no part in animations. */
   still?: boolean;
 }) {
@@ -258,7 +275,13 @@ export function CompanyCard({
       <NameRow game={game} card={card} owned={owned} />
       {owned && <Markers game={game} owned={owned} />}
       <PriceStrip game={game} card={card} owned={owned} />
-      <RiskLine game={game} card={card} owned={owned} buyer={buyer} />
+      <RiskLine
+        game={game}
+        card={card}
+        owned={owned}
+        buyer={buyer}
+        listed={listed}
+      />
       <GrowthTrack card={card} owned={owned} />
       <AcquireLine game={game} card={card} owned={owned} />
       <Skill card={card} owned={owned} />

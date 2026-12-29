@@ -289,6 +289,8 @@ export function answerTakeover(state: GameState, accept: boolean): void {
     );
     return;
   }
+  // Nothing has changed on the table since the offer was checked against this.
+  const lowestOffer = hostileFloor(state, owner, holdingOf(owner, cardId));
   const holding = detach(state, ownerIndex, cardId);
   buyer.cash -= offer;
   cashOut(owner, holding, offer);
@@ -299,10 +301,12 @@ export function answerTakeover(state: GameState, accept: boolean): void {
     age: 0,
     paid: offer + cardCost,
     pricePaid: offer,
+    lowestOffer,
     stepsThisYear: 0,
     skillUsedThisYear: false,
     freeReinvest: false,
   });
+  delete holding.ask;
   buyer.holdings.push(holding);
   moveMultiple(state, companyOf(cardId).industry, 1);
   note(state, ownerIndex, `接受报价，${nameOf(cardId)}易主`);

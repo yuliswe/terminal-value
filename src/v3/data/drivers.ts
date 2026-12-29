@@ -15,7 +15,9 @@ export type DriverType =
   | 'dd'
   | 'ctrl'
   | 'illiq'
-  | 'raid';
+  | 'raid'
+  | 'short'
+  | 'long';
 
 export const DRIVERS: DriverSpec[] = [
   {
@@ -129,5 +131,21 @@ export const DRIVERS: DriverSpec[] = [
     "cost": 0,
     "copies": 3,
     "text": "做「收购」时打出，代替从手牌买公司：对别的玩家一家成熟期或衰退期公司报价。只有它所在行业的倍数低于基准时才能打。"
+  },
+  {
+    "type": "short",
+    "name": "做空报告",
+    "english": "Short report",
+    "cost": 0,
+    "copies": 6,
+    "text": "研究报告。起手做空时扣出去；翻开时行业和方向都对得上，这个行业的倍数再降 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。"
+  },
+  {
+    "type": "long",
+    "name": "买入评级",
+    "english": "Buy rating",
+    "cost": 0,
+    "copies": 6,
+    "text": "研究报告。起手做多时扣出去；翻开时行业和方向都对得上，这个行业的倍数再升 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。"
   }
 ];

@@ -31,6 +31,8 @@ const PARAM_KEYS = [
   'R_LO', 'R_UP', 'R_HI', 'F_UP', 'F_DN', 'F_MID', 'I_3', 'I_2', 'LINK', 'ACCEL_ADD', 'T_TOP', 'T_LOW',
   'STEP_CAP', 'BUYBACK', 'MGMT', 'MGMT_RISK', 'PAT', 'BRAND_MAX', 'OUT_FEE', 'MKT_ADD', 'HOST_COLS', 'PILL_MAX', 'BID_MIN',
   'DIL_TM', 'DEBT_PER_C', 'INT_C', 'EQ_SG', 'LOW_R', 'ROT2',
+  'STAKES', 'CELL_CASH', 'REPORTS', 'REAL_CELLS', 'OPEN_BONUS', 'FOL_LOSE', 'OPEN_LOSE', 'OPEN_LOSE2',
+  'ASK_BASES', 'ASK_MIN', 'REORG_PTS', 'REORG_CASH', 'REORG_PICK', 'REORG_DRAW',
 ];
 const params = { START_CASH: P0.CASH0 + P0.FOUND_CASH, TURNAROUND: 12, ROT: 2 };
 for (const k of PARAM_KEYS) {
@@ -75,9 +77,7 @@ writeFileSync(
     `export const COMPANIES: CompanyCard[] = ${json(cards)};\n`
 );
 
-// The research reports and the long/short markers are still being redesigned, so the
-// three rating cards the reports replaced stay out and the reports are not added yet.
-const kinds = DRIVERS.filter((d) => !['up', 'short', 'down'].includes(d[0])).map((d) => ({
+const kinds = DRIVERS.map((d) => ({
   type: d[0],
   name: d[1],
   english: d[2],

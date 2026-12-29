@@ -71,9 +71,11 @@ export function finalBecause(game: GameView, action: Action): string | null {
   switch (action.kind) {
     case 'researchMarket':
     case 'hostile':
+    case 'openReport':
       return ASKS_OTHERS;
     case 'researchDeck':
     case 'discardRaid':
+    case 'reorganize':
       return SHOWS_CARDS;
     case 'acquire':
       return acquisitionFinal(action.cardId);
@@ -82,6 +84,7 @@ export function finalBecause(game: GameView, action: Action): string | null {
     case 'accelerate':
       return accelerationFinal(game, action.cardId);
     case 'sell':
+      if (action.asks) return ASKS_OTHERS;
       return companyOf(action.cardId).skill === 'carveout' ? SHOWS_CARDS : null;
     case 'liquidate':
       return companyOf(action.cardId).skill === 'breakup' ? SHOWS_CARDS : null;

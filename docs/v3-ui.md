@@ -2,7 +2,7 @@
 
 This is the specification for wiring the finished third-edition engine (`src/v3`) into
 the server and for the new browser client. The rulebook text is `docs/v3-rules.txt`
-(Chinese; section 9, long/short, is NOT implemented and must not appear in the UI).
+(Chinese; section 9 is specified in `docs/v3-new-mechanics.md`).
 
 ## What already exists (do not rewrite)
 

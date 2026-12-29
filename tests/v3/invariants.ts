@@ -2,6 +2,7 @@ import { DRIVER_CARDS, companyOf } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
 import { MILESTONES } from '#src/v3/data/milestones';
 import { P } from '#src/v3/data/params';
+import { pooled } from '#src/v3/reports';
 import { INDUSTRIES } from '#src/v3/rules';
 import type { GameState } from '#src/v3/state';
 
@@ -24,8 +25,11 @@ export function checkInvariants(state: GameState): void {
     decision.kind === 'keep' ? decision.options : []
   );
   const offered = state.pending.flatMap(decision =>
-    decision.kind === 'founder' ? decision.options : []
+    decision.kind === 'founder' || decision.kind === 'reorgBuy'
+      ? decision.options
+      : []
   );
+  const covered = state.reports.map(report => report.cardId);
   const companyIds = new Set(COMPANIES.map(card => card.id));
   sameSet(
     [
@@ -35,17 +39,22 @@ export function checkInvariants(state: GameState): void {
       ...hands.filter(id => companyIds.has(id)),
       ...held,
       ...offered,
+      ...covered.filter(id => companyIds.has(id)),
     ],
     COMPANIES.map(card => card.id),
     'company cards'
   );
-  assert(DRIVER_CARDS.length === 34, 'the driver deck has 34 cards');
+  assert(DRIVER_CARDS.length === 46, 'there are 46 driver cards');
+  assert(state.boxedReports.length === 9, 'nine reports stay in the box');
   sameSet(
     [
       ...state.driverDeck,
       ...state.driverDiscard,
       ...hands.filter(id => !companyIds.has(id)),
       ...kept,
+      ...covered.filter(id => !companyIds.has(id)),
+      ...state.settledReports,
+      ...state.boxedReports,
     ],
     DRIVER_CARDS.map(card => card.id),
     'driver cards'
@@ -67,6 +76,16 @@ export function checkInvariants(state: GameState): void {
     assert((multiple - P.MMIN) % P.MSTEP === 0, `${industry} multiple off the track`);
     assert(base >= P.BMIN && base <= P.BMAX, `${industry} baseline ${base}`);
   }
+  for (const report of state.reports) {
+    const money = pooled(report);
+    assert(report.cells === Math.floor(money / P.CELL_CASH), 'cells do not match the money');
+    assert(report.moved <= report.cells, 'the multiple moved further than the money');
+    assert(state.phase === 'playing' && state.trigger === null, 'a report left open');
+  }
+  assert(
+    new Set(state.reports.map(report => report.direction)).size === state.reports.length,
+    'two reports of one direction'
+  );
   const ordered: string[] = [];
   for (const player of state.players) {
     if (state.phase !== 'settlement')

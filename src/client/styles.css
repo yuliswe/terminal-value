@@ -1249,7 +1249,65 @@ select {
   color: #3d4860;
 }
 
+/* Opening a report: three rows, one answer in each */
+
+.claim-rows {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.claim-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.claim-name {
+  flex: 0 0 30px;
+  font-weight: 700;
+}
+
+.claim-chip {
+  min-width: 64px;
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.claim-chip[class*='ind-'] {
+  color: #fff;
+}
+
+.claim-chip.picked {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+.claim-chip.picked:not([class*='ind-']) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.claim-chip:disabled {
+  opacity: 0.35;
+}
+
+.reorg {
+  white-space: nowrap;
+}
+
 /* Forms */
+
+.money-list {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
 
 .cards {
   display: flex;
@@ -1423,6 +1481,45 @@ select {
 /* The baseline still shows when the multiple stands on it. */
 .track-cell.here.base {
   border: 1px dashed #fff;
+}
+
+/* A report lying face down on an industry's row. */
+.report-badges {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.report-badge {
+  flex: 0 0 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1px solid #c9a24a;
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, #26355c 0 3px, #1c2849 3px 6px);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.report-badge span {
+  font-size: 9px;
+}
+
+.report-badge.short span {
+  color: #ff9d92;
+}
+
+.report-badge.long span {
+  color: #7fe0aa;
+}
+
+.revealed {
+  align-self: flex-start;
+  text-align: left;
 }
 
 .year-box {
@@ -1603,6 +1700,24 @@ select {
   border-style: solid;
   background: var(--ink);
   color: #fff;
+}
+
+/* Money on reports, and past reorganizations. */
+.mark-chip {
+  border: 1px solid #c9a24a;
+  border-radius: 8px;
+  padding: 0 6px;
+  background: #fff3c4;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mark-chip.reorgs {
+  border-color: var(--red);
+  background: #fdeaec;
+  color: var(--red);
 }
 
 /* The sides a player has fixed, in the colours of their face, and the way to the viewer's own tiles */

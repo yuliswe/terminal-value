@@ -3,8 +3,11 @@ import { BackButtons } from '#src/client/v3/actions/BackButtons';
 import { useQuestion } from '#src/client/v3/actions/useQuestion';
 import { AnswerBid, Bid } from '#src/client/v3/decisions/Bidding';
 import { CardView } from '#src/client/v3/cards/CardView';
+import { CompanyCard } from '#src/client/v3/cards/CompanyCard';
 import { ChooseCards } from '#src/client/v3/decisions/ChooseCards';
+import { Follow } from '#src/client/v3/decisions/Follow';
 import { Reinvest } from '#src/client/v3/decisions/Reinvest';
+import { Offer, PickOffer } from '#src/client/v3/decisions/SaleInquiry';
 import { Takeover } from '#src/client/v3/decisions/Takeover';
 import { Tile } from '#src/client/v3/decisions/Tile';
 import type { DecisionProps } from '#src/client/v3/decisions/form';
@@ -33,6 +36,12 @@ function DecisionForm({ decision, ...rest }: AnyDecision) {
       return <Takeover {...rest} decision={decision} />;
     case 'reinvest':
       return <Reinvest {...rest} decision={decision} />;
+    case 'follow':
+      return <Follow {...rest} decision={decision} />;
+    case 'offer':
+      return <Offer {...rest} decision={decision} />;
+    case 'pickOffer':
+      return <PickOffer {...rest} decision={decision} />;
     // The others are answered by choosing cards.
     default:
       return null;
@@ -69,10 +78,38 @@ function DealtCards({
   );
 }
 
+/** The companies turned up in a bankruptcy reorganization, at their listed price. */
+function ReorgCards({
+  game,
+  me,
+  decision,
+  onAction,
+}: PanelProps & { decision: Extract<Decision, { kind: 'reorgBuy' }> }) {
+  return (
+    <ChooseCards
+      game={game}
+      me={me}
+      kind='reorgBuy'
+      onAction={onAction}
+      title={
+        <>
+          破产重组：买下其中一家 <HelpMark topic='reorg' />
+        </>
+      }
+    >
+      {decision.options.map(cardId => (
+        <CompanyCard key={cardId} game={game} cardId={cardId} listed />
+      ))}
+    </ChooseCards>
+  );
+}
+
 /** The choice the game is waiting for the viewer to make, when it needs a form. */
 export function DecisionPanel(props: PanelProps) {
   const { decision } = props;
   if (decision.kind === 'tile') return <Tile {...props} />;
+  if (decision.kind === 'reorgBuy')
+    return <ReorgCards {...props} decision={decision} />;
   return decision.kind === 'founder' || decision.kind === 'keep' ? (
     <DealtCards {...props} decision={decision} />
   ) : (

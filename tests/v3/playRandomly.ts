@@ -4,6 +4,8 @@ import { createGame } from '#src/v3/setup';
 import type { GameState } from '#src/v3/state';
 import { checkInvariants } from '#tests/v3/invariants';
 
+const IDLE = new Set(['pass', 'order', 'cancelOrder']);
+
 /** Plays a whole game by picking uniformly among the legal actions, passes less often. */
 export function playRandomly(
   playerCount: number,
@@ -27,7 +29,11 @@ export function playRandomly(
     watch(state);
     const options = legalOptions(state);
     if (options.length === 0) throw new Error('Nobody can do anything');
-    const useful = options.filter(option => option.action.kind !== 'pass');
+    // Orders alone can be placed and cancelled for ever, so they do not rule a pass out.
+    const idle = options.every(({ action }) => IDLE.has(action.kind));
+    const useful = idle
+      ? options
+      : options.filter(option => option.action.kind !== 'pass');
     const roll = nextRandom(rng);
     rng = roll.seed;
     const pool = useful.length > 0 ? useful : options;

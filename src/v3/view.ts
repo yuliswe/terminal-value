@@ -4,7 +4,7 @@ import { legalOptions } from '#src/v3/options';
 import { scoreOf } from '#src/v3/rules';
 import { openTiles } from '#src/v3/settlement';
 import type { Decision, GameState } from '#src/v3/state';
-import type { Player, ScoreLine } from '#src/v3/types';
+import type { Player, Report, ScoreLine } from '#src/v3/types';
 
 /** One player as the viewer sees them. Of another player's `tiles` only the fixed ones are there. */
 export type PlayerView = Omit<Player, 'hand'> & {
@@ -13,11 +13,17 @@ export type PlayerView = Omit<Player, 'hand'> & {
   handCount: number;
 };
 
+/** An open report. Only its opener is told which card lies face down. */
+export type ReportView = Omit<Report, 'cardId'> & { cardId: string | null };
+
 export type GameView = Omit<
   GameState,
   | 'rng'
   | 'companyDeck'
   | 'driverDeck'
+  | 'driverDiscard'
+  | 'boxedReports'
+  | 'reports'
   | 'milestoneDeck'
   | 'macroDeck'
   | 'players'
@@ -27,6 +33,9 @@ export type GameView = Omit<
   players: PlayerView[];
   companyDeckCount: number;
   driverDeckCount: number;
+  /** The driver discards lie face down: only their number is known. */
+  driverDiscardCount: number;
+  reports: ReportView[];
   macrosLeft: number;
   /** The viewer's seat, or null for someone watching. */
   you: number | null;
@@ -43,6 +52,10 @@ function hideDrawn(decision: Decision, viewer: number | null): Decision {
   return { ...decision, options: [] };
 }
 
+function hideReport(report: Report, viewer: number | null): ReportView {
+  return { ...report, cardId: report.opener === viewer ? report.cardId : null };
+}
+
 /** Which tiles somebody was dealt and has not fixed yet is theirs alone to know. */
 function fixedTiles(player: Player): Player['tiles'] {
   const open = openTiles(player);
@@ -55,6 +68,9 @@ export function toView(state: GameState, viewer: number | null): GameView {
     rng,
     companyDeck,
     driverDeck,
+    driverDiscard,
+    boxedReports,
+    reports,
     milestoneDeck,
     macroDeck,
     players,
@@ -64,6 +80,7 @@ export function toView(state: GameState, viewer: number | null): GameView {
   } = state;
   void rng;
   void milestoneDeck;
+  void boxedReports;
   void checkpoint;
   void steps;
   const awaited = awaitedPlayer(state);
@@ -81,6 +98,8 @@ export function toView(state: GameState, viewer: number | null): GameView {
     })),
     companyDeckCount: companyDeck.length,
     driverDeckCount: driverDeck.length,
+    driverDiscardCount: driverDiscard.length,
+    reports: reports.map(report => hideReport(report, viewer)),
     macrosLeft: macroDeck.length,
     you: viewer,
     awaited,

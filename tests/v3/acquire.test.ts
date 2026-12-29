@@ -5,6 +5,7 @@ import {
   id,
   play,
   scenario,
+  sellToBank,
   setMacro,
   showInMarket,
   step,
@@ -13,6 +14,7 @@ import {
 import { hostileFloor, pillMarkersFor } from '#src/v3/acquire';
 import { applyAction } from '#src/v3/game';
 import { legalOptions } from '#src/v3/options';
+import { liquidationValue } from '#src/v3/rules';
 import { newTurn } from '#src/v3/state';
 import type { GameState } from '#src/v3/state';
 import type { Holding } from '#src/v3/types';
@@ -304,6 +306,27 @@ describe('hostile takeovers', () => {
     expect(state.multiples.T).toBe(9);
   });
 
+  it('count for 重置成本 only up to the lowest offer that was possible', () => {
+    const start = scenario(2, 200);
+    give(start, 1, '河西水泥');
+    start.multiples.I = 5;
+    dealDriver(start, 0, 'raid');
+    // Sale base 2, two cells above ×5.
+    const [target] = start.players[1].holdings;
+    expect(hostileFloor(start, start.players[1], target)).toBe(18);
+    const won = (offer: number): number => {
+      const [buyer] = play(
+        start,
+        { kind: 'hostile', owner: 1, cardId: id('河西水泥'), offer },
+        { kind: 'takeover', accept: true }
+      ).players;
+      expect(buyer.holdings[0]).toMatchObject({ pricePaid: offer, paid: offer });
+      return liquidationValue(buyer, buyer.holdings[0]);
+    };
+    expect(won(30)).toBe(18);
+    expect(won(18)).toBe(18);
+  });
+
   it('return the orders in both directions', () => {
     const start = target();
     give(start, 1, '天枢精机', {
@@ -379,7 +402,7 @@ describe('hostile takeovers', () => {
     withSides(start, 0, 'K');
     give(start, 0, '天枢精机');
     dealCompany(start, 0, '微光芯片');
-    const sold = step(start, { kind: 'sell', cardId: id('天枢精机') });
+    const sold = sellToBank(start, id('天枢精机'));
     expect(sold.turn?.freeAcquire).toBe(true);
     expect(() => offer(sold, 66)).toThrow('already taken your action');
     const kinds = new Set(legalOptions(sold).map(option => option.action.kind));
