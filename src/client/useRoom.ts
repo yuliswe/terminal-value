@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { eventsUrl } from '#src/client/api';
+import { eventsUrl, loadTurnStart, saveTurnStart } from '#src/client/api';
 import { captureBefore } from '#src/client/motion/flights';
+import { nextTurnStart, type TurnStart } from '#src/client/v3/score/turnStart';
 import type { RoomView } from '#src/shared/protocol';
 
 export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'missing';
@@ -9,10 +10,16 @@ export type RoomStatus = 'connecting' | 'live' | 'reconnecting' | 'missing';
 export function useRoom(
   roomId: string,
   token: string | null
-): { room: RoomView | null; status: RoomStatus } {
+): {
+  room: RoomView | null;
+  status: RoomStatus;
+  turnStart: TurnStart | null;
+} {
   const [room, setRoom] = useState<RoomView | null>(null);
+  const [turnStart, setTurnStart] = useState(() => loadTurnStart(roomId));
   const [status, setStatus] = useState<RoomStatus>('connecting');
   const shown = useRef<RoomView | null>(null);
+  const start = useRef<TurnStart | null>(turnStart);
 
   useEffect(() => {
     let received = false;
@@ -24,6 +31,9 @@ export function useRoom(
       captureBefore(shown.current?.game ?? null);
       shown.current = next;
       setRoom(next);
+      start.current = nextTurnStart(start.current, next.game);
+      saveTurnStart(roomId, start.current);
+      setTurnStart(start.current);
       setStatus('live');
     };
     source.onerror = () => {
@@ -38,5 +48,5 @@ export function useRoom(
     return () => source.close();
   }, [roomId, token]);
 
-  return { room, status };
+  return { room, status, turnStart };
 }

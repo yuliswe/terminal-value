@@ -1,0 +1,738 @@
+import { companyOf, macroOf } from '#src/v3/cards';
+import { P } from '#src/v3/data/params';
+import type {
+  CompanyCard,
+  Element,
+  Holding,
+  Industry,
+  MilestoneId,
+  ScoreLine,
+  Seat,
+  SideId,
+  SkillId,
+  Stage,
+  Table,
+} from '#src/v3/types';
+
+export const INDUSTRIES: Industry[] = ['T', 'H', 'C', 'I', 'F', 'R'];
+
+const clamp = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(high, value));
+
+export function hasSide(seat: Seat, side: SideId): boolean {
+  return seat.sides.includes(side);
+}
+
+export function findHolding(seat: Seat, cardId: string): Holding | undefined {
+  return seat.holdings.find(holding => holding.cardId === cardId);
+}
+
+/** How many times a startup or growth card has upgraded. */
+export function upgradesOf(holding: Holding): number {
+  const card = companyOf(holding.cardId);
+  if (card.stage === 'S') {
+    const first = holding.growth >= card.steps1 ? 1 : 0;
+    const second = holding.growth >= card.steps1 + card.steps2 ? 1 : 0;
+    return first + second;
+  }
+  if (card.stage === 'G') return holding.growth >= card.steps1 ? 1 : 0;
+  return 0;
+}
+
+/** The stage the company is in now; cards upgrade as they grow. */
+export function stageOf(holding: Holding): Stage {
+  const card = companyOf(holding.cardId);
+  const upgrades = upgradesOf(holding);
+  if (card.stage === 'S') return (['S', 'G', 'M'] as const)[upgrades];
+  if (card.stage === 'G') return (['G', 'M'] as const)[upgrades];
+  return card.stage;
+}
+
+export type Supply = {
+  /** Needs another of your own companies supplies. */
+  own: number;
+  /** Needs bought from another player's supplier. */
+  outsourced: number;
+  complete: boolean;
+};
+
+export function supplyOf(seat: Seat, holding: Holding): Supply {
+  const card = companyOf(holding.cardId);
+  const others = seat.holdings.filter(other => other.cardId !== card.id);
+  let own = 0;
+  let outsourced = 0;
+  for (const need of card.needs) {
+    if (others.some(other => companyOf(other.cardId).provides.includes(need)))
+      own += 1;
+    else if (holding.orders[need]) outsourced += 1;
+  }
+  // 转型: one need counts as supplied by yourself as long as you own another company.
+  if (
+    card.skill === 'pivot' &&
+    own + outsourced < card.needs.length &&
+    others.length > 0
+  )
+    own += 1;
+  return { own, outsourced, complete: own + outsourced >= card.needs.length };
+}
+
+/** Skills only work while every need is supplied; two skills are about supply itself and always work. */
+export function skillActive(seat: Seat, holding: Holding): boolean {
+  const { skill } = companyOf(holding.cardId);
+  if (skill === 'pivot' || skill === 'earlyrev') return true;
+  return supplyOf(seat, holding).complete;
+}
+
+/** The holding whose skill this is, if the seat owns it and it is working. */
+export function skillHolder(seat: Seat, skill: SkillId): Holding | undefined {
+  return seat.holdings.find(
+    holding =>
+      companyOf(holding.cardId).skill === skill && skillActive(seat, holding)
+  );
+}
+
+/** Whether this holding carries the skill and the skill is working. */
+export function hasSkill(seat: Seat, holding: Holding, skill: SkillId): boolean {
+  return companyOf(holding.cardId).skill === skill && skillActive(seat, holding);
+}
+
+const has = hasSkill;
+
+/**
+ * Which of your other companies supplies this need. When two provide the same element,
+ * the one bought first counts; holdings are kept in the order they were bought.
+ */
+export function supplierOf(
+  seat: Seat,
+  holding: Holding,
+  need: Element
+): Holding | undefined {
+  return seat.holdings.find(
+    other =>
+      other !== holding &&
+      other.cardId !== holding.cardId &&
+      companyOf(other.cardId).provides.includes(need)
+  );
+}
+
+/** Your companies that this one is supplying right now. */
+export function customersOf(seat: Seat, supplier: Holding): Holding[] {
+  return seat.holdings.filter(
+    other =>
+      other !== supplier &&
+      companyOf(other.cardId).needs.some(
+        need => supplierOf(seat, other, need) === supplier
+      )
+  );
+}
+
+/** Cells on the card's growth track. */
+export function trackLength(seat: Seat, holding: Holding): number {
+  const card = companyOf(holding.cardId);
+  return card.steps1 + card.steps2 + (has(seat, holding, 'tam') ? 1 : 0);
+}
+
+/** Current cash flow: what the card yields a year before traits, macro cards and yearly skills. */
+export function cashFlowOf(seat: Seat, holding: Holding): number {
+  const card = companyOf(holding.cardId);
+  const perLink =
+    P.LINK +
+    (hasSide(seat, 'FOC') ? P.FOC_ADD : 0) +
+    (card.skill === 'earlyrev' ? 2 : 0);
+  const gain = card.gains[holding.growth] ?? card.gains.at(-1) ?? 0;
+  const value =
+    card.cashFlow +
+    gain +
+    2 * (holding.efficiency - holding.impairment) +
+    supplyOf(seat, holding).own * perLink;
+  return card.stage === 'S' || card.stage === 'G' ? value : Math.max(value, 0);
+}
+
+export function riskOf(seat: Seat, holding: Holding): number {
+  const card = companyOf(holding.cardId);
+  let drop = upgradesOf(holding);
+  if (drop >= 1 && has(seat, holding, 'survival')) drop += 1;
+  return clamp(card.risk + holding.riskMod - drop, 0, 4);
+}
+
+export function holdingLimit(seat: Seat): number {
+  return (
+    P.HOLD + (hasSide(seat, 'DIV') ? 1 : 0) - (hasSide(seat, 'FOC') ? 1 : 0)
+  );
+}
+
+/** The philosophy bans on buying a card, whether from hand or by takeover. */
+export function mayAcquire(table: Table, seat: Seat, card: CompanyCard): boolean {
+  const multiple = table.multiples[card.industry];
+  const base = table.bases[card.industry];
+  if (hasSide(seat, 'G') && card.stage === 'D') return false;
+  if (hasSide(seat, 'V') && card.stage === 'S') return false;
+  if (hasSide(seat, 'CON') && multiple > base + P.CON_TOL * P.MSTEP)
+    return false;
+  if (hasSide(seat, 'MOM') && multiple < base) return false;
+  return true;
+}
+
+export function hasRoom(seat: Seat): boolean {
+  return seat.holdings.length < holdingLimit(seat);
+}
+
+/** What buying the card from hand costs. Conditions read the multiple before the purchase moves it. */
+export function purchasePrice(
+  table: Table,
+  seat: Seat,
+  card: CompanyCard,
+  illiquidity = false
+): number {
+  const base = table.bases[card.industry];
+  const market = table.multiples[card.industry];
+  let multiple = market;
+  if (card.skill === 'deep') multiple = P.MMIN;
+  if (card.skill === 'lowbeta') multiple = Math.min(multiple, base);
+  const list = card.priceBase * multiple;
+  let price = list;
+  if (hasSide(seat, 'V'))
+    price -= card.stage === 'M' ? P.V_M : card.stage === 'D' ? P.V_D : 0;
+  if (hasSide(seat, 'N') && market <= base) price -= card.priceBase;
+  if (hasSide(seat, 'CON') && market < base) price -= P.CON_DISC;
+  if (card.stage === 'S' && skillHolder(seat, 'incubator')) price -= 6;
+  if (card.stage === 'D' && skillHolder(seat, 'distress')) price -= 6;
+  if (illiquidity) price -= card.priceBase;
+  return Math.max(1, Math.ceil(list / 2), price);
+}
+
+/** The base the market prices a held company on when it is sold, taken over or diluted. */
+export function saleBase(seat: Seat, holding: Holding): number {
+  const card = companyOf(holding.cardId);
+  const cashFlow = cashFlowOf(seat, holding);
+  if (card.stage === 'S' || card.stage === 'G') {
+    const story =
+      has(seat, holding, 'story') && stageOf(holding) !== 'M' ? 3 : 0;
+    return Math.max(card.priceBase, cashFlow) + story;
+  }
+  return Math.max(0, card.priceBase + (cashFlow - card.cashFlow));
+}
+
+export function salePrice(
+  table: Table,
+  seat: Seat,
+  holding: Holding,
+  controlPremium = false
+): number {
+  const card = companyOf(holding.cardId);
+  const stage = stageOf(holding);
+  let multiple = table.multiples[card.industry];
+  if (has(seat, holding, 'lowbeta'))
+    multiple = Math.max(multiple, table.bases[card.industry]);
+  if (has(seat, holding, 'target'))
+    multiple = Math.min(P.MMAX, multiple + P.MSTEP);
+  if (controlPremium) multiple = Math.min(P.MMAX, multiple + P.MSTEP);
+  let price = saleBase(seat, holding) * multiple;
+  if (has(seat, holding, 'premium')) price += 4 * holding.growth;
+  if (has(seat, holding, 'sotp')) price += 8;
+  if (has(seat, holding, 'consol')) price += 6;
+  if (has(seat, holding, 'carveout')) price += 4;
+  if (has(seat, holding, 'licenseOut'))
+    price +=
+      4 *
+      seat.holdings.filter(
+        other =>
+          other !== holding && companyOf(other.cardId).industry === 'H'
+      ).length;
+  if (hasSide(seat, 'SHORT')) price += 6;
+  if (table.macro === 'ipo' && (stage === 'S' || stage === 'G')) price += 6;
+  return price;
+}
+
+/** The liquidation value printed on the card, as it stands now. */
+export function printedLiquidation(holding: Holding): number {
+  return holding.liquidationSpent ? 0 : companyOf(holding.cardId).liquidation;
+}
+
+export function liquidationValue(
+  seat: Seat,
+  holding: Holding,
+  exitOption = false
+): number {
+  let value = printedLiquidation(holding);
+  if (has(seat, holding, 'hidden') && holding.age >= 1) value *= 2;
+  if (has(seat, holding, 'shell')) value += 8;
+  if (has(seat, holding, 'realty')) value += 4 * holding.impairment;
+  if (has(seat, holding, 'breakup')) value += 4;
+  if (has(seat, holding, 'replace'))
+    value = Math.max(value, holding.pricePaid);
+  if (exitOption) value += 6;
+  return value;
+}
+
+export function dilutionMarkers(holding: Holding): number {
+  return (holding.diluted ? 1 : 0) + holding.pillMarkers;
+}
+
+/** An unrestructured declining company: half its liquidation value with one marker, 0 with more. */
+function dilutedLiquidation(holding: Holding): number {
+  const value = printedLiquidation(holding);
+  const markers = dilutionMarkers(holding);
+  if (markers === 0) return value;
+  return markers === 1 ? Math.floor(value / 2) : 0;
+}
+
+/** What the company scores at the end, and the multiple that was read. */
+export function terminalValue(
+  table: Table,
+  seat: Seat,
+  holding: Holding
+): { value: number; multiple: number } {
+  const card = companyOf(holding.cardId);
+  const cashFlow = Math.max(cashFlowOf(seat, holding), 0);
+  if (stageOf(holding) === 'D' && !holding.restructured)
+    return { value: dilutedLiquidation(holding), multiple: 0 };
+  let multiple = P.TB - riskOf(seat, holding);
+  const market = table.multiples[card.industry];
+  if (hasSide(seat, 'K'))
+    multiple = has(seat, holding, 'lowbeta')
+      ? Math.max(market, table.bases[card.industry])
+      : market;
+  else if (has(seat, holding, 'relval')) multiple = Math.max(multiple, market);
+  const lost = P.DIL_TM * dilutionMarkers(holding);
+  const value = Math.max(0, cashFlow * (multiple - lost));
+  return { value, multiple };
+}
+
+/** Debt markers the company could still take. */
+export function debtRoom(table: Table, seat: Seat, holding: Holding): number {
+  const stage = stageOf(holding);
+  if (stage !== 'M' && stage !== 'D') return 0;
+  const per =
+    P.DEBT_PER_C - (hasSide(seat, 'L') ? 1 : 0) + (table.regulation ? 2 : 0);
+  let cap = Math.min(
+    2,
+    Math.floor(Math.max(0, cashFlowOf(seat, holding)) / per)
+  );
+  if (companyOf(holding.cardId).industry === 'F') cap = Math.min(2, cap + 1);
+  if (has(seat, holding, 'license')) cap += 1;
+  return Math.max(0, cap - holding.debt);
+}
+
+export function mayIssueDebt(table: Table, seat: Seat): boolean {
+  return !hasSide(seat, 'E') && table.macro !== 'credit';
+}
+
+export function debtProceeds(table: Table, seat: Seat): number {
+  return (
+    P.DEBT +
+    (table.macro === 'cut' ? 6 : 0) +
+    (skillHolder(seat, 'collateral') ? 8 : 0) +
+    (hasSide(seat, 'L') ? P.L_CASH : 0)
+  );
+}
+
+/** Interest one debt marker on this company costs this year. */
+export function interestPerMarker(
+  table: Table,
+  seat: Seat,
+  holding: Holding
+): number {
+  const regular = Math.max(0, P.INT_C + riskOf(seat, holding) + table.rate);
+  return regular + (table.macro === 'hike' ? 2 : 0);
+}
+
+export function interestDue(table: Table, seat: Seat): number {
+  let total = 0;
+  for (const holding of seat.holdings)
+    total += holding.debt * interestPerMarker(table, seat, holding);
+  if (hasSide(seat, 'L')) total -= 2;
+  if (skillHolder(seat, 'rating')) total -= 3;
+  return Math.max(0, total);
+}
+
+export function mayIssueEquity(seat: Seat, holding: Holding): boolean {
+  if (hasSide(seat, 'L')) return false;
+  return stageOf(holding) !== 'D' && dilutionMarkers(holding) === 0;
+}
+
+export function equityProceeds(
+  table: Table,
+  seat: Seat,
+  holding: Holding
+): number {
+  const { industry } = companyOf(holding.cardId);
+  const stage = stageOf(holding);
+  const mood = Math.sign(table.multiples[industry] - table.bases[industry]);
+  return (
+    Math.max(saleBase(seat, holding), 1) * (1 + mood) +
+    (stage === 'S' || stage === 'G' ? P.EQ_SG : 0) +
+    (hasSide(seat, 'E') ? P.E_BONUS : 0) +
+    (skillHolder(seat, 'roadshow') ? 4 : 0) +
+    (table.macro === 'bull' ? 4 : 0)
+  );
+}
+
+/** What one reinvestment payment on this company costs right now; 0 when an effect waives it. */
+export function reinvestCost(table: Table, seat: Seat, holding: Holding): number {
+  const card = companyOf(holding.cardId);
+  const hot = table.multiples[card.industry] > table.bases[card.industry];
+  const appetite = macroOf(table.macro).appetite;
+  if (
+    holding.freeReinvest ||
+    (has(seat, holding, 'heat') && hot) ||
+    (has(seat, holding, 'round') && seat.issuedEquityThisYear) ||
+    (has(seat, holding, 'network') &&
+      holding.growth === trackLength(seat, holding) - 1) ||
+    (has(seat, holding, 'angel') && holding.growth === 0) ||
+    (has(seat, holding, 'blitz') && appetite > 0)
+  )
+    return 0;
+  let cost = card.reinvest;
+  if (hasSide(seat, 'G')) cost -= P.G_DISC;
+  if (hasSide(seat, 'SHORT')) cost += 3;
+  const supplier = skillHolder(seat, 'supplier');
+  if (supplier && customersOf(seat, supplier).includes(holding)) cost -= 2;
+  if (table.taxCredit) cost -= 2;
+  if (table.multiples[card.industry] < table.bases[card.industry])
+    cost += P.LOW_R;
+  if (has(seat, holding, 'subsidy') && stageOf(holding) === 'S') cost -= 4;
+  return Math.max(1, cost);
+}
+
+/** What one outsourcing order costs its owner this year. */
+export function orderFee(table: Table, seat: Seat): number {
+  const doubled = table.macro === 'supply' ? 2 : 1;
+  return P.OUT_FEE * doubled * (hasSide(seat, 'DIV') ? 2 : 1);
+}
+
+export function efficiencyCost(seat: Seat): number {
+  return Math.max(0, P.EFF_COST - (skillHolder(seat, 'costLead') ? 2 : 0));
+}
+
+export function driverCost(seat: Seat, printed: number): number {
+  const cut =
+    (skillHolder(seat, 'costLead') ? 2 : 0) + (hasSide(seat, 'ACT') ? 2 : 0);
+  return Math.max(0, printed - cut);
+}
+
+/** A macro card never impairs a company behind a moat marker or 巨石搜索's skill. */
+export function isMoated(seat: Seat, holding: Holding): boolean {
+  if (holding.moat) return true;
+  return techShielded(seat, holding);
+}
+
+function techShielded(seat: Seat, holding: Holding): boolean {
+  return (
+    companyOf(holding.cardId).industry === 'T' &&
+    skillHolder(seat, 'moat') !== undefined
+  );
+}
+
+/** What this year's macro card does to the cash a company pays out. */
+export function macroAdjusted(
+  table: Table,
+  seat: Seat,
+  holding: Holding,
+  cashFlow: number
+): number {
+  const card = companyOf(holding.cardId);
+  const { industry } = card;
+  const safe = has(seat, holding, 'defensive');
+  const cut = (value: number): number =>
+    value > 0 && !safe ? Math.max(0, value - 2) : value;
+  switch (table.macro) {
+    case 'tax':
+      return stageOf(holding) === 'M' ? cashFlow + 2 : cashFlow;
+    case 'steady':
+      return cashFlow > 0 ? cashFlow + 1 : cashFlow;
+    case 'recess':
+      return (industry === 'I' || industry === 'R') && cashFlow > 0 && !safe
+        ? Math.floor(cashFlow / 2)
+        : cashFlow;
+    case 'burst':
+      return cashFlow < 0 ? cashFlow - 2 : cashFlow;
+    case 'credit':
+      return industry === 'F' ? cut(cashFlow) : cashFlow;
+    case 'panic':
+      return riskOf(seat, holding) >= 2 ? cut(cashFlow) : cashFlow;
+    case 'boom':
+      return industry === 'R' && cashFlow > 0 ? cashFlow + 4 : cashFlow;
+    case 'techup':
+      return industry === 'T' ? cashFlow + 2 : cashFlow;
+    case 'aging':
+      return industry === 'H' ? cashFlow + 2 : cashFlow;
+    case 'consume':
+      return industry === 'C' ? cashFlow + 2 : cashFlow;
+    case 'upgrade':
+      return industry === 'I' ? cashFlow + 2 : cashFlow;
+    case 'finopen':
+      return industry === 'F' ? cashFlow + 2 : cashFlow;
+    case 'downtrade':
+      return industry === 'C' ? cut(cashFlow) : cashFlow;
+    case 'trade':
+      return industry === 'I' ? cut(cashFlow) : cashFlow;
+    case 'ai':
+      return card.provides.includes('compute') ? cashFlow + 2 : cashFlow;
+    case 'pandemic':
+      if (industry === 'H') return cashFlow + 2;
+      return industry === 'C' ? cut(cashFlow) : cashFlow;
+    case 'energy':
+      return card.needs.includes('energy') && !safe ? cashFlow - 2 : cashFlow;
+    case 'stimulus':
+      return industry === 'I' || industry === 'C' ? cashFlow + 2 : cashFlow;
+    default:
+      return cashFlow;
+  }
+}
+
+/** Cash a hold-type skill adds at this year's settlement. */
+export function skillIncome(table: Table, seat: Seat, holding: Holding): number {
+  if (!skillActive(seat, holding)) return 0;
+  const card = companyOf(holding.cardId);
+  const { multiples, bases } = table;
+  const macro = macroOf(table.macro);
+  switch (card.skill) {
+    case 'patent': {
+      const young = seat.holdings.filter(other => {
+        const stage = stageOf(other);
+        return other !== holding && (stage === 'S' || stage === 'G');
+      });
+      return Math.min(P.UTIL_MAX, 2 * young.length);
+    }
+    case 'haven':
+      return Math.min(
+        P.UTIL_MAX,
+        2 * INDUSTRIES.filter(industry => multiples[industry] < bases[industry])
+          .length
+      );
+    case 'finlev':
+      return Math.min(
+        4,
+        2 * seat.holdings.reduce((sum, other) => sum + other.debt, 0)
+      );
+    case 'util':
+      return Math.min(P.UTIL_MAX, 2 * customersOf(seat, holding).length);
+    case 'cyc': {
+      const gap = multiples[card.industry] - bases[card.industry];
+      if (gap > 0) return 4;
+      if (gap < 0) return -Math.min(4, Math.max(0, cashFlowOf(seat, holding)));
+      return 0;
+    }
+    case 'contrarian':
+      return multiples.F < bases.F ? 6 : 0;
+    case 'defensive':
+      return macro.lowersMultiples ? 3 : 0;
+    case 'inelastic':
+      return macro.appetite < 0 ? 4 : 0;
+    case 'yield':
+      return seat.acquiredThisYear ? 0 : 3;
+    default:
+      return 0;
+  }
+}
+
+/** Cash the industry trait adds or takes at this year's settlement. */
+export function traitIncome(
+  table: Table,
+  playerIndex: number,
+  holding: Holding
+): number {
+  const seat = table.players[playerIndex];
+  const { industry } = companyOf(holding.cardId);
+  const cashFlow = cashFlowOf(seat, holding);
+  if (cashFlow === 0) return 0;
+  const counted = (owner: Seat, other: Holding, wanted: Industry): boolean =>
+    companyOf(other.cardId).industry === wanted &&
+    cashFlowOf(owner, other) !== 0;
+  if (industry === 'R') {
+    const total = table.players.reduce(
+      (sum, owner) =>
+        sum + owner.holdings.filter(other => counted(owner, other, 'R')).length,
+      0
+    );
+    if (total <= P.R_LO) return P.R_UP;
+    return total >= P.R_HI ? -2 : 0;
+  }
+  if (industry === 'T') {
+    const flows = table.players.flatMap(owner =>
+      owner.holdings
+        .filter(other => counted(owner, other, 'T'))
+        .map(other => cashFlowOf(owner, other))
+    );
+    if (flows.length < 2) return 0;
+    if (cashFlow >= Math.max(...flows)) return P.T_TOP;
+    if (cashFlow <= Math.min(...flows) && !techShielded(seat, holding))
+      return -P.T_LOW;
+    return 0;
+  }
+  if (industry === 'I') {
+    const mine = seat.holdings.filter(other => counted(seat, other, 'I'));
+    if (mine.length >= 3) return P.I_3;
+    return mine.length === 2 ? P.I_2 : 0;
+  }
+  if (industry === 'F') {
+    if (table.rate > 0) return P.F_UP;
+    return table.rate < 0 ? -P.F_DN : P.F_MID;
+  }
+  if (industry === 'H') return holding.patents > 0 ? P.PAT : 0;
+  return 0;
+}
+
+/** Cash the company pays out at this year's settlement; negative means the owner pays. */
+export function yearIncome(
+  table: Table,
+  playerIndex: number,
+  holding: Holding
+): number {
+  const seat = table.players[playerIndex];
+  return (
+    macroAdjusted(table, seat, holding, cashFlowOf(seat, holding)) +
+    skillIncome(table, seat, holding) +
+    traitIncome(table, playerIndex, holding)
+  );
+}
+
+export function totalDebt(seat: Seat): number {
+  return seat.holdings.reduce((sum, holding) => sum + holding.debt, 0);
+}
+
+export function milestoneMet(
+  table: Table,
+  playerIndex: number,
+  id: MilestoneId
+): boolean {
+  const seat = table.players[playerIndex];
+  const { holdings } = seat;
+  const flows = holdings.map(holding => cashFlowOf(seat, holding));
+  const total = flows.reduce((sum, flow) => sum + flow, 0);
+  const noLoss = flows.every(flow => flow >= 0);
+  const debt = totalDebt(seat);
+  const sum = (pick: (holding: Holding) => number): number =>
+    holdings.reduce((acc, holding) => acc + pick(holding), 0);
+  switch (id) {
+    case 'scale':
+      return (
+        holdings.length >= holdingLimit(seat) &&
+        flows.every(flow => flow >= P.N_SCALE)
+      );
+    case 'capital':
+      return (
+        seat.cash >= P.N_CAPITAL &&
+        debt === 0 &&
+        holdings.every(holding => dilutionMarkers(holding) === 0)
+      );
+    case 'cow':
+      return total >= P.N_COW && noLoss;
+    case 'engine': {
+      const raised = holdings.filter(holding => {
+        const printed = companyOf(holding.cardId).stage;
+        return (
+          (printed === 'S' || printed === 'G') && stageOf(holding) === 'M'
+        );
+      });
+      return (
+        sum(holding => holding.growth) >= P.N_ENGINE && raised.length >= 2
+      );
+    }
+    case 'steady':
+      return (
+        holdings.length >= 4 &&
+        sum(holding => riskOf(seat, holding)) <= P.N_STEADY &&
+        debt === 0
+      );
+    case 'leader':
+      return INDUSTRIES.some(industry => {
+        const group = holdings.filter(
+          holding => companyOf(holding.cardId).industry === industry
+        );
+        const flow = group.reduce(
+          (acc, holding) => acc + cashFlowOf(seat, holding),
+          0
+        );
+        return group.length >= 3 && flow >= P.N_LEADER;
+      });
+    case 'divers':
+      return (
+        new Set(holdings.map(holding => companyOf(holding.cardId).industry))
+          .size >= 5 && noLoss
+      );
+    case 'cycle':
+      return (
+        new Set(holdings.map(stageOf)).size >= 3 &&
+        holdings.length >= P.N_CYCLE &&
+        noLoss
+      );
+    case 'star':
+      return holdings.some(holding => {
+        const needs = companyOf(holding.cardId).needs.length;
+        return (
+          cashFlowOf(seat, holding) >= P.N_STAR &&
+          needs > 0 &&
+          supplyOf(seat, holding).own >= needs
+        );
+      });
+    case 'cover':
+      return debt >= P.N_COVERD && total >= P.N_COVER;
+    case 'exit4':
+      return seat.exits >= P.N_EXIT4 && seat.cash >= P.N_EXITCASH;
+    case 'exit6':
+      return seat.exits >= P.N_EXIT6 && holdings.length >= 3;
+    case 'chain':
+      return (
+        sum(holding => supplyOf(seat, holding).own) >= P.N_CHAIN &&
+        holdings.every(holding => Object.keys(holding.orders).length === 0)
+      );
+    case 'unicorn':
+      return holdings.some(
+        holding =>
+          companyOf(holding.cardId).stage === 'S' &&
+          stageOf(holding) === 'M' &&
+          cashFlowOf(seat, holding) >= P.N_UNI
+      );
+    default:
+      return false;
+  }
+}
+
+/** The score sheet, in the order of a discounted cash flow valuation. */
+export function scoreOf(table: Table, playerIndex: number): ScoreLine {
+  const seat = table.players[playerIndex];
+  const companies = seat.holdings.map(holding => {
+    const atCost = holding.isNew && table.trigger !== null;
+    const { value, multiple } = terminalValue(table, seat, holding);
+    const bonus = hasSide(seat, 'LONG') && holding.age >= 4 ? P.LONG_PTS : 0;
+    return {
+      cardId: holding.cardId,
+      cashFlow: cashFlowOf(seat, holding),
+      multiple,
+      value: atCost ? holding.paid : value,
+      atCost,
+      bonus,
+    };
+  });
+  const debt = P.DEBT * totalDebt(seat);
+  const milestonePoints = P.MSR_PTS * seat.milestones.length;
+  const total =
+    seat.cash -
+    seat.owed +
+    companies.reduce((sum, line) => sum + line.value + line.bonus, 0) -
+    debt +
+    milestonePoints;
+  return {
+    playerIndex,
+    cash: seat.cash,
+    owed: seat.owed,
+    marketPricing: hasSide(seat, 'K'),
+    companies,
+    debt,
+    milestonePoints,
+    total,
+  };
+}
+
+/** Which elements a company still has to find a supplier for. */
+export function missingNeeds(seat: Seat, holding: Holding): Element[] {
+  const card = companyOf(holding.cardId);
+  const others = seat.holdings.filter(other => other.cardId !== card.id);
+  return card.needs.filter(
+    need =>
+      !holding.orders[need] &&
+      !others.some(other => companyOf(other.cardId).provides.includes(need))
+  );
+}

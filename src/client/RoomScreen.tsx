@@ -6,10 +6,9 @@ import {
   saveCredentials,
   saveName,
 } from '#src/client/api';
-import { GameScreen } from '#src/client/game/GameScreen';
 import { Lobby } from '#src/client/Lobby';
 import { useRoom } from '#src/client/useRoom';
-import type { Action } from '#src/game/types';
+import { GameScreen } from '#src/client/v3/GameScreen';
 import { type Credentials, MAX_NAME_LENGTH } from '#src/shared/protocol';
 
 function JoinForm({
@@ -69,7 +68,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
   const [credentials, setCredentials] = useState(() => loadCredentials(roomId));
   const [watching, setWatching] = useState(false);
   const [error, setError] = useState('');
-  const { room, status } = useRoom(roomId, credentials?.token ?? null);
+  const { room, status, turnStart } = useRoom(roomId, credentials?.token ?? null);
 
   /** Runs a request and shows the server's message if it is refused. */
   const attempt = (request: Promise<unknown>) => {
@@ -133,7 +132,8 @@ export function RoomScreen({ roomId }: { roomId: string }) {
       <GameScreen
         room={room}
         game={room.game}
-        onAction={(action: Action) =>
+        turnStart={turnStart}
+        onAction={action =>
           credentials && attempt(api.action(credentials, action))
         }
         onReset={() => credentials && attempt(api.reset(credentials))}

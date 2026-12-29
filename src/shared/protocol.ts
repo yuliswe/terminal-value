@@ -1,4 +1,5 @@
-import type { Action, GameView } from '#src/game/types';
+import type { Action } from '#src/v3/game';
+import type { GameView } from '#src/v3/view';
 
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
@@ -27,5 +28,7 @@ export type CreateRoomRequest = { name: string };
 export type JoinRoomRequest = { name: string };
 export type TokenRequest = { token: string };
 export type KickRequest = { token: string; memberId: string };
-export type ActionRequest = { token: string; action: Action };
+/** A move in the game, or taking this turn's moves back. */
+export type PlayerAction = Action | { kind: 'undo' };
+export type ActionRequest = { token: string; action: PlayerAction };
 export type ErrorResponse = { error: string };

@@ -4,7 +4,7 @@ import {
   type ServerResponse,
   createServer,
 } from 'node:http';
-import { GameError } from '#src/game/errors';
+import { GameError } from '#src/server/errors';
 import {
   type Room,
   addBot,

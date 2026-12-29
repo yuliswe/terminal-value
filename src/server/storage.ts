@@ -8,8 +8,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { GameState, Philosophies } from '#src/game/types';
 import { Env } from '#src/server/env';
+import type { GameState } from '#src/v3/state';
 
 const VERSION = 1;
 const EXTENSION = '.json';
@@ -19,7 +19,6 @@ export type StoredMember = {
   token: string;
   name: string;
   isBot: boolean;
-  botPlan?: Required<Philosophies>;
 };
 
 /** Everything needed to bring a room back after the server restarts. */
@@ -58,6 +57,19 @@ export function deleteRoom(roomId: string): void {
   rmSync(fileOf(roomId), { force: true });
 }
 
+/** Whether the saved game was played by the rules this server knows. */
+function isCurrentGame(game: unknown): game is GameState {
+  if (typeof game !== 'object' || game === null) return false;
+  const { pending, players } = game as GameState;
+  // Before 恶意收购 became a card, a company had a yes-or-no pill instead of a count.
+  return (
+    Array.isArray(pending) &&
+    players.every(player =>
+      player.holdings.every(holding => typeof holding.pillMarkers === 'number')
+    )
+  );
+}
+
 function readRoom(file: string): StoredRoom | null {
   try {
     const stored = JSON.parse(readFileSync(file, 'utf8')) as StoredRoom;
@@ -65,7 +77,9 @@ function readRoom(file: string): StoredRoom | null {
       stored.version === VERSION &&
       typeof stored.id === 'string' &&
       Array.isArray(stored.members);
-    return valid ? stored : null;
+    if (!valid) return null;
+    // A game of an earlier edition cannot go on; its players return to the lobby.
+    return { ...stored, game: isCurrentGame(stored.game) ? stored.game : null };
   } catch {
     return null;
   }

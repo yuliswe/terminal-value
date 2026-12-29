@@ -1,31 +1,34 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { chooseBotAction } from '#src/game/bot/choose';
-import { BOT_PLANS } from '#src/game/bot/plans';
-import { actingPlayer, applyAction } from '#src/game/engine';
-import { ensure } from '#src/game/errors';
-import { createGame } from '#src/game/setup';
-import type { Action, GameState, Philosophies } from '#src/game/types';
-import { toView } from '#src/game/view';
+import { refusing } from '#src/server/engineErrors';
 import { Env } from '#src/server/env';
+import { ensure } from '#src/server/errors';
 import { deleteRoom, loadRooms, saveRoom } from '#src/server/storage';
 import {
   type Credentials,
   MAX_NAME_LENGTH,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  type PlayerAction,
   type RoomView,
 } from '#src/shared/protocol';
+import { chooseAction } from '#src/v3/bot/choose';
+import { applyAction, awaitedPlayer } from '#src/v3/game';
+import { INDUSTRIES } from '#src/v3/rules';
+import { createGame } from '#src/v3/setup';
+import type { GameState } from '#src/v3/state';
+import type { ActionSlot } from '#src/v3/types';
+import { toView } from '#src/v3/view';
 
 const ROOM_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_ID_LENGTH = 6;
 const MAX_ROOMS = 500;
+const SLOTS: ActionSlot[] = ['research', 'acquire', 'operate', 'finance', 'exit'];
 
 type Member = {
   id: string;
   token: string;
   name: string;
   isBot: boolean;
-  botPlan?: Required<Philosophies>;
   connections: number;
 };
 
@@ -116,19 +119,32 @@ function changed(room: Room): void {
   notify(room);
 }
 
+/** The computer player the game is waiting for, or null when it is not waiting for one. */
+function awaitedBot(room: Room): number | null {
+  if (!room.game) return null;
+  const awaited = awaitedPlayer(room.game);
+  return awaited !== null && room.game.players[awaited].isBot ? awaited : null;
+}
+
+function moveBot(room: Room): void {
+  const bot = awaitedBot(room);
+  if (!room.game || bot === null) return;
+  room.game = applyAction(room.game, bot, chooseAction(room.game));
+  changed(room);
+  scheduleBots(room);
+}
+
 /** Lets computer players move, one at a time, whenever the game waits on one. */
 function scheduleBots(room: Room): void {
-  if (room.botTimer || !room.game) return;
-  const actor = actingPlayer(room.game);
-  if (actor === null || !room.game.players[actor].isBot) return;
+  if (room.botTimer || awaitedBot(room) === null) return;
   room.botTimer = setTimeout(() => {
     room.botTimer = null;
-    const { game } = room;
-    const waitingOn = game ? actingPlayer(game) : null;
-    if (!game || waitingOn === null || !game.players[waitingOn].isBot) return;
-    room.game = applyAction(game, waitingOn, chooseBotAction(game, waitingOn));
-    changed(room);
-    scheduleBots(room);
+    try {
+      moveBot(room);
+    } catch (error) {
+      // One stuck game must not take the other rooms down with it.
+      console.error(`Computer player failed in room ${room.id}`, error);
+    }
   }, Env.botDelayMs);
 }
 
@@ -163,9 +179,7 @@ export function addBot(room: Room, token: unknown): void {
   ensure(!room.game, '游戏已经开始');
   ensure(room.members.length < MAX_PLAYERS, '房间已经满了');
   const number = room.members.filter(member => member.isBot).length + 1;
-  const bot = newMember(`电脑 ${number}`, true);
-  bot.botPlan = BOT_PLANS[randomInt(BOT_PLANS.length)];
-  room.members.push(bot);
+  room.members.push(newMember(`电脑 ${number}`, true));
   changed(room);
 }
 
@@ -181,16 +195,21 @@ export function removeMember(
   changed(room);
 }
 
+/** The first seat starts, so a random member is given it; the order around the table stays. */
+function seated(members: Member[]): Member[] {
+  const first = randomInt(members.length);
+  return [...members.slice(first), ...members.slice(0, first)];
+}
+
 export function startGame(room: Room, token: unknown): void {
   requireHost(room, token);
   ensure(!room.game, '游戏已经开始');
   ensure(room.members.length >= MIN_PLAYERS, '至少需要 2 位玩家');
   room.game = createGame({
-    players: room.members.map(member => ({
+    players: seated(room.members).map(member => ({
       id: member.id,
       name: member.name,
       isBot: member.isBot,
-      botPlan: member.botPlan,
     })),
     seed: randomInt(2 ** 31),
   });
@@ -206,14 +225,32 @@ export function resetGame(room: Room, token: unknown): void {
   changed(room);
 }
 
-export function playAction(room: Room, token: unknown, action: Action): void {
+/**
+ * The action comes from a browser, so its type is only a promise. The engine checks cards
+ * and players against the table; these two fields are the ones it takes on trust.
+ */
+function checkFields(action: PlayerAction): void {
+  ensure(typeof action === 'object' && action !== null, '请求格式不对');
+  if (action.kind === 'pass')
+    ensure(SLOTS.includes(action.slot), '没有这个行动');
+  if (action.kind === 'useSkill' && action.industry !== undefined)
+    ensure(INDUSTRIES.includes(action.industry), '没有这个行业');
+}
+
+export function playAction(
+  room: Room,
+  token: unknown,
+  action: PlayerAction
+): void {
   const member = memberByToken(room, token);
   ensure(room.game, '游戏还没有开始');
   const playerIndex = room.game.players.findIndex(
     player => player.id === member.id
   );
   ensure(playerIndex >= 0, '你不是这一局的玩家');
-  room.game = applyAction(room.game, playerIndex, action);
+  checkFields(action);
+  const { game } = room;
+  room.game = refusing(() => applyAction(game, playerIndex, action));
   changed(room);
   scheduleBots(room);
 }

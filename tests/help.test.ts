@@ -1,10 +1,10 @@
+import { SETTLEMENT_STEPS } from '#src/client/help/settlementSteps';
 import { HELP, HELP_GROUPS, type HelpTopicId } from '#src/client/help/topics';
-import {
-  ACTION_SLOTS,
-  MAX_YEARS,
-  MILESTONES_TO_END,
-} from '#src/game/constants';
-import { SETTLEMENT_STEPS } from '#src/game/data/settlementSteps';
+import { SLOTS } from '#src/client/v3/labels';
+import { MILESTONES } from '#src/v3/data/milestones';
+import { ACQUIRE_EFFECTS } from '#src/v3/data/names';
+import { P } from '#src/v3/data/params';
+import { TILES } from '#src/v3/data/tiles';
 
 const TOPIC_IDS = Object.keys(HELP) as HelpTopicId[];
 
@@ -43,11 +43,12 @@ describe('rules help', () => {
   });
 
   it('has a topic for each of the five actions', () => {
-    for (const slot of ACTION_SLOTS) expect(HELP).toHaveProperty(slot);
+    for (const slot of SLOTS) expect(HELP).toHaveProperty(slot);
   });
 
-  it('explains all nine settlement steps in order', () => {
+  it('explains all ten settlement steps in order', () => {
     const { body } = HELP.settlement;
+    expect(SETTLEMENT_STEPS).toHaveLength(10);
     expect(body).toHaveLength(SETTLEMENT_STEPS.length + 1);
     SETTLEMENT_STEPS.forEach((step, index) => {
       expect(body[index + 1].includes(`第 ${index + 1} 步`)).toBe(true);
@@ -56,9 +57,26 @@ describe('rules help', () => {
   });
 
   it('takes its numbers from the game constants', () => {
-    expect(HELP.overview.body.join('').includes(`${MAX_YEARS} 年`)).toBe(true);
+    expect(HELP.overview.body.join('').includes(`${P.YEARS} 年`)).toBe(true);
     expect(
-      HELP.endgame.body.join('').includes(`第 ${MILESTONES_TO_END} 个`)
+      HELP.endgame.body.join('').includes(`第 ${P.MSR_END[3]} 张`)
     ).toBe(true);
+  });
+
+  it('lists every acquire effect, milestone and philosophy side', () => {
+    const effects = HELP.acquireEffect.body.join('');
+    for (const { name } of Object.values(ACQUIRE_EFFECTS))
+      expect(effects).toContain(name);
+    const milestones = HELP.milestone.body.join('');
+    for (const { name } of MILESTONES) expect(milestones).toContain(name);
+    const sides = HELP.philosophy.body.join('');
+    for (const side of TILES.flatMap(tile => tile.sides))
+      expect(sides).toContain(side.name);
+  });
+
+  it('does not mention the long and short markers, which are not in the game', () => {
+    const text = JSON.stringify(HELP);
+    for (const word of ['多空', '做空', '做多', '空头', '多头', '研究报告', '押注'])
+      expect(text).not.toContain(word);
   });
 });

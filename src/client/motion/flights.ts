@@ -1,4 +1,4 @@
-import type { GameView } from '#src/game/types';
+import type { GameView } from '#src/v3/view';
 
 /**
  * Moves cards across the screen when the game changes, so a player can see
@@ -31,16 +31,15 @@ const WATCHED = [
   '.slot',
   '.disc',
   '.marker',
-  '.pip',
+  '.step',
   '.chip.phil',
 ].join(', ');
 
 /** For these, only the element that just switched on is worth a flash. */
 const ON_CLASS: Record<string, string> = {
   'track-cell': 'here',
-  pip: 'full',
+  step: 'full',
   disc: 'used',
-  slot: 'taken',
 };
 
 let before: Before | null = null;

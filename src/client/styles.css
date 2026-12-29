@@ -9,6 +9,8 @@
   --consumer: #b3540c;
   --finance: #0e6b58;
   --resources: #6b4423;
+  --pharma: #a8326e;
+  --industrial: #4b5a75;
   --green: #1b7a3e;
   --purple: #5b3a8c;
   --red: #b3261e;
@@ -430,6 +432,14 @@ select {
   min-width: 180px;
 }
 
+/* A line of its own between the company and the amount. */
+.offer-levels {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 6px;
+}
+
 .check {
   display: flex;
   align-items: center;
@@ -525,7 +535,7 @@ select {
 }
 
 .track-cell.base {
-  text-decoration: underline;
+  border: 2px dashed var(--ink);
 }
 
 .track-cell.here {
@@ -572,25 +582,11 @@ select {
   color: var(--green);
 }
 
-.slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
-}
-
 .slot {
   font-size: 11px;
   border: 1px dashed var(--grey);
   border-radius: 10px;
   padding: 0 6px;
-}
-
-.slot.taken {
-  border-style: solid;
-  background: var(--green);
-  border-color: var(--green);
-  color: #fff;
 }
 
 /* Players */
@@ -653,7 +649,7 @@ select {
 }
 
 .card {
-  width: 196px;
+  width: 236px;
   background: var(--paper);
   border: 1.5px solid var(--ink);
   border-radius: 8px;
@@ -708,12 +704,16 @@ select {
   background: var(--resources);
 }
 
-.card-head.driver {
-  background: var(--ink);
+.ind-pharma {
+  background: var(--pharma);
 }
 
-.card-head.conflict {
-  background: var(--red);
+.ind-industrial {
+  background: var(--industrial);
+}
+
+.card-head.driver {
+  background: var(--ink);
 }
 
 .card-body {
@@ -787,21 +787,52 @@ select {
   gap: 4px;
 }
 
-.pips {
+.growth {
   display: flex;
-  gap: 3px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.pip {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
+/* One cell a step: the gain on top, the cash flow after it below. */
+.steps {
+  display: flex;
+  gap: 2px;
+  text-decoration: none;
+}
+
+.step {
+  flex: 1;
+  max-width: 44px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  line-height: 1.2;
+  padding: 1px 0;
   border: 1.5px dashed var(--green);
+  border-radius: 3px;
+  color: var(--green);
 }
 
-.pip.full {
+.step small {
+  font-size: 9px;
+  color: var(--grey);
+}
+
+.step.gate {
+  border: 2.5px solid var(--green);
+}
+
+.step.full {
   background: var(--green);
-  border-style: solid;
+  color: #fff;
+}
+
+.step.full small {
+  color: #fff;
+}
+
+.reinvest {
+  font-size: 11.5px;
 }
 
 .markers {
@@ -1064,7 +1095,7 @@ select {
 
   .card {
     flex: none;
-    width: 178px;
+    width: 226px;
     scroll-snap-align: start;
   }
 
@@ -1115,8 +1146,7 @@ select {
 .chip,
 .disc,
 .skill,
-.track-row,
-.pips {
+.track-row {
   text-decoration: none;
 }
 
@@ -1131,15 +1161,15 @@ button.skill {
   text-align: left;
 }
 
-button.pips {
-  padding: 3px 0;
+button.steps {
+  width: 100%;
 }
 
 .card-head .help {
   text-decoration-color: rgba(255, 255, 255, 0.7);
 }
 
-.discard-pick {
+.card-pick {
   width: 100%;
   margin-top: 4px;
 }
@@ -1489,6 +1519,318 @@ button.pips {
   margin-top: 6px;
 }
 
+/* Cards of the third edition */
+
+.flow.loss {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.chip.unicorn {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #fff;
+}
+
+.elements {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  text-decoration: none;
+}
+
+.elements small {
+  color: var(--grey);
+}
+
+.element {
+  font-size: 11px;
+  border-radius: 3px;
+  padding: 0 5px;
+  border: 1.5px solid var(--line);
+}
+
+.element.give {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.element.own {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.element.order {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.element.missing {
+  border: 1.5px dashed var(--red);
+  color: var(--red);
+}
+
+.element.order-marker {
+  border-color: transparent;
+  color: #fff;
+}
+
+.link-badge {
+  background: #fff7dc;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-weight: 700;
+  font-size: 11.5px;
+  text-decoration: none;
+}
+
+.link-note {
+  color: var(--consumer);
+  font-weight: 700;
+}
+
+.effect {
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.skill-kind {
+  display: inline-block;
+  font-size: 10px;
+  border-radius: 3px;
+  padding: 0 4px;
+  color: #fff;
+  background: var(--grey);
+}
+
+.skill-kind.active {
+  background: var(--tech);
+}
+
+.skill-kind.exit {
+  background: var(--consumer);
+}
+
+.skill.off {
+  color: var(--grey);
+  border: 1px dashed var(--grey);
+}
+
+.inactive {
+  color: var(--red);
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+/* The board of the third edition */
+
+.year {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.year .chip {
+  margin-left: 0;
+}
+
+.track-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.track-line .track-row {
+  width: auto;
+}
+
+.trait {
+  font-size: 12px;
+  color: var(--grey);
+  white-space: nowrap;
+}
+
+.macro {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 440px;
+}
+
+.appetite.hot {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.appetite.cold {
+  background: var(--tech);
+  border-color: var(--tech);
+  color: #fff;
+}
+
+.lasting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lasting .chip {
+  margin-left: 0;
+}
+
+.milestone {
+  max-width: 420px;
+}
+
+.milestone.met {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.chip.met-badge {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.milestone-counts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.slot {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.settlement-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.step-card {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 7px;
+  text-decoration: none;
+}
+
+.step-card.now {
+  background: var(--gold);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+/* On a wide screen the hand lies beside the choices, not below them. */
+@media (min-width: 1100px) {
+  .dock-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+  }
+
+  .controls {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .hand-pane {
+    flex: 0 1 auto;
+    max-width: 50%;
+  }
+
+  .hand-pane h3 {
+    margin-top: 0;
+  }
+}
+
+/* Players of the third edition */
+
+.tile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip.phil-open {
+  margin-left: 0;
+  border: 1px dashed var(--purple);
+  color: var(--purple);
+  text-decoration: none;
+}
+
+.owed {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* Forms of the third edition */
+
+.amount {
+  width: 90px;
+}
+
+.sub-head {
+  margin-top: 12px;
+}
+
+.form-end {
+  margin-top: 10px;
+}
+
+.orders {
+  border-top: 1px dashed var(--line);
+  padding: 8px 0;
+}
+
+.claims {
+  margin: 8px 0;
+}
+
+.warning {
+  color: var(--red);
+  font-weight: 700;
+  margin: 6px 0;
+}
+
+@media (max-width: 760px) {
+  .year {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  .track-line .track-row {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .trait {
+    width: 56px;
+  }
+
+  .macro,
+  .milestone {
+    max-width: none;
+  }
+
+  .milestone-counts {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
 /* Motion */
 
 .flight-layer {
@@ -1547,7 +1889,7 @@ button.pips {
 
 button,
 .track-cell,
-.pip,
+.step,
 .disc,
 .slot,
 .player,

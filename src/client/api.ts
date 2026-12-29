@@ -1,6 +1,6 @@
 import { fetchWithTimeout } from '#src/client/fetchWithTimeout';
-import type { Action } from '#src/game/types';
-import type { Credentials } from '#src/shared/protocol';
+import type { TurnStart } from '#src/client/v3/score/turnStart';
+import type { Credentials, PlayerAction } from '#src/shared/protocol';
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetchWithTimeout(path, {
@@ -29,7 +29,7 @@ export const api = {
     post(roomPath(roomId, 'start'), { token }),
   reset: ({ roomId, token }: Credentials) =>
     post(roomPath(roomId, 'reset'), { token }),
-  action: ({ roomId, token }: Credentials, action: Action) =>
+  action: ({ roomId, token }: Credentials, action: PlayerAction) =>
     post(roomPath(roomId, 'action'), { token, action }),
 };
 
@@ -70,6 +70,21 @@ export function saveCredentials(credentials: Credentials): void {
     `terminal-value:room:${credentials.roomId}`,
     JSON.stringify(credentials)
   );
+}
+
+/** The scores at the start of the turn, kept so that a page reload does not lose them. */
+export function loadTurnStart(roomId: string): TurnStart | null {
+  const stored = readStored(`terminal-value:turn:${roomId}`);
+  if (!stored) return null;
+  try {
+    return JSON.parse(stored) as TurnStart | null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveTurnStart(roomId: string, start: TurnStart | null): void {
+  writeStored(`terminal-value:turn:${roomId}`, JSON.stringify(start));
 }
 
 export function loadName(): string {

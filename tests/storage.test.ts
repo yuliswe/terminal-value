@@ -1,7 +1,8 @@
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Env } from '#src/server/env';
 import * as rooms from '#src/server/rooms';
+import type { GameView } from '#src/v3/view';
 
 // tests/test.setupBeforeEnv.ts points the data directory at a scratch folder.
 const { dataDir } = Env;
@@ -13,24 +14,31 @@ function startedRoom() {
   return { host, guest, roomId: host.roomId };
 }
 
-/** The token of whichever of the two players the game is waiting for. */
-function actorToken(roomId: string, tokens: string[]): string {
+/** The one of the two players the game is waiting for, and what they see. */
+function actor(roomId: string, tokens: string[]): { token: string; game: GameView } {
   const room = rooms.findRoom(roomId);
-  const acting = tokens.find(token => {
-    const view = rooms.viewRoom(room, token);
-    return view.game!.turn.playerIndex === view.game!.you;
-  });
-  return acting!;
+  for (const token of tokens) {
+    const { game } = rooms.viewRoom(room, token);
+    if (game && game.awaited === game.you) return { token, game };
+  }
+  throw new Error('Nobody is awaited');
+}
+
+/** Both players buy the first founder company they are allowed to. */
+function chooseFounders(roomId: string, tokens: string[]): void {
+  for (let i = 0; i < 2; i++) {
+    const { token, game } = actor(roomId, tokens);
+    rooms.playAction(rooms.findRoom(roomId), token, game.options[0]);
+  }
 }
 
 describe('saving rooms to disk', () => {
   it('continues a game exactly where it stopped after a restart', () => {
     const { host, guest, roomId } = startedRoom();
     const tokens = [host.token, guest.token];
-    rooms.playAction(rooms.findRoom(roomId), actorToken(roomId, tokens), {
-      type: 'research',
-      source: 'deck',
-    });
+    chooseFounders(roomId, tokens);
+    const { token } = actor(roomId, tokens);
+    rooms.playAction(rooms.findRoom(roomId), token, { kind: 'researchDeck' });
     const before = rooms.findRoom(roomId);
     const hostView = JSON.stringify(rooms.viewRoom(before, host.token));
     const guestView = JSON.stringify(rooms.viewRoom(before, guest.token));
@@ -41,31 +49,33 @@ describe('saving rooms to disk', () => {
     expect(after).not.toBe(before);
     expect(JSON.stringify(rooms.viewRoom(after, host.token))).toBe(hostView);
     expect(JSON.stringify(rooms.viewRoom(after, guest.token))).toBe(guestView);
-    expect(after.game!.deck).toEqual(before.game!.deck);
+    expect(after.game!.driverDeck).toEqual(before.game!.driverDeck);
 
-    const { stage } = after.game!.turn;
-    if (stage.kind !== 'researchKeep')
-      throw new Error('expected a pending draw');
-    rooms.playAction(after, actorToken(roomId, tokens), {
-      type: 'researchKeep',
-      discard: stage.cards[0],
+    const [decision] = after.game!.pending;
+    if (decision.kind !== 'keep') throw new Error('expected a pending draw');
+    rooms.playAction(after, token, {
+      kind: 'keep',
+      cardIds: decision.options.slice(0, decision.keep),
     });
-    expect(rooms.findRoom(roomId).game!.turn.stage.kind).toBe('confirm');
+    const { game } = rooms.findRoom(roomId);
+    expect(game!.pending).toHaveLength(0);
+    expect(game!.turn?.slot).toBe('research');
   });
 
   it('still lets a player take back a move made before the restart', () => {
     const { host, guest, roomId } = startedRoom();
     const tokens = [host.token, guest.token];
-    const token = actorToken(roomId, tokens);
+    chooseFounders(roomId, tokens);
+    const { token } = actor(roomId, tokens);
     rooms.playAction(rooms.findRoom(roomId), token, {
-      type: 'pass',
+      kind: 'pass',
       slot: 'exit',
     });
     rooms.restoreRooms();
     const room = rooms.findRoom(roomId);
-    expect(room.game!.turn.canUndo).toBe(true);
-    rooms.playAction(room, token, { type: 'undo' });
-    expect(rooms.findRoom(roomId).game!.turn.stage.kind).toBe('choose');
+    expect(room.game!.canUndo).toBe(true);
+    rooms.playAction(room, token, { kind: 'undo' });
+    expect(rooms.findRoom(roomId).game!.turn?.slot).toBeNull();
     expect(
       JSON.stringify(rooms.viewRoom(rooms.findRoom(roomId), token))
     ).not.toContain('checkpoint');
@@ -99,6 +109,32 @@ describe('saving rooms to disk', () => {
     writeFileSync(join(dataDir, 'rooms', 'BROKEN.json'), '{ not json');
     expect(rooms.restoreRooms()).toBeGreaterThanOrEqual(1);
     expect(rooms.findRoom(roomId).game).not.toBeNull();
+  });
+
+  it('sends a game saved before pill markers were counted back to the lobby', () => {
+    const { host, guest, roomId } = startedRoom();
+    chooseFounders(roomId, [host.token, guest.token]);
+    const file = join(dataDir, 'rooms', `${roomId}.json`);
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replaceAll('"pillMarkers":0', '"pill":false')
+    );
+    rooms.restoreRooms();
+    expect(rooms.viewRoom(rooms.findRoom(roomId), host.token).game).toBeNull();
+  });
+
+  it('sends the players of a first-edition game back to the lobby', () => {
+    const { host, roomId } = startedRoom();
+    const file = join(dataDir, 'rooms', `${roomId}.json`);
+    const stored = JSON.parse(readFileSync(file, 'utf8')) as { game: unknown };
+    stored.game = { year: 3, turn: { stage: { kind: 'choose' } }, players: [] };
+    writeFileSync(file, JSON.stringify(stored));
+    rooms.restoreRooms();
+    const view = rooms.viewRoom(rooms.findRoom(roomId), host.token);
+    expect(view.game).toBeNull();
+    expect(view.members).toHaveLength(2);
+    rooms.startGame(rooms.findRoom(roomId), host.token);
+    expect(rooms.findRoom(roomId).game!.phase).toBe('founding');
   });
 
   it('deletes the file of a room nobody has used for a long time', () => {

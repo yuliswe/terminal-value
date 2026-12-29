@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "simulate": "tsx scripts/simulate.ts",
+    "simulate": "tsx scripts/v3/botgame.ts",
     "postinstall": "scripts/postinstall.sh"
   },
   "repository": {
