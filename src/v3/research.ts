@@ -54,7 +54,7 @@ export function researchMarket(
   });
 }
 
-/** A bid of at least 10 that beats the bids before it, or null to stay out. */
+/** A bid of at least 10, and at least 5 above the bid before it, or null to stay out. */
 export function placeBid(state: GameState, amount: number | null): void {
   const decision = decisionOf(state, 'bid');
   const { initiator, marketIndex, queue } = decision;
@@ -63,8 +63,10 @@ export function placeBid(state: GameState, amount: number | null): void {
     const bidder = state.players[decision.playerIndex];
     if (!Number.isInteger(amount) || amount < P.BID_MIN)
       throw new Error(`A bid is at least ${P.BID_MIN}`);
-    if (high && amount <= high.amount)
-      throw new Error('A later bid has to be higher than the one before');
+    if (high && amount < high.amount + P.BID_STEP)
+      throw new Error(
+        `A later bid has to be higher than the one before by at least ${P.BID_STEP}`
+      );
     if (amount > bidder.cash) throw new Error('You cannot pay that bid now');
     high = { playerIndex: decision.playerIndex, amount };
     note(state, decision.playerIndex, `出价 ${amount} 竞购`);

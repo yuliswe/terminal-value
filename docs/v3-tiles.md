@@ -5,7 +5,7 @@ Approved by the owner on 2026-12-29. Picture of the approved design: `notes.loca
 
 ## 1. The philosophy card
 
-One card per side of a tile (16 sides). Same size as every other card: 172 × 214, class `card`, plus
+One card per side of a tile (16 sides). Same size as every other card: 172 × 240, class `card`, plus
 its own class `tile-card`. It must look unlike company and driver cards, which are white.
 
 A tile has two faces with two looks. The **front** is the first side in the tile's `sides` (L, G, N, FOC,

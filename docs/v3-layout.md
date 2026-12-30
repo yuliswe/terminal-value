@@ -127,12 +127,21 @@ plus the padding and borders of a section (4). Do not add to any of these.
    show who claimed them. No "25 分", no per-player tallies, no "你已满足".
 4. **Score track**: small, title and "?".
 5. **Players**: one block per player, ordered as today. Each shows rank, name,
-   score, then cash, cash flow, debt markers, hand size, exits, milestones
-   "n / 3", the five action slots (used ones filled), and a chip for each
+   score, then cash, the yearly income with its parts in brackets (see below),
+   hand size, exits, milestones "n / 3", the five action slots (used ones filled), and a chip for each
    philosophy side the player has fixed (`docs/v3-tiles.md`). The viewer's own
    block also has the button "投资理念 ›". No text badges (no 你 / 起始 / 行动中 / 正在看). The player whose turn
    it is has a yellow background (`#fff3c4`); the player being viewed has a
    2 px dark border. Tapping a block switches the view to that player.
+   **Yearly income** (2026-12-29, replaces the cash-flow and debt-marker figures):
+   「收入 47（现金流 35 行业 +6 利息 −3 存款 +9）」. The figure is what the player's
+   cash changes by at a fiscal settlement as things stand (steps 1, 2, 3 and 5;
+   `yearlyIncome` in `src/v3/income.ts`), and the parts in the brackets add up to
+   it: 现金流, 宏观, 行业, 技能, 利息, 外购, 供货, 存款, 理念. The cash flow always
+   stands there; the others only while they are not 0. Each part opens a popup that
+   lists the companies it comes from and then the rule. Reinvestment is the
+   player's choice and is not counted. The number of debt markers is in the 利息
+   popup and on the cards.
 6. **Log**: whatever height is left, newest lines visible, with the "规则说明"
    link in its header. Tapping the log opens the full log in a popup.
 
@@ -152,11 +161,12 @@ returns to the viewer's own table.
 
 ## Card size
 
-Every card, company or driver, in every row, is exactly **172 × 214 px**. The
+Every card, company or driver, in every row, is exactly **172 × 240 px**. The
 width does not change with the number of cards in the row.
 
-214 comes from measuring all 72 company cards and all 14 driver kinds at
-172 px: the tallest company card in the owned state needs 210 px. Run
+The height was 214 until 2026-12-29. The owner then asked for the on-acquire effect to
+be written out in a box like the skill's, and accepted taller cards for it: with that
+box the tallest company card in the owned state (绿洲存储) needs exactly 240 px. Run
 `node /home/claude/design-layout/measure/measure.mjs 172` to see the numbers.
 After building the real card component, check that no card's content exceeds
 the fixed height (add a test or a script that renders all 72).
@@ -189,12 +199,17 @@ the fixed height (add a test or a script that renders all 72).
    bought or "当前终值 N" for an owned company, bold with a dotted underline;
    tapping opens a popup that shows how the number is made up (see "Popups").
    The terminal multiple is **not** printed on the card.
-6. **Growth cells**, one line, never wraps (up to seven cells).
-7. One line: "收购时 <effect name>" on the left, where only the name is shown
-   with a dotted underline and the effect's text is in its popup; on the
-   right, small, "每格再投资 N" when the card has growth cells.
+6. **Growth cells**, one line, never wraps (up to seven cells), and at the right end
+   of the same line, small, "再投资 N": what the next cell costs.
+7. **On-acquire box**, drawn exactly like the skill box: the chip 收购时, the effect's
+   name in bold, then the effect's full text. It is as high as its words need.
 8. **Skill box**: the kind chip (持有时 / 经营时 / 离场时), the skill name in
-   bold, then the full skill text. It takes the remaining height. When the
+   bold, then the full skill text. It takes the remaining height. The four chips
+   have their own colours so they can be told apart at a glance: 收购时 purple
+   `#6d3fc0`, 持有时 the ink colour, 经营时 teal `#0f766e`, 离场时 red `#b42318`.
+   A card in the viewer's hand shows the skill as it would stand right after
+   buying it (no order placed yet), so a skill that would not work is already
+   drawn as not in effect. When the
    skill is not in effect (a need is missing), the box turns light red with
    darker diagonal stripes (`repeating-linear-gradient(135deg, #fdeaec 0 7px,
    #f3bcc4 7px 9px)`); there is no "技能未生效" tag.

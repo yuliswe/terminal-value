@@ -53,6 +53,7 @@ function OfferForm({ decision, send }: Pick<DecisionProps<'offer'>, 'decision' |
   return (
     <div className='row'>
       <AmountStepper
+        label='你出多少'
         amount={amount}
         least={least}
         most={decision.most}

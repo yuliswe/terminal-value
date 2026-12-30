@@ -17,7 +17,7 @@ So the stacked phone layout built in the first pass is replaced:
   by a layout viewport this change is about to alter). A narrow desktop window
   gets the same mode.
 - **The table**: the main column exactly as on wide screens: market row,
-  companies row, action slot, hand row, each card 172 × 214, the column at its
+  companies row, action slot, hand row, each card 172 × 240, the column at its
   natural width (1065 px). No stacking, no smaller cards, no bottom-pinned
   action bar.
 - **One scale for everything.** The owner corrected the first build: the

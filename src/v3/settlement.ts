@@ -3,6 +3,7 @@ import { P } from '#src/v3/data/params';
 import { TILES } from '#src/v3/data/tiles';
 import { drawCompany } from '#src/v3/decks';
 import { holdingOf, nameOf, note, pay } from '#src/v3/effects';
+import { depositInterestOf } from '#src/v3/income';
 import { growStep, stepBlock } from '#src/v3/growth';
 import { liquidateHolding } from '#src/v3/leaving';
 import { flipMacro, moveMultiple } from '#src/v3/macro';
@@ -39,11 +40,7 @@ function say(state: GameState, playerIndex: number | null, text: string): void {
 /** Step 1, time value of money: 1 for every 20 in hand. */
 function depositInterest(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
-  if (state.macro === 'infl' || hasSide(player, 'CMP')) return;
-  const interest =
-    Math.floor(player.cash / P.DEP) +
-    (hasSide(player, 'DVD') ? P.DVD_INT : 0) +
-    (skillHolder(player, 'float') ? 3 : 0);
+  const interest = depositInterestOf(state, player);
   player.cash += interest;
   if (interest) say(state, playerIndex, `存款利息 +${interest}`);
 }

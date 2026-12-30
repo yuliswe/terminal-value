@@ -40,6 +40,7 @@ function AmountForm({ game, me, send }: Omit<DecisionProps<'bid'>, 'ask'>) {
   return (
     <>
       <AmountStepper
+        label='你出多少'
         amount={amount}
         least={lowest}
         most={cash}

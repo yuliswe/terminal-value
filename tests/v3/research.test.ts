@@ -24,7 +24,7 @@ describe('research', () => {
     expect(state.players[0].usedSlots).toEqual(['research']);
   });
 
-  it('asks the other players clockwise and wants each bid higher than the last', () => {
+  it('asks the other players clockwise and wants each bid at least 5 above the last', () => {
     const start = scenario(3);
     showInMarket(start, 1, '磐石软件');
     const asked = step(start, { kind: 'researchMarket', marketIndex: 1 });
@@ -33,12 +33,13 @@ describe('research', () => {
     const first = step(asked, { kind: 'bid', amount: 12 });
     expect(first.pending[0]).toMatchObject({ kind: 'bid', playerIndex: 2 });
     expect(() => step(first, { kind: 'bid', amount: 12 })).toThrow('higher');
-    const second = step(first, { kind: 'bid', amount: 15 });
+    expect(() => step(first, { kind: 'bid', amount: 16 })).toThrow('by at least 5');
+    const second = step(first, { kind: 'bid', amount: 17 });
     expect(second.pending[0]).toMatchObject({
       kind: 'answerBid',
       playerIndex: 0,
       bidder: 2,
-      amount: 15,
+      amount: 17,
     });
   });
 

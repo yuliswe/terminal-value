@@ -7,7 +7,7 @@ import {
   stillValid,
   toggled,
 } from '#src/client/v3/select/matching';
-import { stepsAllowed } from '#src/client/v3/decisions/AmountStepper';
+import { stepped } from '#src/client/v3/decisions/AmountStepper';
 import { callingPlayers } from '#src/client/v3/select/calling';
 import {
   type Mode,
@@ -304,11 +304,21 @@ describe('letting go of the sheet', () => {
 });
 
 describe('setting a bid with buttons', () => {
-  it('never steps out of the range', () => {
-    expect(stepsAllowed(10, 10, 50)).toEqual([1, 5]);
-    expect(stepsAllowed(12, 10, 50)).toEqual([-1, 1, 5]);
-    expect(stepsAllowed(30, 10, 50)).toEqual([-5, -1, 1, 5]);
-    expect(stepsAllowed(48, 10, 50)).toEqual([-5, -1, 1]);
-    expect(stepsAllowed(10, 10, 10)).toEqual([]);
+  it('goes up and down by 5 and never steps out of the range', () => {
+    expect(stepped(10, 1, 10, 50)).toBe(15);
+    expect(stepped(15, -1, 10, 50)).toBe(10);
+    // The last press up stops at all the cash in hand, even off the fives.
+    expect(stepped(180, 1, 10, 183)).toBe(183);
+    expect(stepped(183, 1, 10, 183)).toBe(183);
+    // From there one press down goes back to the last multiple of 5, not 5 lower.
+    expect(stepped(183, -1, 10, 183)).toBe(180);
+    expect(stepped(180, -1, 10, 183)).toBe(175);
+    // A least that is off the fives is an end too: up to the next five, down to it again.
+    expect(stepped(64, 1, 64, 74)).toBe(65);
+    expect(stepped(70, 1, 64, 74)).toBe(74);
+    expect(stepped(74, -1, 64, 74)).toBe(70);
+    expect(stepped(65, -1, 64, 74)).toBe(64);
+    expect(stepped(10, -1, 10, 10)).toBe(10);
+    expect(stepped(10, 1, 10, 10)).toBe(10);
   });
 });

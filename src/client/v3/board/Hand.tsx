@@ -27,7 +27,7 @@ function HandCard({
         action={<RaidSwap game={game} onAction={onAction} />}
       />
     );
-  return <CardView game={game} cardId={cardId} />;
+  return <CardView game={game} cardId={cardId} inHand />;
 }
 
 /** The viewer's own hand; nobody else's is ever shown. */

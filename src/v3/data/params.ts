@@ -99,6 +99,7 @@ export const P = {
   "HOST_COLS": 2,
   "PILL_MAX": 3,
   "BID_MIN": 10,
+  "BID_STEP": 5,
   "DIL_TM": 3,
   "DEBT_PER_C": 6,
   "INT_C": 1,

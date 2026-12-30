@@ -28,6 +28,7 @@ import {
 } from '#src/client/v3/labels';
 import { companyOf } from '#src/v3/cards';
 import { ACQUIRE_EFFECTS, INDUSTRY_NAME, STAGE_NAME } from '#src/v3/data/names';
+import { newHolding } from '#src/v3/holding';
 import { founderPrice } from '#src/v3/setup';
 import {
   cashFlowOf,
@@ -38,7 +39,7 @@ import {
   stageOf,
   terminalValue,
 } from '#src/v3/rules';
-import type { CompanyCard as Card, Holding } from '#src/v3/types';
+import type { CompanyCard as Card, Holding, Seat } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 type PartProps = { game: GameView; card: Card; owned?: Owned };
@@ -185,27 +186,49 @@ function RiskLine({
   );
 }
 
-function AcquireLine({ game, card, owned }: PartProps) {
-  const effect = ACQUIRE_EFFECTS[card.acquire];
+/** The growth cells, and to their right what the next one costs. */
+function GrowthLine({ game, card, owned }: PartProps) {
+  if (card.steps1 === 0) return null;
   return (
-    <div className='card-line'>
-      <span>
-        收购时{' '}
-        <Help
-          topic='acquireEffect'
-          className='effect'
-          about={acquireAbout(card)}
-        >
-          {effect.name}
-        </Help>
-      </span>
+    <div className='card-line growth-line'>
+      <GrowthTrack card={card} owned={owned} />
       <ReinvestCost game={game} card={card} owned={owned} />
     </div>
   );
 }
 
-function Skill({ card, owned }: Omit<PartProps, 'game'>) {
-  const active = !owned || skillActive(owned.seat, owned.holding);
+/** What buying the card sets off, drawn like the skill under it. */
+function AcquireEffect({ card }: Pick<PartProps, 'card'>) {
+  const effect = ACQUIRE_EFFECTS[card.acquire];
+  return (
+    <Help
+      topic='acquireEffect'
+      className='card-skill acquire'
+      about={acquireAbout(card)}
+    >
+      <span>
+        <span className='skill-kind acquire'>收购时</span> <b>{effect.name}</b>{' '}
+        {effect.text}
+      </span>
+    </Help>
+  );
+}
+
+/**
+ * Whether the skill works: for a company on the table as it stands; for a card in hand as
+ * it would stand right after its holder bought it, with no order placed yet.
+ */
+function skillWorks(card: Card, owned?: Owned, holder?: Seat): boolean {
+  if (owned) return skillActive(owned.seat, owned.holding);
+  return !holder || skillActive(holder, newHolding(card.id));
+}
+
+function Skill({
+  card,
+  owned,
+  holder,
+}: Omit<PartProps, 'game'> & { holder?: Seat }) {
+  const active = skillWorks(card, owned, holder);
   return (
     <Help
       topic='skill'
@@ -213,7 +236,9 @@ function Skill({ card, owned }: Omit<PartProps, 'game'>) {
       about={skillAbout(card, owned)}
     >
       <span>
-        <span className='skill-kind'>{SKILL_KINDS[card.skillType]}</span>{' '}
+        <span className={classes('skill-kind', card.skillType)}>
+          {SKILL_KINDS[card.skillType]}
+        </span>{' '}
         <b>{card.skillName}</b> {card.skillText}
       </span>
     </Help>
@@ -246,6 +271,7 @@ export function CompanyCard({
   buyer = game.you,
   listed,
   still,
+  inHand,
 }: {
   game: GameView;
   cardId: string;
@@ -258,6 +284,8 @@ export function CompanyCard({
   listed?: boolean;
   /** A second picture of a card that lies elsewhere too; it takes no part in animations. */
   still?: boolean;
+  /** The card is in the viewer's hand: its skill is drawn as it would work once bought. */
+  inHand?: boolean;
 }) {
   const card = companyOf(cardId);
   const owned =
@@ -282,9 +310,13 @@ export function CompanyCard({
         buyer={buyer}
         listed={listed}
       />
-      <GrowthTrack card={card} owned={owned} />
-      <AcquireLine game={game} card={card} owned={owned} />
-      <Skill card={card} owned={owned} />
+      <GrowthLine game={game} card={card} owned={owned} />
+      <AcquireEffect card={card} />
+      <Skill
+        card={card}
+        owned={owned}
+        holder={inHand && buyer !== null ? game.players[buyer] : undefined}
+      />
       <CardFoot card={card} owned={owned} />
     </CardFrame>
   );

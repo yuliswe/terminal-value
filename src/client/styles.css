@@ -440,7 +440,7 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  min-height: 214px;
+  min-height: 240px;
 }
 
 .row-empty {
@@ -471,12 +471,12 @@ select {
   color: #fff;
 }
 
-/* Cards: always 172 by 214 */
+/* Cards: always 172 by 240 */
 
 .card {
   flex: 0 0 172px;
   width: 172px;
-  height: 214px;
+  height: 240px;
   border: 1px solid #b9c1d3;
   border-radius: 6px;
   position: relative;
@@ -763,6 +763,25 @@ select {
   align-items: flex-start;
 }
 
+/* The on-acquire effect takes only the room its words need; the skill under it takes the rest. */
+.card-body > .card-skill.acquire {
+  flex: none;
+}
+
+/* The growth cells with the next cell's cost to their right; a long track gives way a little. */
+.growth-line {
+  align-items: center;
+}
+
+.growth-line > .steps {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.growth-line > .reinvest {
+  flex: none;
+}
+
 .card-skill.off {
   background: repeating-linear-gradient(
     135deg,
@@ -777,6 +796,23 @@ select {
   border-radius: 3px;
   padding: 0 3px;
   font-size: 10px;
+}
+
+/* When an effect works, by colour: on buying, while held, in 经营, on leaving. */
+.skill-kind.acquire {
+  background: #6d3fc0;
+}
+
+.skill-kind.hold {
+  background: var(--ink);
+}
+
+.skill-kind.active {
+  background: #0f766e;
+}
+
+.skill-kind.exit {
+  background: #b42318;
 }
 
 .card-foot {
@@ -1348,21 +1384,34 @@ select {
   margin: 4px 0;
 }
 
+/* One framed control, so the four buttons are read as changing the amount in the middle. */
 .stepper {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 5px 8px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: #fff7dc;
+}
+
+.stepper-label {
+  font-weight: 700;
+  margin-right: 2px;
 }
 
 .step-button {
-  min-width: 44px;
-  padding: 6px 8px;
+  min-width: 48px;
+  padding: 2px 8px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .amount {
-  min-width: 44px;
+  min-width: 48px;
   text-align: center;
-  font-size: 18px;
+  font-size: 22px;
 }
 
 .sub-head {
@@ -1675,6 +1724,20 @@ select {
 
 .stat b {
   display: inline-block;
+}
+
+/* The yearly income with its parts in brackets: a line of its own that may run on. */
+.stat.income {
+  flex: 1 1 100%;
+}
+
+.income-part {
+  margin-right: 5px;
+  white-space: nowrap;
+}
+
+.income-part:last-of-type {
+  margin-right: 0;
 }
 
 .owed {
@@ -1992,7 +2055,35 @@ select {
 .help-foot {
   flex: none;
   border-top: 1px solid var(--line);
-  padding: 2px 18px;
+  padding: 6px 18px 10px;
+}
+
+/*
+ * With nothing but the close button in its bar, a rules popup starts its words on the
+ * button's own line, so the space above the title matches the space under the last line.
+ */
+.help-modal {
+  position: relative;
+}
+
+.help-modal .modal-bar.bare {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 0;
+  z-index: 1;
+}
+
+.help-modal .modal-bar.bare + .modal-body {
+  padding-top: 16px;
+}
+
+/* Keeps the first lines clear of the close button. */
+.help-modal .modal-bar.bare + .modal-body::before {
+  content: '';
+  float: right;
+  width: 58px;
+  height: 26px;
 }
 
 .legend {

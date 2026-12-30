@@ -167,7 +167,8 @@ function turnCandidates(state: GameState, index: number): TurnAction[] {
 
 function bidChoices(state: GameState, decision: Decision): DecisionAction[] {
   if (decision.kind !== 'bid') return [];
-  const floor = Math.max(P.BID_MIN, (decision.high?.amount ?? 0) + 1);
+  const { high } = decision;
+  const floor = high ? high.amount + P.BID_STEP : P.BID_MIN;
   const { cash } = state.players[decision.playerIndex];
   const amounts = [floor, floor + 5, floor + 15].filter(amount => amount <= cash);
   return [

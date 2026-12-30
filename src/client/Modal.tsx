@@ -68,7 +68,7 @@ export function Modal({
           aria-label={label}
           aria-labelledby={labelledBy}
         >
-          <div className='modal-bar'>
+          <div className={bar ? 'modal-bar' : 'modal-bar bare'}>
             {bar || <span />}
             <button
               ref={closeButton}

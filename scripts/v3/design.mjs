@@ -21,7 +21,7 @@ export const P0 = {
   DISC: 0.93, VCARD: 5, ACTC: 2,
   // 对抗机制（第三轮）：公司只从市场来、创始公司、竞购、恶意收购、多空、研究报告、要素稀缺
   F_MKT: 1, MKT_ADD: 2, F_FOUND: 1, FOUND_CASH: 40, F_BID: 1, BID_F: 0.5,
-  F_HOSTILE: 1, HOST_COLS: 2, PILL_MAX: 3, F_POS: 1, STAKE: 5, POS_MAX: 2, POS_CAP: 3, F_REP: 1, REP_MOVE: 2, BELIEF: 0.5, BLUFF: 1, SCARCE: 1, POS_FREE: 1, POS_MINV: 2, BID_MIN: 10,
+  F_HOSTILE: 1, HOST_COLS: 2, PILL_MAX: 3, F_POS: 1, STAKE: 5, POS_MAX: 2, POS_CAP: 3, F_REP: 1, REP_MOVE: 2, BELIEF: 0.5, BLUFF: 1, SCARCE: 1, POS_FREE: 1, POS_MINV: 2, BID_MIN: 10, BID_STEP: 5,
   NEED_CUT: 1, NEED_S: 1, EQ_X: 1,
   // 研究报告：押多少、每格多少钱、每局几张、真报告多走几格、起手的人多算几个人头、假牌亏掉的比例（起手的人 2 人局另算）
   STAKES: [4, 8, 12], CELL_CASH: 12, REPORTS: 3, REAL_CELLS: 2, OPEN_BONUS: 1, FOL_LOSE: 0.5, OPEN_LOSE: 0.5, OPEN_LOSE2: 0.25,

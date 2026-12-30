@@ -47,7 +47,7 @@ export function GrowthTrack({
   );
 }
 
-/** What the next cell costs: the printed price, or the live one for a company on the table. */
+/** What the next cell costs: the printed price, or the live one for a company on the table. It stands right of the cells. */
 export function ReinvestCost({
   game,
   card,
@@ -65,9 +65,7 @@ export function ReinvestCost({
       className='reinvest'
       about={reinvestAbout(game, card, owned)}
     >
-      {owned
-        ? `下一格再投资 ${reinvestCost(game, owned.seat, owned.holding)}`
-        : `每格再投资 ${card.reinvest}`}
+      再投资 {owned ? reinvestCost(game, owned.seat, owned.holding) : card.reinvest}
     </Help>
   );
 }

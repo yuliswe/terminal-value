@@ -35,7 +35,7 @@ const MESSAGES: [piece: string, shown: string][] = [
   ['Your philosophy does not allow buying', '你的理念不允许现在收购这家公司'],
   ['Your philosophy only lets you liquidate', '长线派不能出售，只能清算'],
   ['A bid is at least', '出价至少 10 现金'],
-  ['A later bid has to be higher', '出价要比前面的人高'],
+  ['A later bid has to be higher', '出价至少要比前面的人高 5'],
   ['You cannot pay that bid', '你付不起这个出价'],
   ['You cannot match that bid', '现金不够跟价'],
   ['The offer is below the minimum', '报价低于最低报价'],

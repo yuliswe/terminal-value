@@ -7,10 +7,10 @@ import {
   SLOT_NAMES,
   SLOTS,
 } from '#src/client/v3/labels';
+import { Income } from '#src/client/v3/players/Income';
 import { PlayerMarks } from '#src/client/v3/players/PlayerMarks';
 import { Tiles } from '#src/client/v3/players/Tiles';
 import { placeOf, scoreAbout } from '#src/client/v3/score/score';
-import { totalCashFlow, totalDebt } from '#src/v3/rules';
 import type { GameView } from '#src/v3/view';
 
 type BlockProps = { game: GameView; playerIndex: number };
@@ -42,8 +42,7 @@ function Stats({ game, playerIndex }: BlockProps) {
           欠款 <b>{player.owed}</b>
         </span>
       )}
-      <Stat name='现金流' value={totalCashFlow(player)} />
-      <Stat name='债务' value={totalDebt(player)} />
+      <Income game={game} playerIndex={playerIndex} />
       <Stat
         name='手牌'
         value={player.handCount}
