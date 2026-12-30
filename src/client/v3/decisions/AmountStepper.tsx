@@ -39,13 +39,11 @@ export function AmountStepper({
     const next = stepped(amount, direction, least, most);
     return (
       <button
-        className='step-button'
+        className={direction > 0 ? 'step-button more' : 'step-button less'}
         disabled={next === amount}
         aria-label={direction > 0 ? '多出一些' : '少出一些'}
         onClick={() => onChange(next)}
-      >
-        {direction > 0 ? '+' : '−'}
-      </button>
+      />
     );
   };
   return (

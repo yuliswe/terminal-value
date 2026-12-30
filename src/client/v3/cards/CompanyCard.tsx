@@ -125,7 +125,7 @@ function BuyPrice({
   buyer: number;
 }) {
   const seat = game.players[buyer];
-  const text = `${buyer === game.you ? '你' : '他'}买付 ${purchasePrice(game, seat, card)}`;
+  const text = `${buyer === game.you ? '' : '他的'}收购价 ${purchasePrice(game, seat, card)}`;
   return (
     <Help
       topic='price'
@@ -139,7 +139,7 @@ function BuyPrice({
 
 /** The price without any discount or skill, for a purchase that allows none. */
 function ListedPrice({ game, card }: { game: GameView; card: Card }) {
-  const text = `你买付 ${founderPrice(game, card.id)}`;
+  const text = `收购价 ${founderPrice(game, card.id)}`;
   return (
     <Help topic='price' className='money' about={listedAbout(game, card, text)}>
       {text}

@@ -77,7 +77,7 @@ export const ACQUIRE_EFFECTS = {
   },
   "synergy": {
     "name": "协同",
-    "text": "买下它之后，你的公司之间每有一个已配套的需要与它有关，得 3 现金。"
+    "text": "每个与它有关的已配套需要得 3 现金。"
   },
   "dividend": {
     "name": "预分红",

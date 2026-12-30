@@ -194,7 +194,7 @@ Confirm buttons in selection mode name the move and the card and nothing
 else ("出售驰远汽车", "清算驰远汽车"). No cash amounts, multiple moves or score
 changes on buttons or beside them, no notes that compute an outcome for the
 player, no quick amounts on a hostile offer. The breakdown popups on a card's
-"你买付" and "当前终值" stay, because the player opens them on purpose.
+"收购价" and "当前终值" stay, because the player opens them on purpose.
 
 The same holds for the decision panels. Players read the cards and do the
 sums themselves:

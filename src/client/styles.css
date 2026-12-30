@@ -440,7 +440,7 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  min-height: 240px;
+  min-height: 255px;
 }
 
 .row-empty {
@@ -471,12 +471,12 @@ select {
   color: #fff;
 }
 
-/* Cards: always 172 by 240 */
+/* Cards: always 172 by 255 */
 
 .card {
   flex: 0 0 172px;
   width: 172px;
-  height: 240px;
+  height: 255px;
   border: 1px solid #b9c1d3;
   border-radius: 6px;
   position: relative;
@@ -552,7 +552,7 @@ select {
   padding: 3px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .card-body > * {
@@ -585,7 +585,7 @@ select {
 .resource {
   font-size: 10px;
   border-radius: 3px;
-  padding: 0 3px;
+  padding: 1px 3px 0;
 }
 
 .resource.give {
@@ -664,7 +664,8 @@ select {
   padding: 0 3px;
   background: #eaf0fd;
   color: #1b3f96;
-  line-height: 13px;
+  line-height: 12px;
+  padding-top: 1px;
   text-decoration: none;
 }
 
@@ -682,8 +683,13 @@ select {
   overflow: hidden;
   text-align: center;
   font-size: 10px;
-  line-height: 1.15;
+  line-height: 1.05;
   text-decoration: none;
+}
+
+/* The same space over the small multiple as under the price. */
+.strip > span {
+  padding: 2px 0 0;
 }
 
 .strip small {
@@ -727,6 +733,7 @@ select {
   text-align: center;
   font-size: 10px;
   line-height: 1.1;
+  padding-top: 1px;
 }
 
 .step small {
@@ -757,15 +764,21 @@ select {
   text-align: left;
 }
 
+/*
+ * The skill box is as high as the longest skill needs, four lines, on every card, and
+ * lies at the foot of the card. The on-acquire box, as high as its own words, lies
+ * right over it, so whatever room a card has left is between the figures and the boxes.
+ */
 .card-body > .card-skill {
-  flex: 1 0 auto;
+  flex: none;
+  height: 62px;
   display: flex;
   align-items: flex-start;
 }
 
-/* The on-acquire effect takes only the room its words need; the skill under it takes the rest. */
 .card-body > .card-skill.acquire {
-  flex: none;
+  height: auto;
+  margin-top: auto;
 }
 
 /* The growth cells with the next cell's cost to their right; a long track gives way a little. */
@@ -794,7 +807,7 @@ select {
   background: var(--ink);
   color: #fff;
   border-radius: 3px;
-  padding: 0 3px;
+  padding: 1px 3px 0;
   font-size: 10px;
 }
 
@@ -1401,11 +1414,28 @@ select {
 }
 
 .step-button {
-  min-width: 48px;
-  padding: 2px 8px;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.2;
+  position: relative;
+  width: 48px;
+  height: 34px;
+  padding: 0;
+}
+
+/* The signs are drawn, not typed, so they sit in the middle of the button in every font. */
+.step-button::before,
+.step-button.more::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 3px;
+  margin: -1.5px 0 0 -7px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.step-button.more::after {
+  transform: rotate(90deg);
 }
 
 .amount {

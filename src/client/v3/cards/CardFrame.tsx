@@ -31,7 +31,7 @@ function PickCover({
 }
 
 /**
- * The outside every card shares: always 172 by 240, a coloured band and a body. While
+ * The outside every card shares: always 172 by 255, a coloured band and a body. While
  * cards are being chosen, what is on it only shows; the whole card is one thing to tap.
  */
 export function CardFrame({

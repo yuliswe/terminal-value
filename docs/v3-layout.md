@@ -152,7 +152,7 @@ header, switches the whole table to that player:
 
 - the companies row shows their companies;
 - the hand section is hidden;
-- prices on market cards read "他买付 N" and are computed for that player;
+- prices on market cards read "他的收购价 N" and are computed for that player;
 - need tags on cards reflect that player's supply.
 
 The action bar follows whose turn it is, not who is being viewed: on the
@@ -161,12 +161,23 @@ returns to the viewer's own table.
 
 ## Card size
 
-Every card, company or driver, in every row, is exactly **172 × 240 px**. The
+Every card, company or driver, in every row, is exactly **172 × 255 px**. The
 width does not change with the number of cards in the row.
 
 The height was 214 until 2026-12-29. The owner then asked for the on-acquire effect to
 be written out in a box like the skill's, and accepted taller cards for it: with that
-box the tallest company card in the owned state (绿洲存储) needs exactly 240 px. Run
+box the tallest company card in the owned state (绿洲存储) needed exactly 240 px.
+
+Later the same day the owner found the rows too tight and the last skill box too
+loose, and asked for a looser card with a skill box of one fixed size. Since then:
+the rows of the card body are 4 px apart (2 before); the skill box is always 62 px
+high, room for four lines, which is the longest skill text (巨石搜索, 谷雨食品), and
+sits at the foot of the card just above the 清算 / 定价基数 line; the on-acquire box
+sits right above it; whatever height is left over is empty space between the
+figures and the two boxes. The card is 255 px high, which is exactly what the
+tallest card (巨石搜索) needs. To make that fit, the on-acquire effect 协同 was
+shortened to two lines ("每个与它有关的已配套需要得 3 现金。"). At 255 the whole
+table still fits a 1366 × 950 screen; at 262 it was 12 px over. Run
 `node /home/claude/design-layout/measure/measure.mjs 172` to see the numbers.
 After building the real card component, check that no card's content exceeds
 the fixed height (add a test or a script that renders all 72).
@@ -195,16 +206,18 @@ the fixed height (add a test or a script that renders all 72).
 4. **Price strip**: six cells ×3 … ×13 with the price at each; the current
    cell is dark.
 5. One line: "风险 N" on the left (the word has a dotted underline and opens
-   the risk explanation). On the right, "你买付 N" for a card that can be
+   the risk explanation). On the right, "收购价 N" for a card that can be
    bought or "当前终值 N" for an owned company, bold with a dotted underline;
    tapping opens a popup that shows how the number is made up (see "Popups").
    The terminal multiple is **not** printed on the card.
 6. **Growth cells**, one line, never wraps (up to seven cells), and at the right end
    of the same line, small, "再投资 N": what the next cell costs.
 7. **On-acquire box**, drawn exactly like the skill box: the chip 收购时, the effect's
-   name in bold, then the effect's full text. It is as high as its words need.
+   name in bold, then the effect's full text. It is as high as its words need
+   (one to two lines) and sits right above the skill box.
 8. **Skill box**: the kind chip (持有时 / 经营时 / 离场时), the skill name in
-   bold, then the full skill text. It takes the remaining height. The four chips
+   bold, then the full skill text. It is always 62 px high (four lines) and
+   sits at the foot of the card. The four chips
    have their own colours so they can be told apart at a glance: 收购时 purple
    `#6d3fc0`, 持有时 the ink colour, 经营时 teal `#0f766e`, 离场时 red `#b42318`.
    A card in the viewer's hand shows the skill as it would stand right after
@@ -266,7 +279,7 @@ word), and no longer printed on the table:
 
 Two new popups show a breakdown with real numbers:
 
-- **你买付 N**: pricing base × the industry's current multiple, then each
+- **收购价 N**: pricing base × the industry's current multiple, then each
   discount or surcharge that applies to this buyer as its own line, and the
   floor at half the list price. Use the engine's price function and expose
   the parts through `GameView` if they are not there yet.
@@ -283,7 +296,7 @@ there on request.
 **Two kinds of call.** `Help` with an `about` is specific: one named thing (a
 skill, a driver card, a 收购时 effect, a macro card, a milestone, a philosophy
 side or tile, an industry or its trait, a stage, a marker, a resource tag, a
-settlement step in the log) or one figure (cash flow, 你买付, 当前终值, 风险,
+settlement step in the log) or one figure (cash flow, 收购价, 当前终值, 风险,
 清算, 定价基数, growth cells, re-investment, a driver card's cost, an industry's
 multiple, a player's score). `Help` without one is general: every "?", the
 counts beside a section title, the year, a rule's own name in running text,
