@@ -2,13 +2,8 @@ import { P } from '#src/v3/data/params';
 
 export type SettlementStep = { name: string; english: string; text: string };
 
-/** The ten settlement step cards, in the order they lie on the table. */
+/** The nine settlement step cards, in the order they lie on the table. */
 export const SETTLEMENT_STEPS: SettlementStep[] = [
-  {
-    name: '货币的时间价值',
-    english: 'Time value of money',
-    text: `按此刻手里的现金，每满 ${P.DEP} 得 1 利息。`,
-  },
   {
     name: '外购',
     english: 'Outsourcing',
@@ -52,6 +47,6 @@ export const SETTLEMENT_STEPS: SettlementStep[] = [
   {
     name: '新的一年',
     english: 'New year',
-    text: `手牌弃到 ${P.HAND} 张。公开市场弃掉最左边 ${P.ROT} 张（2 人局 ${P.ROT2} 张），每张让它的行业倍数 +1 格。换掉亮得最久的里程碑，移交起始玩家，翻下一张宏观牌。`,
+    text: `手牌弃到 ${P.HAND} 张。公开市场弃掉最左边 ${P.ROT} 张（2 人局 ${P.ROT2} 张）。移交起始玩家，翻下一张宏观牌。`,
   },
 ];

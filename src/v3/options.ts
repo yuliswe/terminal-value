@@ -2,8 +2,10 @@ import { hostileFloor, pillStep } from '#src/v3/acquire';
 import { cardOf, companyOf, driverIn, isCompany } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
 import { TILES } from '#src/v3/data/tiles';
-import { applyAction, awaitedPlayer } from '#src/v3/game';
-import type { Action, DecisionAction, TurnAction } from '#src/v3/game';
+import { directPrice, lowestRaise } from '#src/v3/direct';
+import { sectionOf } from '#src/v3/effects';
+import { applyAction, awaitedPlayer, whyFinal } from '#src/v3/game';
+import type { Action, DecisionAction, Offered, TurnAction } from '#src/v3/game';
 import { INDUSTRIES, missingNeeds } from '#src/v3/rules';
 import { reorganizeBlock } from '#src/v3/reorganize';
 import { openingBlock } from '#src/v3/research';
@@ -38,11 +40,41 @@ function driverPlays(player: Player, cardId: string): TurnAction[] {
   return owned.map(target => ({ kind: 'playDriver' as const, cardId, target }));
 }
 
-/** The sides of dilution marker on a company, as 回购 names them. */
-function dilutionSides(holding: Holding): boolean[] {
+/** A buyback for each side of the card that has a dilution marker on it. */
+function buybacks(holding: Holding): TurnAction[] {
+  const { cardId, diluted, pillMarkers } = holding;
+  if (!diluted || pillMarkers === 0) return [{ kind: 'buyback', cardId }];
+  return [false, true].map(pillSide => ({ kind: 'buyback', cardId, pillSide }));
+}
+
+/** Every card in the market that is bought on the spot, with and without 流动性折价. */
+function directBuys(state: GameState): TurnAction[] {
+  return (['companies', 'flagships'] as const).flatMap(section =>
+    sectionOf(state, section).flatMap((cardId, marketIndex) =>
+      cardId === null
+        ? []
+        : [
+            { kind: 'buyDirect' as const, section, marketIndex },
+            { kind: 'buyDirect' as const, section, marketIndex, illiquidity: true },
+          ]
+    )
+  );
+}
+
+/** Flagships are among them, so that the table can say why none can be researched. */
+function marketResearch(state: GameState): TurnAction[] {
   return [
-    ...(holding.diluted ? [false] : []),
-    ...(holding.pillMarkers > 0 ? [true] : []),
+    ...state.market.map((_, marketIndex) => ({
+      kind: 'researchMarket' as const,
+      marketIndex,
+    })),
+    ...(['drivers', 'flagships'] as const).flatMap(section =>
+      sectionOf(state, section).map((_, marketIndex) => ({
+        kind: 'researchMarket' as const,
+        section,
+        marketIndex,
+      }))
+    ),
   ];
 }
 
@@ -56,15 +88,6 @@ function skillUses(player: Player, cardId: string): TurnAction[] {
     );
   if (card.skill === 'mgmt')
     return owned.map(target => ({ kind: 'useSkill' as const, cardId, target }));
-  if (card.skill === 'buyback')
-    return player.holdings.flatMap(holding =>
-      dilutionSides(holding).map(pillSide => ({
-        kind: 'useSkill' as const,
-        cardId,
-        target: holding.cardId,
-        pillSide,
-      }))
-    );
   return [{ kind: 'useSkill', cardId }];
 }
 
@@ -136,10 +159,7 @@ function turnCandidates(state: GameState, index: number): TurnAction[] {
   const drivers = player.hand.filter(cardId => !isCompany(cardId));
   return [
     ...SLOTS.map(slot => ({ kind: 'pass' as const, slot })),
-    ...state.market.map((_, marketIndex) => ({
-      kind: 'researchMarket' as const,
-      marketIndex,
-    })),
+    ...marketResearch(state),
     { kind: 'researchDeck' },
     ...openings(state, index),
     ...reorganizing(state, index),
@@ -147,6 +167,7 @@ function turnCandidates(state: GameState, index: number): TurnAction[] {
       { kind: 'acquire' as const, cardId },
       { kind: 'acquire' as const, cardId, illiquidity: true },
     ]),
+    ...directBuys(state),
     ...raidChoices(state, index),
     ...drivers.flatMap(cardId => driverPlays(player, cardId)),
     ...owned.flatMap(cardId => skillUses(player, cardId)),
@@ -159,9 +180,9 @@ function turnCandidates(state: GameState, index: number): TurnAction[] {
       { kind: 'sell' as const, cardId, controlPremium: true },
       { kind: 'liquidate' as const, cardId },
     ]),
+    ...player.holdings.flatMap(buybacks),
     ...orderChoices(state, index),
     { kind: 'endTurn' },
-    ...state.milestoneRow.map(claim => ({ kind: 'endTurn' as const, claim })),
   ];
 }
 
@@ -174,6 +195,24 @@ function bidChoices(state: GameState, decision: Decision): DecisionAction[] {
   return [
     { kind: 'bid', amount: null },
     ...amounts.map(amount => ({ kind: 'bid' as const, amount })),
+  ];
+}
+
+/** The lowest raise and two above it that the player can pay; any higher number is legal too. */
+function raiseChoices(
+  state: GameState,
+  decision: Extract<Decision, { kind: 'raise' }>
+): DecisionAction[] {
+  const { playerIndex, purchase, high } = decision;
+  const player = state.players[playerIndex];
+  const price = directPrice(state, player, purchase.section, purchase.cardId);
+  const floor = lowestRaise(high);
+  const amounts = [floor, floor + 5, floor + 15].filter(
+    amount => price + amount <= player.cash
+  );
+  return [
+    { kind: 'raise', amount: null },
+    ...amounts.map(amount => ({ kind: 'raise' as const, amount })),
   ];
 }
 
@@ -196,6 +235,10 @@ function decisionCandidates(state: GameState, decision: Decision): DecisionActio
       return bidChoices(state, decision);
     case 'answerBid':
       return [true, false].map(match => ({ kind: 'answerBid', match }));
+    case 'raise':
+      return raiseChoices(state, decision);
+    case 'answerRaise':
+      return [true, false].map(match => ({ kind: 'answerRaise', match }));
     case 'keep':
       return combinations(decision.options, decision.keep).map(cardIds => ({
         kind: 'keep',
@@ -270,7 +313,7 @@ export function candidateActions(state: GameState): Action[] {
   return index === null ? [] : turnCandidates(state, index);
 }
 
-export type Option = { action: Action; next: GameState };
+export type Option = { action: Offered; next: GameState };
 
 /**
  * There can be hundreds of ways to open a report, all known to be legal, so the state each
@@ -278,25 +321,43 @@ export type Option = { action: Action; next: GameState };
  */
 function openingOption(state: GameState, index: number, action: Action): Option {
   return {
-    action,
+    // A report is final by the rules, whoever can follow it.
+    action: { ...action, final: 'rule' },
     get next() {
       return applyAction(state, index, action);
     },
   };
 }
 
-/** Tells the client when a sale will first be put to the other players. */
-function flagged(action: Action, next: GameState): Action {
-  return action.kind === 'sell' && next.pending[0]?.kind === 'offer'
-    ? { ...action, asks: true }
-    : action;
+/**
+ * Looks one move ahead for the client: whether the move could be taken back, and whether a
+ * sale will first be put to the other players.
+ */
+function flagged(state: GameState, index: number, action: Action, next: GameState): Offered {
+  const final = whyFinal(state, next, index, action.kind);
+  const offered: Offered = final ? { ...action, final } : action;
+  return offered.kind === 'sell' && next.pending[0]?.kind === 'offer'
+    ? { ...offered, asks: true }
+    : offered;
 }
+
+/** A candidate the rules said no to, with the engine's own words for why. */
+export type Refused = { action: Action; error: string };
 
 /** The legal actions of the awaited player, each with the state it leads to. */
 export function legalOptions(state: GameState): Option[] {
+  return surveyMoves(state).options;
+}
+
+/**
+ * Every candidate of the awaited player, sorted into what is legal and what is not. The
+ * refusals let the table say why a card cannot be chosen.
+ */
+export function surveyMoves(state: GameState): { options: Option[]; refused: Refused[] } {
   const index = awaitedPlayer(state);
-  if (index === null) return [];
+  if (index === null) return { options: [], refused: [] };
   const options: Option[] = [];
+  const refused: Refused[] = [];
   for (const action of candidateActions(state)) {
     if (action.kind === 'openReport') {
       options.push(openingOption(state, index, action));
@@ -304,10 +365,11 @@ export function legalOptions(state: GameState): Option[] {
     }
     try {
       const next = applyAction(state, index, action);
-      options.push({ action: flagged(action, next), next });
-    } catch {
+      options.push({ action: flagged(state, index, action, next), next });
+    } catch (error) {
       // An illegal candidate; the rules said no.
+      refused.push({ action, error: error instanceof Error ? error.message : '' });
     }
   }
-  return options;
+  return { options, refused };
 }

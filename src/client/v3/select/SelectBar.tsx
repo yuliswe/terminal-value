@@ -6,7 +6,7 @@ import { useQuestion } from '#src/client/v3/actions/useQuestion';
 import type { OnAction } from '#src/client/v3/options';
 import { Confirms, FinalWarning } from '#src/client/v3/select/Confirms';
 import { leaveMode, waysBack } from '#src/client/v3/select/goBack';
-import { cardless } from '#src/client/v3/select/matching';
+import { cardless, completed } from '#src/client/v3/select/matching';
 import {
   isTableDecision,
   type Mode,
@@ -44,6 +44,19 @@ const TOPICS: Record<Mode, HelpTopicId> = {
   spinout: 'efficiency',
 };
 
+/** The rule behind a chosen move that has one of its own, apart from its action's. */
+function MoveHelp({ selection }: Pick<BarProps, 'selection'>) {
+  const kinds = completed(selection.plays, selection.chosen).map(
+    ({ action }) => action.kind
+  );
+  return (
+    <>
+      {kinds.includes('buyback') && <HelpMark topic='buyback' />}
+      {kinds.includes('buyDirect') && <HelpMark topic='directBuy' />}
+    </>
+  );
+}
+
 /** The confirm buttons, then the others, then the warning when the move is final. */
 function Confirming({
   game,
@@ -68,8 +81,9 @@ function Confirming({
           onAction(action);
         }}
       />
+      <MoveHelp selection={selection} />
       {children}
-      <FinalWarning game={game} plays={plays} chosen={chosen} />
+      <FinalWarning game={game} me={me} plays={plays} chosen={chosen} />
     </>
   );
 }
@@ -207,11 +221,14 @@ export function PausedBar({
   me,
   mode,
   onResume,
+  ways,
 }: {
   game: GameView;
   me: number;
   mode: Mode;
   onResume: () => void;
+  /** The move that led to this choice can be taken back from here too. */
+  ways: ReturnType<typeof waysBack>;
 }) {
   return (
     <BarFrame name={modeName(game, mode)}>
@@ -221,7 +238,7 @@ export function PausedBar({
       <button className='bar-button confirm resume' onClick={onResume}>
         继续选牌
       </button>
-      <BackButtons />
+      <BackButtons {...ways} />
     </BarFrame>
   );
 }

@@ -114,9 +114,9 @@ describe('computer players and sale inquiries', () => {
     expect(offered(forSale(70))).toBe(70);
   });
 
-  it('stay out when it is worth no more than the ask', () => {
+  it('stay out when the company would bring them next to nothing', () => {
     const late = forSale(300, 10);
-    late.players[0].holdings[0].impairment = 2;
+    late.players[0].holdings[0].impairment = 3;
     expect(offered(late)).toBeNull();
     expect(chooseAction(late)).toEqual({ kind: 'offer', amount: null });
   });

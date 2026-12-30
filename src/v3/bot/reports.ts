@@ -1,4 +1,5 @@
 import { hostileFloor } from '#src/v3/acquire';
+import { cashRate, RATES, yearsLeft } from '#src/v3/bot/cash';
 import { reserveOf } from '#src/v3/bot/reserve';
 import { handValues } from '#src/v3/bot/value';
 import {
@@ -128,17 +129,28 @@ function cellGain(state: GameState, seen: Seen, { industry, direction }: Claim):
   return 0.6 * cheaperPurchase(state, seen, industry) - 2 * own;
 }
 
+/**
+ * What putting a stake down is worth: the money comes back, with what it wins, only at the
+ * settlement, when cash is worth less than now, and nothing at all after the last turn.
+ */
+function stakeWorth(state: GameState, index: number, stake: number, won: number): number {
+  const later = RATES[Math.max(0, yearsLeft(state) - 1)];
+  return (stake + won) * later - stake * cashRate(state, index);
+}
+
 /** Cells left before the end of the track the report moves towards. */
 function cellsLeft(state: GameState, { industry, direction }: Claim): number {
   const multiple = state.multiples[industry];
   return (direction === 'short' ? multiple - P.MMIN : P.MMAX - multiple) / P.MSTEP;
 }
 
-/** Everybody knows this one cannot be real: it was revealed before, or all of them were. */
+/** Everybody knows this one cannot be real: revealed before, as all of them may be, or in the market. */
 function openlyFake(state: GameState, claim: Claim): boolean {
   return (
     state.settledReports.length >= P.REPORTS ||
-    state.settledReports.includes(reportCardId(claim.industry, claim.direction))
+    [...state.settledReports, ...state.driverMarket].includes(
+      reportCardId(claim.industry, claim.direction)
+    )
   );
 }
 
@@ -180,10 +192,11 @@ function bestFollow(state: GameState, seen: Seen, asked: Asked): number | null {
       cellsLeft(state, claim),
       Math.floor((pool + stake) / P.CELL_CASH) - before
     );
+    const won =
+      belief * stake * (expected - 1) - (1 - belief) * stake * P.FOL_LOSE;
     const value =
-      belief * stake * (expected - 1) -
-      (1 - belief) * stake * P.FOL_LOSE +
-      cells * gain -
+      stakeWorth(state, seen.index, stake, won) +
+      cells * gain * cashRate(state, seen.index) -
       FOLLOW_WORTH;
     if (value > (top?.value ?? 0)) top = { stake, value };
   }
@@ -281,10 +294,12 @@ function openingFor(
   const gain = cellGain(state, seenBy(state, index, index, 1), claim);
   const moved = cells * gain;
   const lost = stake * (state.players.length === 2 ? P.OPEN_LOSE2 : P.OPEN_LOSE);
+  const won = holdsIt ? stake * (heads - 1 + P.OPEN_BONUS) : money * P.FOL_LOSE - lost;
+  const worth =
+    stakeWorth(state, index, stake, won) + moved * cashRate(state, index);
   const value = holdsIt
-    ? stake * (heads - 1 + P.OPEN_BONUS) + moved
-    : (money * P.FOL_LOSE - lost + moved) * BLUFF_TRUST +
-      (whim(state, index, claim) - 0.5) * BLUFF_SPREAD;
+    ? worth
+    : worth * BLUFF_TRUST + (whim(state, index, claim) - 0.5) * BLUFF_SPREAD;
   return {
     action: { kind: 'openReport', cardId, ...claim, stake },
     value,
@@ -300,7 +315,7 @@ function openStake(state: GameState, player: Player, index: number): number | un
 /** The report most worth opening now, real or not, or null when none can be. */
 export function reportToOpen(state: GameState, index: number): Opening | null {
   const player = state.players[index];
-  if (state.trigger !== null || player.usedSlots.includes('research')) return null;
+  if (yearsLeft(state) <= 1 || player.usedSlots.includes('research')) return null;
   const stake = openStake(state, player, index);
   if (stake === undefined) return null;
   const free = (['short', 'long'] as const).filter(

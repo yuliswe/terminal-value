@@ -68,12 +68,12 @@ function IndexPage({ onOpen }: { onOpen: (target: HelpTarget) => void }) {
   );
 }
 
-/** The rules of a topic, as its general page shows them in full. */
-function TopicBody({ topic }: { topic: HelpTopicId }) {
+/** The rules of a topic: all of them on its general page, or without what was said already. */
+function TopicBody({ topic, said = [] }: { topic: HelpTopicId; said?: Explained[] }) {
   return (
     <>
       {topic === 'supply' && <ResourceLegend />}
-      {HELP[topic].body.map(paragraph => (
+      {HELP[topic].body.filter(paragraph => !said.includes(paragraph)).map(paragraph => (
         <p key={paragraph}>{paragraph}</p>
       ))}
     </>
@@ -162,7 +162,7 @@ function ThingPage({ topic, about, onOpen }: TopicProps & { about: About }) {
       ))}
       <DetailBox lines={state} />
       <Disclosure title={`通用规则：${rule.title}`}>
-        <TopicBody topic={topic} />
+        <TopicBody topic={topic} said={explain} />
       </Disclosure>
       <Related topic={topic} onOpen={onOpen} />
     </>

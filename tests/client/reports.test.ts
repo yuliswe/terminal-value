@@ -1,7 +1,7 @@
 import { completed, selectable } from '#src/client/v3/select/matching';
 import { modeAllowed, playsIn } from '#src/client/v3/select/mode';
 import { CLAIM_ROWS, openChips, withChip } from '#src/client/v3/select/opening';
-import { finalWarning, playText } from '#src/client/v3/select/playText';
+import { finalWarnings, playText } from '#src/client/v3/select/playText';
 import { reportAbout, revealedText } from '#src/client/v3/reports';
 import type { GameState } from '#src/v3/state';
 import { toView } from '#src/v3/view';
@@ -89,17 +89,15 @@ describe('opening a report', () => {
     expect(ready.map(made => playText({ game: view, me: 0 }, made))).toEqual([
       '起手：做空科技，押 12',
     ]);
-    expect(finalWarning(view, ready)).toBe('确认之后不能撤销');
+    expect(finalWarnings({ game: view, me: 0 }, ready)).toEqual(['要等别的玩家回应，确认之后不能撤销。']);
   });
 
-  it('is not there without a card, without cash or in a last action', () => {
+  it('is not there without a card, or without cash', () => {
     const empty = scenario(2);
     expect(modeAllowed(toView(empty, 0), 'opening')).toBe(false);
     expect(modeAllowed(toView(withHand(3).state, 0), 'opening')).toBe(false);
     const { state } = withHand();
     expect(modeAllowed(toView(state, 0), 'opening')).toBe(true);
-    state.trigger = 1;
-    expect(modeAllowed(toView(state, 0), 'opening')).toBe(false);
   });
 });
 
@@ -144,11 +142,11 @@ describe('selling a company others may offer for', () => {
     give(state, 0, '磐石软件');
     const warning = () => {
       const view = toView(state, 0);
-      return finalWarning(view, completed(playsIn(view, 'exit'), [id('磐石软件')]));
+      return finalWarnings({ game: view, me: 0 }, completed(playsIn(view, 'exit'), [id('磐石软件')]));
     };
-    expect(warning()).toBe('出售磐石软件：先向其他玩家询价，宣布后不能收回。');
+    expect(warning()).toEqual(['出售磐石软件：先向其他玩家询价，宣布后不能收回。']);
     state.players[1].cash = 10;
-    expect(warning()).toBe('');
+    expect(warning()).toEqual([]);
   });
 });
 

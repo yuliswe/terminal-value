@@ -6,8 +6,10 @@ import {
   pickMarket,
   useLender,
 } from '#src/v3/acquire';
+import { answerRaise, buyDirect, placeRaise } from '#src/v3/direct';
+import type { DirectBuy } from '#src/v3/direct';
 import { liquidateCompany, sellCompany } from '#src/v3/exit';
-import { issueDebt, issueEquity, repayDebt } from '#src/v3/finance';
+import { buyBack, issueDebt, issueEquity, repayDebt } from '#src/v3/finance';
 import { chooseSpinout } from '#src/v3/growth';
 import { accelerate, playDriver, useSkill } from '#src/v3/operate';
 import type { DriverPlay, SkillUse } from '#src/v3/operate';
@@ -40,7 +42,7 @@ import { endTurn, passAction } from '#src/v3/turn';
 import type {
   ActionSlot,
   Element,
-  MilestoneId,
+  MarketSection,
   ScoreLine,
   SideId,
   TileId,
@@ -49,11 +51,14 @@ import type {
 /** Things the player whose turn it is may do. */
 export type TurnAction =
   | { kind: 'pass'; slot: ActionSlot }
-  | { kind: 'researchMarket'; marketIndex: number }
+  /** Without a section it is a card of the company section. */
+  | { kind: 'researchMarket'; marketIndex: number; section?: MarketSection }
   | { kind: 'researchDeck' }
   /** 起手: a card face down as a report on an industry, instead of taking cards. */
   | ({ kind: 'openReport' } & ReportOpening)
   | { kind: 'acquire'; cardId: string; illiquidity?: boolean }
+  /** Buys a company at a premium, or a flagship, straight from the market. */
+  | ({ kind: 'buyDirect' } & DirectBuy)
   | { kind: 'hostile'; owner: number; cardId: string; offer: number }
   /** Swaps a 恶意收购 card for a new driver card, outside the five actions. */
   | { kind: 'discardRaid' }
@@ -63,6 +68,8 @@ export type TurnAction =
   | { kind: 'issueDebt'; cardId: string }
   | { kind: 'issueEquity'; cardId: string }
   | { kind: 'repay'; cardId: string }
+  /** 回购: takes one dilution marker off a company; `pillSide` picks when both sides lie there. */
+  | { kind: 'buyback'; cardId: string; pillSide?: boolean }
   | {
       kind: 'sell';
       cardId: string;
@@ -81,13 +88,15 @@ export type TurnAction =
   | { kind: 'cancelOrder'; cardId: string; need: Element }
   /** 破产重组: start again from nothing, instead of an action. */
   | { kind: 'reorganize' }
-  | { kind: 'endTurn'; claim?: MilestoneId };
+  | { kind: 'endTurn' };
 
 /** Answers to the decision the game is waiting for. */
 export type DecisionAction =
   | { kind: 'founder'; cardId: string }
   | { kind: 'bid'; amount: number | null }
   | { kind: 'answerBid'; match: boolean }
+  | { kind: 'raise'; amount: number | null }
+  | { kind: 'answerRaise'; match: boolean }
   | { kind: 'keep'; cardIds: string[] }
   | { kind: 'follow'; amount: number | null }
   | { kind: 'offer'; amount: number | null }
@@ -111,6 +120,8 @@ const ANSWERS: Record<DecisionAction['kind'], DecisionKind> = {
   founder: 'founder',
   bid: 'bid',
   answerBid: 'answerBid',
+  raise: 'raise',
+  answerRaise: 'answerRaise',
   keep: 'keep',
   follow: 'follow',
   offer: 'offer',
@@ -146,6 +157,10 @@ function answer(state: GameState, action: DecisionAction): void {
       return placeBid(state, action.amount);
     case 'answerBid':
       return answerBid(state, action.match);
+    case 'raise':
+      return placeRaise(state, action.amount);
+    case 'answerRaise':
+      return answerRaise(state, action.match);
     case 'keep':
       return keepCards(state, action.cardIds);
     case 'follow':
@@ -182,7 +197,7 @@ function act(state: GameState, index: number, action: TurnAction): void {
     case 'pass':
       return passAction(state, index, action.slot);
     case 'researchMarket':
-      return researchMarket(state, index, action.marketIndex);
+      return researchMarket(state, index, action.marketIndex, action.section);
     case 'researchDeck':
       return researchDeck(state, index);
     case 'openReport':
@@ -191,6 +206,8 @@ function act(state: GameState, index: number, action: TurnAction): void {
       return reorganize(state, index);
     case 'acquire':
       return acquireFromHand(state, index, action.cardId, action.illiquidity);
+    case 'buyDirect':
+      return buyDirect(state, index, action);
     case 'hostile':
       return hostileOffer(state, index, action);
     case 'discardRaid':
@@ -207,6 +224,8 @@ function act(state: GameState, index: number, action: TurnAction): void {
       return issueEquity(state, index, action.cardId);
     case 'repay':
       return repayDebt(state, index, action.cardId);
+    case 'buyback':
+      return buyBack(state, index, action.cardId, action.pillSide);
     case 'sell':
       return sellCompany(state, index, action.cardId, action.controlPremium);
     case 'liquidate':
@@ -216,8 +235,13 @@ function act(state: GameState, index: number, action: TurnAction): void {
     case 'cancelOrder':
       return cancelOrder(state, index, action.cardId, action.need);
     case 'endTurn':
-      return endTurn(state, index, action.claim);
+      return endTurn(state, index);
   }
+}
+
+/** A copy that can be changed. What is only ever added to, never changed, is shared with it. */
+function copyOf({ log, steps, ...rest }: GameState): GameState {
+  return { ...structuredClone(rest), log: [...log], steps: [...steps] };
 }
 
 function perform(
@@ -225,7 +249,7 @@ function perform(
   playerIndex: number,
   action: Action
 ): GameState {
-  const state = structuredClone(current);
+  const state = copyOf(current);
   if (isAnswer(action)) {
     const [decision] = state.pending;
     if (decision?.kind !== ANSWERS[action.kind])
@@ -258,7 +282,7 @@ function revealed(before: GameState, after: GameState): boolean {
     before.rng !== after.rng ||
     before.driverDeck.length !== after.driverDeck.length ||
     before.companyDeck.length !== after.companyDeck.length ||
-    before.milestoneDeck.length !== after.milestoneDeck.length
+    before.flagshipDeck.length !== after.flagshipDeck.length
   );
 }
 
@@ -269,8 +293,7 @@ function sameTurn(before: GameState, after: GameState): boolean {
   return (
     before.turn?.playerIndex === after.turn?.playerIndex &&
     before.turnNumber === after.turnNumber &&
-    before.year === after.year &&
-    before.finalQueue.length === after.finalQueue.length
+    before.year === after.year
   );
 }
 
@@ -282,6 +305,38 @@ function startHistory(state: GameState, checkpoint: string | null): void {
   state.canRestart = false;
 }
 
+/**
+ * Why a move cannot be taken back: another player has to answer, a card was drawn or turned
+ * up, the rules say so, the turn went on, it answered a decision that was final already, or
+ * the game ended.
+ */
+export type FinalReason = 'others' | 'cards' | 'rule' | 'turn' | 'answer' | 'over';
+
+/** An action as it is offered to a player, saying beforehand when it would be final. */
+export type Offered = Action & { final?: FinalReason };
+
+/**
+ * Why the move that led from one state to the other cannot be taken back, or null when it
+ * can. A choice the game then asks of the same player takes nothing away: it is theirs to
+ * make and they have learnt nothing new.
+ */
+export function whyFinal(
+  before: GameState,
+  after: GameState,
+  playerIndex: number,
+  kind: Action['kind']
+): FinalReason | null {
+  if (after.phase !== 'playing') return 'over';
+  if (after.pending.some(decision => decision.playerIndex !== playerIndex))
+    return 'others';
+  if (FINAL.has(kind)) return 'rule';
+  if (revealed(before, after)) return 'cards';
+  if (!sameTurn(before, after) || after.turn?.playerIndex !== playerIndex)
+    return 'turn';
+  // An answer to a decision that itself came out of something final.
+  return before.checkpoint === null && before.pending.length > 0 ? 'answer' : null;
+}
+
 /** Remembers the move just made, or moves the checkpoint up when it cannot be undone. */
 function recordStep(
   before: GameState,
@@ -289,23 +344,16 @@ function recordStep(
   playerIndex: number,
   { kind }: Action
 ): void {
-  if (after.phase !== 'playing' || after.pending.length > 0) {
-    startHistory(after, null);
+  if (whyFinal(before, after, playerIndex, kind) === null) {
+    // A game that never marked where the turn began begins its history here.
+    after.checkpoint = before.checkpoint ?? snapshot(before);
+    after.steps = [...before.steps, snapshot(before)];
+    after.canUndo = true;
+    after.canRestart = true;
     return;
   }
-  const final =
-    before.checkpoint === null ||
-    FINAL.has(kind) ||
-    !sameTurn(before, after) ||
-    revealed(before, after) ||
-    after.turn?.playerIndex !== playerIndex;
-  if (final) {
-    startHistory(after, snapshot(after));
-    return;
-  }
-  after.steps = [...before.steps, snapshot(before)];
-  after.canUndo = true;
-  after.canRestart = true;
+  const waiting = after.phase !== 'playing' || after.pending.length > 0;
+  startHistory(after, waiting ? null : snapshot(after));
 }
 
 /** Takes back the last move, or all of them since the checkpoint. */
@@ -314,7 +362,9 @@ function goBack(
   playerIndex: number,
   { kind }: BackAction
 ): GameState {
-  if (state.turn?.playerIndex !== playerIndex || state.pending.length > 0)
+  // A choice the game asks of the player whose turn it is can be taken back like a move.
+  const others = state.pending.some(decision => decision.playerIndex !== playerIndex);
+  if (state.turn?.playerIndex !== playerIndex || others)
     throw new Error('Not your turn');
   const { checkpoint } = state;
   const steps = kind === 'undo' ? state.steps.slice(0, -1) : [];

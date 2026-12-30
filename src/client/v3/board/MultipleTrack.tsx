@@ -9,7 +9,6 @@ import type { Industry } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 function gapLine(game: GameView, industry: Industry): string {
-  if (game.trigger !== null) return '终局已经触发，倍数不再变动。';
   const gap = game.multiples[industry] - game.bases[industry];
   if (gap === 0) return '它正在基准上，均值回归不会移动它。';
   return gap > 0

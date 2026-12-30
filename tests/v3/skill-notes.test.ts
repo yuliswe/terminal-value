@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import notes from '#docs/v3-skill-notes.json';
 import { companyNamed, driverSpecOf } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
+import { P } from '#src/v3/data/params';
 import { MACROS } from '#src/v3/data/macros';
 import type { Action } from '#src/v3/game';
 import { legalOptions } from '#src/v3/options';
@@ -422,7 +423,7 @@ describe('skill notes: what is written about active skills', () => {
     says('turn', 8, 84);
   });
 
-  it('mgmt and buyback raise the terminal value of a company with a cash flow of 10', () => {
+  it('mgmt raises the terminal value of a company with a cash flow of 10', () => {
     const state = scenario(2);
     own(state, 'mgmt');
     const heavy = own(state, 'util', { debt: 1 });
@@ -443,18 +444,6 @@ describe('skill notes: what is written about active skills', () => {
     const rate = (s: GameState, holding: Holding): number =>
       interestPerMarker(s, s.players[0], holding);
     expect(rate(state, heavy) - rate(after, moved)).toBe(1);
-    const other = scenario(2);
-    own(other, 'buyback');
-    const bank = own(other, 'license', { diluted: true });
-    expect(value(other, bank)).toBe(60);
-    const bought = act(other, {
-      kind: 'useSkill',
-      cardId: id('四方包装'),
-      target: bank.cardId,
-    });
-    expect(value(bought, bought.players[0].holdings[1])).toBe(90);
-    expect(gained(other, bought)).toBe(-15);
-    says('buyback', 60, 90);
   });
 });
 
@@ -528,8 +517,7 @@ describe('skill notes: what is written about the yearly cash', () => {
         const trait = traitIncome(state, 0, state.players[0].holdings[0]);
         // Always a second year: later ones stop to ask for a philosophy tile.
         state = settle(state);
-        const interest = Math.floor(before / 20);
-        cash.push(state.players[0].cash - before - paid - trait - interest);
+        cash.push(state.players[0].cash - before - paid - trait);
         flows.push(cashFlowOf(state.players[0], state.players[0].holdings[0]));
       }
       return { flows, cash };
@@ -544,12 +532,7 @@ describe('skill notes: what is written about the yearly cash', () => {
     expect(settle(state).players[0].holdings[0].impairment).toBe(2);
   });
 
-  it('float adds 3 to the interest and rating takes 3 off what is owed', () => {
-    const state = scenario(2, 60);
-    const holding = own(state, 'float');
-    const income = yearIncome(state, 0, holding);
-    expect(gained(state, settle(state)) - income).toBe(6);
-    says('float', 60, 3, 6);
+  it('rating takes 3 off what is owed', () => {
     const other = scenario(2);
     debt(other);
     expect(interestDue(other, other.players[0])).toBe(4);
@@ -589,7 +572,7 @@ describe('skill notes: what is written about financing and the other players', (
     expect(equityProceeds(state, seat, bike)).toBe(25);
     says('roadshow', 21, 25);
     own(state, 'costLead');
-    expect([driverCost(seat, 10), driverCost(seat, 8), driverCost(seat, 0)]).toEqual([8, 6, 0]);
+    expect([10, 8, 0].map(cost => driverCost(state, seat, cost))).toEqual([8, 6, 0]);
     says('costLead', 10, 8, 6);
   });
 
@@ -769,7 +752,7 @@ describe('skill notes: limits, and what an ordinary company does', () => {
   });
 
   it('once a year and once a game', () => {
-    const active: SkillId[] = ['analyst', 'liqdiv', 'wc', 'launch', 'pledge', 'mgmt', 'buyback'];
+    const active: SkillId[] = ['analyst', 'liqdiv', 'wc', 'launch', 'pledge', 'mgmt'];
     const once: SkillId[] = ['slb', 'securitize'];
     for (const skill of [...active, ...once]) {
       const state = scenario(2);
@@ -795,10 +778,22 @@ describe('skill notes: limits, and what an ordinary company does', () => {
   });
 });
 
+const SKILLS = COMPANIES.flatMap(({ skill }) => (skill === 'link' ? [] : [skill]));
+
+describe('skill notes: the two whose rule changed', () => {
+  it('quote the numbers of the engine', () => {
+    expect(notes['float'].card).toContain(`多得 ${P.FLOAT_CASH} 现金`);
+    expect(notes['buyback'].card).toContain(`少付 ${P.BB_CUT} 现金，最低付 ${P.BB_MIN}`);
+    // 10 × (10 − 1 − 3) with the marker, 10 × 9 without.
+    expect(notes['buyback'].example).toContain('10 × 6 = 60');
+    expect(10 * (P.TB - 1 - P.DIL_TM)).toBe(60);
+  });
+});
+
 describe('skill notes: every entry with a number', () => {
   it('is named in a check of this file', () => {
     const file = readFileSync('tests/v3/skill-notes.test.ts', 'utf8');
-    const numbered = COMPANIES.map(({ skill }) => skill).filter(skill =>
+    const numbered = SKILLS.filter(skill =>
       /\d/.test(notes[skill].card + notes[skill].example)
     );
     const unnamed = numbered.filter(skill => !file.includes(`'${skill}'`));
@@ -818,7 +813,7 @@ describe('skill notes: numbers quoted from the card', () => {
     ];
     /** Examples about another company's card, checked above. */
     const elsewhere = ['supplier', 'spill', 'incubator', 'distress', 'cross'];
-    for (const { skill } of COMPANIES)
+    for (const skill of SKILLS)
       for (const [pattern, printed] of quotes) {
         const said = pattern.exec(notes[skill].example)?.[1];
         if (said && !elsewhere.includes(skill))

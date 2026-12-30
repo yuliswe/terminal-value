@@ -1,10 +1,10 @@
 import { P } from '#src/v3/data/params';
 import { note } from '#src/v3/effects';
-import { claimMilestone } from '#src/v3/milestones';
+import { checkMilestones } from '#src/v3/milestones';
 import { beginSettlement } from '#src/v3/settlement';
 import { newTurn } from '#src/v3/state';
 import type { GameState, Turn } from '#src/v3/state';
-import type { ActionSlot, MilestoneId, Player } from '#src/v3/types';
+import type { ActionSlot, Player } from '#src/v3/types';
 
 const SLOT_NAME: Record<ActionSlot, string> = {
   research: '调研',
@@ -29,10 +29,7 @@ export function currentPlayer(state: GameState): Player {
   return state.players[state.turn.playerIndex];
 }
 
-/**
- * Spends this turn on an action. Each action can be chosen once a year; in the last
- * action after the end is triggered any of the five may be chosen again.
- */
+/** Spends this turn on an action. Each action can be chosen once a year. */
 export function claimSlot(
   state: GameState,
   playerIndex: number,
@@ -43,13 +40,20 @@ export function claimSlot(
   if (turn.slot !== null)
     throw new Error('You have already taken your action this turn');
   const player = state.players[playerIndex];
-  if (state.trigger === null) {
-    if (player.usedSlots.includes(slot))
-      throw new Error(`You have already used ${SLOT_NAME[slot]} this year`);
-    player.usedSlots.push(slot);
-  }
+  if (player.usedSlots.includes(slot))
+    throw new Error(`You have already used ${SLOT_NAME[slot]} this year`);
+  player.usedSlots.push(slot);
   turn.slot = slot;
   return turn;
+}
+
+/** Takes the disc back off the action this turn was spent on, as if it had not been started. */
+export function releaseSlot(state: GameState, playerIndex: number): void {
+  const turn = turnOf(state, playerIndex);
+  const player = state.players[playerIndex];
+  player.usedSlots = player.usedSlots.filter(slot => slot !== turn.slot);
+  turn.slot = null;
+  turn.closed = false;
 }
 
 /** Puts the action disc on a slot and does nothing with it. */
@@ -64,12 +68,6 @@ export function passAction(
   note(state, playerIndex, `在「${SLOT_NAME[slot]}」上空过`);
 }
 
-function finish(state: GameState): void {
-  state.phase = 'finished';
-  state.turn = null;
-  note(state, null, '游戏结束，开始算分', 'system');
-}
-
 /** Whether the player has an action disc left to place this year. */
 export function hasDisc(player: Player): boolean {
   return player.usedSlots.length < P.NACT;
@@ -82,13 +80,7 @@ function seatToMove(state: GameState): Player {
 
 function nextTurn(state: GameState): void {
   const count = state.players.length;
-  if (state.trigger !== null) {
-    const next = state.finalQueue.shift();
-    if (next === undefined) finish(state);
-    else state.turn = newTurn(next);
-    return;
-  }
-  // A player who bought a company in a sale inquiry has already spent the disc of a turn.
+  // A player who bought a company in another player's turn has already spent the disc of a turn.
   do {
     state.turnNumber += 1;
   } while (state.turnNumber < P.NACT * count && !hasDisc(seatToMove(state)));
@@ -96,15 +88,11 @@ function nextTurn(state: GameState): void {
   else state.turn = newTurn((state.startIndex + state.turnNumber) % count);
 }
 
-/** Ends the turn, optionally taking one milestone first, and passes play on. */
-export function endTurn(
-  state: GameState,
-  playerIndex: number,
-  claim?: MilestoneId
-): void {
+/** Ends the turn: the milestones met by now are unlocked, and play passes on. */
+export function endTurn(state: GameState, playerIndex: number): void {
   const turn = turnOf(state, playerIndex);
   if (turn.slot === null)
     throw new Error('Take an action, or pass on one, before ending your turn');
-  if (claim) claimMilestone(state, playerIndex, claim);
+  checkMilestones(state, playerIndex);
   nextTurn(state);
 }

@@ -6,6 +6,10 @@ export type PickLook = 'dim' | 'open' | 'chosen';
 export type Picking = {
   lookOf: (cardId: string) => PickLook;
   toggle: (cardId: string) => void;
+  /** Why a greyed card cannot be chosen; missing where nothing is said about that. */
+  whyNot?: (cardId: string) => string;
+  /** A greyed card was tapped: say why. */
+  refuse?: (cardId: string) => void;
 };
 
 /** Null while the cards are only there to be read. */
@@ -18,7 +22,8 @@ export function usePicking(): Picking | null {
 export function pickingFrom(
   open: Set<string>,
   chosen: string[],
-  toggle: (cardId: string) => void
+  toggle: (cardId: string) => void,
+  refusals: Pick<Picking, 'whyNot' | 'refuse'> = {}
 ): Picking {
   return {
     lookOf: cardId => {
@@ -26,5 +31,6 @@ export function pickingFrom(
       return open.has(cardId) ? 'open' : 'dim';
     },
     toggle,
+    ...refusals,
   };
 }

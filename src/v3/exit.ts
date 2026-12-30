@@ -2,7 +2,7 @@ import { companyOf } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
 import { holdingOf, nameOf, oweShortfall } from '#src/v3/effects';
 import { playSideCard, sideCardCost } from '#src/v3/acquire';
-import { liquidateHolding } from '#src/v3/leaving';
+import { allowPurchase, liquidateHolding } from '#src/v3/leaving';
 import {
   askOf,
   hasRoom,
@@ -44,7 +44,7 @@ function openExit(
 
 /**
  * Announces a sale. Other players may offer more than the bank would pay; when nobody can,
- * or in the last action after the end is triggered, the bank buys it at once.
+ * the bank buys it at once.
  */
 export function sellCompany(
   state: GameState,
@@ -63,7 +63,7 @@ export function sellCompany(
     throw new Error('A company with a sale base of 0 can only be liquidated');
   if (controlPremium && state.multiples[industry] >= P.MMAX)
     throw new Error('The multiple cannot be read any higher');
-  if (controlPremium && sideCardCost(player, 'ctrl') > player.cash)
+  if (controlPremium && sideCardCost(state, player, 'ctrl') > player.cash)
     throw new Error('Not enough cash');
   const turn = claimSlot(state, playerIndex, 'exit');
   turn.closed = true;
@@ -89,5 +89,5 @@ export function liquidateCompany(
   countExit(player, cardId);
   liquidateHolding(state, playerIndex, cardId);
   oweShortfall(player);
-  turn.freeAcquire = wasFull || shell || hasSide(player, 'K');
+  allowPurchase(turn, player, wasFull || shell || hasSide(player, 'K'));
 }

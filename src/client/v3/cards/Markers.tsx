@@ -5,8 +5,10 @@ import type { HelpTopicId } from '#src/client/help/topics';
 import {
   debtDetail,
   dilutionDetail,
+  linkWork,
   type Owned,
 } from '#src/client/v3/cards/companyDetail';
+import { linkedAbout } from '#src/client/v3/cards/companyAbout';
 import { PLAYER_COLORS } from '#src/client/v3/labels';
 import { orderWith } from '#src/client/v3/table';
 import { companyOf } from '#src/v3/cards';
@@ -55,6 +57,18 @@ function flowMarkers({ holding }: Owned): MaybeMarker[] {
       ],
     },
   ];
+}
+
+/** What a flagship is doing for the company: not a marker on the card, but shown as one. */
+function LinkTag({ owned }: { owned: Owned }) {
+  const link = linkWork(owned);
+  if (!link) return null;
+  return (
+    <Help topic='flagship' className='marker linked' about={linkedAbout(link)}>
+      联动 +{link.cash}
+      {link.risk > 0 && ` 风险 −${link.risk}`}
+    </Help>
+  );
 }
 
 /** Markers from financing, takeovers, and what protects the company. */
@@ -122,18 +136,6 @@ function usedMarkers({ holding }: Owned): MaybeMarker[] {
       named: '再投资免费',
       means: MARKER_ABOUT.freeReinvest,
     },
-    holding.skillUsedThisYear && {
-      topic: 'skill',
-      text: '技能今年已用',
-      named: '技能今年已用',
-      means: MARKER_ABOUT.skillUsed,
-    },
-    holding.onceUsed && {
-      topic: 'skill',
-      text: '整局一次已用',
-      named: '整局一次已用',
-      means: MARKER_ABOUT.onceUsed,
-    },
   ];
 }
 
@@ -148,6 +150,7 @@ export function Markers({ game, owned }: { game: GameView; owned: Owned }) {
   ].filter((marker): marker is Marker => marker !== false);
   return (
     <div className='markers'>
+      <LinkTag owned={owned} />
       {markers.map(({ topic, text, look, style, means, named, state }) => (
         <Help
           key={text}

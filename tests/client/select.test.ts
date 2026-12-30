@@ -16,9 +16,11 @@ import {
   startingMode,
 } from '#src/client/v3/select/mode';
 import { cardSets } from '#src/client/v3/select/plays';
-import { finalWarning, playText } from '#src/client/v3/select/playText';
+import { finalWarnings, playText } from '#src/client/v3/select/playText';
+import { whyNot } from '#src/client/v3/select/whyNot';
 import { undoneMode } from '#src/client/v3/select/undone';
 import { pillMarkersFor } from '#src/v3/acquire';
+import type { MilestoneId } from '#src/v3/types';
 import type { GameState } from '#src/v3/state';
 import { type GameView, toView } from '#src/v3/view';
 import { playRandomly } from '#tests/v3/playRandomly';
@@ -27,9 +29,13 @@ import {
   dealDriver,
   give,
   id,
+  play,
   scenario,
+  showDriver,
+  showFlagship,
   showInMarket,
   step,
+  withSides,
 } from '#tests/v3/scenario';
 
 const plays = [
@@ -164,6 +170,82 @@ describe('the moves of each mode', () => {
     expect(texts(toView(state, 0), 'acquire', [target.cardId, raid])).toHaveLength(2);
   });
 
+  it('researches a driver card of the market, and says why a flagship cannot be', () => {
+    const state = scenario(2);
+    const driver = showDriver(state, 1, 'moat');
+    const flagship = showFlagship(state, 0, '万家零售');
+    const view = toView(state, 0);
+    expect([...openIn(state, 'research')]).toEqual([driver]);
+    expect(texts(view, 'research', [driver])).toEqual(['调研：拿走「护城河」']);
+    expect(whyNot(view, 'research', [], flagship)).toBe(
+      '万家零售现在不能选。龙头不能用调研拿，只能在收购时当场买。'
+    );
+  });
+
+  it('buys a flagship, and a company of the market once that is unlocked', () => {
+    const state = scenario(2, 300);
+    const flagship = showFlagship(state, 0, '万家零售');
+    const company = showInMarket(state, 0, '精工轴承');
+    const card = dealDriver(state, 0, 'illiq');
+    expect([...openIn(state, 'acquire')].sort()).toEqual([card, flagship].sort());
+    state.players[0].milestones = ['tripod'];
+    expect([...openIn(state, 'acquire')].sort()).toEqual([card, company, flagship].sort());
+    const view = toView(state, 0);
+    expect(texts(view, 'acquire', [flagship])).toEqual(['收购龙头万家零售']);
+    expect(texts(view, 'acquire', [card, flagship])).toEqual(['用「流动性折价」收购龙头万家零售']);
+    expect(texts(view, 'acquire', [company])).toEqual(['溢价收购精工轴承']);
+    expect(texts(view, 'acquire', [company, card])).toEqual(['用「流动性折价」溢价收购精工轴承']);
+  });
+
+  it('spends the purchase after an exit on what the rewards of the player allow', () => {
+    const after = (milestones: MilestoneId[]) => {
+      const state = scenario(2, 300);
+      state.players[1].cash = 0;
+      state.players[0].milestones = milestones;
+      withSides(state, 0, 'K');
+      const sold = give(state, 0, '磐石软件');
+      const cards = [
+        dealCompany(state, 0, '江南银行'),
+        showFlagship(state, 0, '万家零售'),
+        showInMarket(state, 0, '精工轴承'),
+      ];
+      const open = openIn(step(state, { kind: 'sell', cardId: sold.cardId }), 'exit');
+      return cards.map(cardId => open.has(cardId));
+    };
+    expect(after([])).toEqual([true, false, false]);
+    expect(after(['tripod'])).toEqual([true, false, false]);
+    expect(after(['exits'])).toEqual([true, true, false]);
+    expect(after(['exits', 'tripod'])).toEqual([true, true, true]);
+  });
+
+  it('has a button for each side a marker can be bought back on', () => {
+    const state = scenario(2, 300);
+    const both = give(state, 0, '精工轴承', { diluted: true, pillMarkers: 1 });
+    const pill = give(state, 0, '磐石软件', { pillMarkers: 1 });
+    const view = toView(state, 0);
+    const buybacks = (cardId: string) =>
+      texts(view, 'finance', [cardId]).filter(text => text.startsWith('回购'));
+    expect(buybacks(both.cardId)).toEqual(['回购 精工轴承 的稀释标记', '回购 精工轴承 的毒丸标记']);
+    expect(buybacks(pill.cardId)).toEqual(['回购 磐石软件']);
+  });
+
+  it('plays a third driver card once that is unlocked, and says what it costs more', () => {
+    const state = scenario(2, 100);
+    state.players[0].milestones = ['lean'];
+    const target = give(state, 0, '磐石软件').cardId;
+    const cards = [0, 1, 2].map(() => dealDriver(state, 0, 'margin'));
+    const text = (now: GameState, card: string) =>
+      texts(toView(now, 0), 'operate', [card, target]);
+    expect(text(state, cards[0])).toEqual(['打出「提升利润率」用在磐石软件']);
+    const two = play(
+      state,
+      ...cards.slice(0, 2).map(cardId => ({ kind: 'playDriver' as const, cardId, target }))
+    );
+    expect(text(two, cards[2])).toEqual(['打出「提升利润率」用在磐石软件（多付 4）']);
+    two.players[0].milestones = [];
+    expect(text(two, cards[2])).toEqual([]);
+  });
+
   it('has a button without a card for drawing and passing', () => {
     const state = scenario(2);
     const card = showInMarket(state, 0, '黑石煤业');
@@ -231,8 +313,10 @@ describe('what the buttons say', () => {
     showInMarket(state, 0, '黑石煤业');
     const view = toView(state, 0);
     const warned = (mode: Mode, cardId: string) =>
-      finalWarning(view, completed(playsIn(view, mode), [cardId]));
+      finalWarnings({ game: view, me: 0 }, completed(playsIn(view, mode), [cardId])).join('');
     expect(warned('exit', axle.cardId)).toBe('');
+    // Nothing chosen yet: nothing to warn about.
+    expect(finalWarnings({ game: view, me: 0 }, [])).toEqual([]);
     expect(warned('research', view.market[0]!)).toContain('不能撤销');
   });
 
@@ -242,6 +326,7 @@ describe('what the buttons say', () => {
       'endTurn', 'discardRaid', 'bid', 'answerBid', 'takeover', 'reinvest',
       'finishReinvest', 'tile', 'openReport', 'follow', 'offer', 'pickOffer',
       'reorganize', 'reorgBuy',
+      'raise', 'answerRaise',
     ]);
     playRandomly(3, 12, state => {
       const [decision] = state.pending;
@@ -252,15 +337,19 @@ describe('what the buttons say', () => {
       for (const action of view.options) {
         if (formed.has(action.kind)) continue;
         const text = playText({ game: view, me: seat }, { action });
-        if (!text || /undefined|null|得 |付 |分数|倍数/.test(text))
+        if (!text || /undefined|null|得 |(?<!多)付 |分数|倍数/.test(text))
           throw new Error(`${action.kind}: ${text}`);
-        if (/\d/.test(text) && !['researchDeck', 'useSkill', 'hostile'].includes(action.kind))
+        if (/\d/.test(text) && !['researchDeck', 'useSkill', 'hostile'].includes(action.kind) && !text.endsWith('（多付 4）'))
           throw new Error(`a number in ${text}`);
         for (const set of cardSets(view, action))
           if (set.length === 0 && !plain.has(action.kind))
             throw new Error(`no card for ${action.kind}`);
-        // Two copies of a driver card make two moves that are really one.
-        const move = JSON.stringify(action).replace(/(d-\w+)-\d/g, '$1');
+        // Two copies of a driver card, in hand or in the market, make two moves that are really one.
+        const named =
+          action.kind === 'researchMarket' && action.section === 'drivers'
+            ? view.driverMarket[action.marketIndex]
+            : JSON.stringify(action);
+        const move = (named ?? '').replace(/(d-\w+)-\d/g, '$1');
         if ((said.get(text) ?? move) !== move) throw new Error(`two moves say ${text}`);
         said.set(text, move);
       }

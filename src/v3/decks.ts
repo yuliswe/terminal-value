@@ -1,6 +1,5 @@
 import { shuffled } from '#src/v3/rng';
 import type { GameState } from '#src/v3/state';
-import type { MilestoneId } from '#src/v3/types';
 
 function refill<T>(
   state: GameState,
@@ -26,11 +25,4 @@ export function drawDriver(state: GameState): string | null {
   state.driverDeck = piles.deck;
   state.driverDiscard = piles.discard;
   return state.driverDeck.pop() ?? null;
-}
-
-export function drawMilestone(state: GameState): MilestoneId | null {
-  const piles = refill(state, state.milestoneDeck, state.milestoneDiscard);
-  state.milestoneDeck = piles.deck;
-  state.milestoneDiscard = piles.discard;
-  return state.milestoneDeck.pop() ?? null;
 }

@@ -1,119 +1,118 @@
 import { finalScores } from '#src/v3/game';
+import { P } from '#src/v3/data/params';
 import { scoreOf } from '#src/v3/rules';
-import {
-  dealCompany,
-  dealDriver,
-  give,
-  id,
-  play,
-  scenario,
-  showMilestones,
-  step,
-} from '#tests/v3/scenario';
+import type { GameState } from '#src/v3/state';
+import { give, scenario, settle, showFlagship, withSides } from '#tests/v3/scenario';
 
-describe('milestones', () => {
-  it('are taken at the end of your own turn, one a turn, when every condition holds', () => {
-    const start = scenario(3, 230);
-    showMilestones(start, 'capital', 'scale');
-    const acted = step(start, { kind: 'pass', slot: 'research' });
-    expect(() => step(acted, { kind: 'endTurn', claim: 'scale' })).toThrow('every condition');
-    expect(() => step(acted, { kind: 'endTurn', claim: 'cow' })).toThrow('not on the table');
-    const state = step(acted, { kind: 'endTurn', claim: 'capital' });
-    expect(state.players[0].milestones).toEqual(['capital']);
-    expect(state.milestoneRow).toHaveLength(2);
-    expect(state.milestoneRow).not.toContain('capital');
-    expect(state.milestoneRow[0]).toBe('scale');
-    expect(scoreOf(state, 0).total).toBe(230 + 25);
-    expect(state.trigger).toBeNull();
+/** Runs a test with another score line; the parameters are plain data. */
+function withLine(line: number, run: () => void): void {
+  const lines = P.END_SCORE as unknown as number[];
+  const before = [...lines];
+  lines.fill(line);
+  try {
+    run();
+  } finally {
+    before.forEach((value, at) => (lines[at] = value));
+  }
+}
+
+const said = (state: GameState): string[] => state.log.map(entry => entry.text);
+
+describe('the value of the portfolio', () => {
+  it('leaves out cash, what is owed and milestones', () => {
+    const state = scenario(2, 500);
+    give(state, 0, '磐石软件', { debt: 1 });
+    const { total } = scoreOf(state, 0);
+    // 7 × 9 less one debt marker.
+    expect(total).toBe(63 - 20);
+    state.players[0].cash = 0;
+    state.players[0].owed = 30;
+    state.players[0].milestones = ['chain', 'exits', 'lean'];
+    expect(scoreOf(state, 0).total).toBe(total);
+    state.players[0].reorgs = 1;
+    expect(scoreOf(state, 0).total).toBe(total - 30);
   });
 
-  it('cannot be taken before acting, and need not be taken at all', () => {
-    const start = scenario(2, 230);
-    showMilestones(start, 'capital');
-    expect(() => step(start, { kind: 'endTurn', claim: 'capital' })).toThrow('before ending');
-    const state = play(start, { kind: 'pass', slot: 'research' }, { kind: 'endTurn' });
-    expect(state.milestoneRow).toEqual(['capital']);
+  it('scores a company bought in the last year like any other', () => {
+    const state = scenario(2);
+    give(state, 0, '磐石软件', { isNew: true, age: 0, pricePaid: 20 });
+    expect(scoreOf(state, 0).companies[0].value).toBe(63);
+  });
+
+  it('gives 长线派 15 for a company held through four settlements', () => {
+    const state = scenario(2);
+    give(state, 0, '磐石软件', { age: 4 });
+    give(state, 0, '泰和保险', { age: 3 });
+    const before = scoreOf(state, 0).total;
+    withSides(state, 0, 'LONG');
+    expect(scoreOf(state, 0).total).toBe(before + 15);
+  });
+
+  it('decides a draw by cash, and only a draw', () => {
+    const state = scenario(3, 10);
+    give(state, 0, '磐石软件');
+    give(state, 1, '金石信托', { riskMod: 1 });
+    state.players[1].cash = 11;
+    state.players[2].cash = 900;
+    const order = finalScores(state).map(line => line.playerIndex);
+    expect(order).toEqual([1, 0, 2]);
   });
 });
 
 describe('the end of the game', () => {
-  function nearTheEnd() {
-    const start = scenario(3, 230);
-    showMilestones(start, 'capital', 'scale');
-    start.milestoneDeck = start.milestoneDeck.filter(m => m !== 'cow' && m !== 'steady');
-    start.players[0].milestones = ['cow', 'steady'];
-    start.players[1].usedSlots = ['acquire'];
-    return play(
-      start,
-      { kind: 'pass', slot: 'research' },
-      { kind: 'endTurn', claim: 'capital' }
-    );
-  }
-
-  it('is triggered by a player’s third milestone; everyone else gets one more action', () => {
-    const state = nearTheEnd();
-    expect(state.trigger).toBe(0);
-    expect(state.turn?.playerIndex).toBe(1);
-    expect(state.finalQueue).toEqual([2]);
-    expect(state.phase).toBe('playing');
-  });
-
-  it('lets the last action reuse a slot and no longer moves the multiples', () => {
-    const start = nearTheEnd();
-    dealCompany(start, 1, '微光芯片');
-    const bought = step(start, { kind: 'acquire', cardId: id('微光芯片') });
-    expect(bought.multiples.T).toBe(9);
-    expect(bought.players[1].usedSlots).toEqual(['acquire']);
-    const last = step(bought, { kind: 'endTurn' });
-    expect(last.turn?.playerIndex).toBe(2);
-    const over = play(last, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
+  it('comes after the tenth settlement whatever the scores', () => {
+    const over = settle(scenario(2), 10);
     expect(over.phase).toBe('finished');
-    expect(over.year).toBe(1);
-    // Bought in the year the end was triggered: scored at what was paid, less nothing.
-    const line = scoreOf(over, 1);
-    expect(line.companies[0]).toMatchObject({ atCost: true, value: 36 });
-    expect(line.total).toBe(230 - 36 + 5 + 36);
-    expect(finalScores(over)[0].playerIndex).toBe(0);
+    expect(over.year).toBe(10);
+    expect(said(over)).toContain('第 10 年结束，开始算分');
   });
 
-  it('comes after the second milestone with two players', () => {
-    const start = scenario(2, 230);
-    showMilestones(start, 'capital');
-    start.milestoneDeck = start.milestoneDeck.filter(m => m !== 'cow');
-    start.players[0].milestones = ['cow'];
-    const state = play(
-      start,
-      { kind: 'pass', slot: 'research' },
-      { kind: 'endTurn', claim: 'capital' }
-    );
-    expect(state.trigger).toBe(0);
-    expect(state.finalQueue).toEqual([]);
-    const over = play(state, { kind: 'pass', slot: 'research' }, { kind: 'endTurn' });
-    expect(over.phase).toBe('finished');
-  });
-
-  it('takes what is still owed off the score when a player ends the game', () => {
-    const start = nearTheEnd();
-    give(start, 1, '白桦林场', { debt: 1 });
-    start.players[1].cash = 3;
-    const state = step(start, { kind: 'liquidate', cardId: id('白桦林场') });
-    expect(scoreOf(state, 1).total).toBe(-3);
-  });
-
-  it('still lets the player who ended the game bid and answer a takeover', () => {
-    const start = nearTheEnd();
-    give(start, 0, '磐石软件');
-    dealDriver(start, 1, 'raid');
-    start.multiples.T = 7;
-    start.players[1].cash = 300;
-    const asked = step(start, {
-      kind: 'hostile',
-      owner: 0,
-      cardId: id('磐石软件'),
-      offer: 66,
+  it('comes at a year end once somebody has reached the score line, before the next macro card', () => {
+    withLine(63, () => {
+      const start = scenario(2);
+      give(start, 1, '磐石软件');
+      const macros = start.macroDeck.length;
+      const over = settle(start, 4);
+      expect(over.phase).toBe('finished');
+      expect(over.year).toBe(4);
+      expect(over.turn).toBeNull();
+      expect(over.macroDeck).toHaveLength(macros);
+      expect(said(over).at(-1)).toBe('玩家2的资产组合价值达到 63，游戏结束');
     });
-    expect(asked.pending[0]).toMatchObject({ kind: 'takeover', playerIndex: 0 });
-    const state = step(asked, { kind: 'takeover', accept: true });
-    expect(state.players[1].holdings).toHaveLength(1);
+  });
+
+  it('does not come while everybody is below the line, nor in the middle of a year', () => {
+    withLine(64, () => {
+      const start = scenario(2);
+      give(start, 1, '磐石软件');
+      expect(settle(start, 4)).toMatchObject({ phase: 'playing', year: 5 });
+    });
+    withLine(63, () => {
+      const start = scenario(2);
+      give(start, 1, '磐石软件');
+      expect(start.phase).toBe('playing');
+    });
+  });
+
+  it('reads the multiples after they have gone back towards their baselines', () => {
+    // 市场定价派: 7 × 11 at the end of the year, 7 × 13 during it.
+    const at = (line: number): string => {
+      let phase = '';
+      withLine(line, () => {
+        const start = scenario(2);
+        give(start, 0, '磐石软件');
+        withSides(start, 0, 'K');
+        start.multiples.T = 13;
+        phase = settle(start, 4).phase;
+      });
+      return phase;
+    };
+    expect([at(77), at(78)]).toEqual(['finished', 'playing']);
+  });
+
+  it('leaves the flagships that lie in the market where they are', () => {
+    const start = scenario(2);
+    const cardId = showFlagship(start, 0, '天穹云');
+    expect(settle(start, 10).flagshipMarket).toEqual([cardId, null, null]);
   });
 });

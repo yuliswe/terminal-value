@@ -45,7 +45,7 @@ for (let seed = 1; seed <= games; seed++) {
   const scores = finalScores(state).map(line => line.total);
   const held = state.players.map(player => player.holdings.length).join('/');
   console.info(
-    `seed ${seed}: year ${state.year}${state.trigger === null ? '' : ' (triggered)'}`,
+    `seed ${seed}: year ${state.year}`,
     `scores ${scores.join(' ')}`,
     `companies ${held}`,
     `milestones ${state.players.map(player => player.milestones.length).join('/')}`

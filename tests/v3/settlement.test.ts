@@ -19,12 +19,12 @@ const reinvest = (state: GameState, name: string, more = {}): GameState =>
 const done = (state: GameState): GameState => step(state, { kind: 'finishReinvest' });
 
 describe('fiscal settlement: income', () => {
-  it('pays 1 interest for every 20 in hand, then the cash flows', () => {
+  it('pays the cash flows and nothing on the cash in hand', () => {
     const start = scenario(2, 105);
     give(start, 0, '磐石软件');
     const state = settle(start);
-    expect(state.players[0].cash).toBe(105 + 5 + 7);
-    expect(state.players[1].cash).toBe(105 + 5);
+    expect(state.players[0].cash).toBe(105 + 7);
+    expect(state.players[1].cash).toBe(105);
     expect(state.year).toBe(3);
     expect(state.startIndex).toBe(1);
     expect(state.turn?.playerIndex).toBe(1);
@@ -32,16 +32,18 @@ describe('fiscal settlement: income', () => {
     expect(state.players[0].holdings[0].age).toBe(2);
   });
 
-  it('adds 分红派 and 浮存金 to the interest, and pays none in inflation or to 复利派', () => {
+  it('pays 4 to 分红派 and 3 for 浮存金 with the cash flow, in inflation too, each with a line', () => {
     const start = scenario(2, 100);
     give(start, 0, '泰和保险');
     withSides(start, 0, 'DVD');
     withSides(start, 1, 'CMP');
     const state = settle(structuredClone(start));
-    expect(state.players[0].cash).toBe(100 + 5 + 4 + 3 + 6);
+    expect(state.players[0].cash).toBe(100 + 4 + 3 + 6);
     expect(state.players[1].cash).toBe(100);
+    const lines = state.log.filter(entry => entry.playerIndex === 0).map(entry => entry.text);
+    expect(lines.slice(-3)).toEqual(['自由现金流 +6', '分红 +4', '浮存金 +3']);
     setMacro(start, 'infl');
-    expect(settle(start).players[0].cash).toBe(100 + 6);
+    expect(settle(start).players[0].cash).toBe(100 + 4 + 3 + 6);
   });
 
   it('pays 被动派 10 in a year without an operate action', () => {
@@ -87,10 +89,10 @@ describe('fiscal settlement: reinvestment', () => {
     give(start, 0, '极点云');
     const asked = settle(start);
     expect(asked.pending[0]).toMatchObject({ kind: 'reinvest', playerIndex: 0 });
-    // 2 interest, 3 of cash flow.
-    expect(asked.players[0].cash).toBe(55);
+    // 3 of cash flow.
+    expect(asked.players[0].cash).toBe(53);
     const paid = reinvest(asked, '极点云');
-    expect(paid.players[0].cash).toBe(47);
+    expect(paid.players[0].cash).toBe(45);
     expect(paid.players[0].holdings[0].growth).toBe(1);
     expect(() => reinvest(paid, '极点云')).toThrow('cannot be reinvested');
     const state = done(paid);
@@ -103,7 +105,7 @@ describe('fiscal settlement: reinvestment', () => {
     give(start, 0, '极点云');
     const state = done(settle(start));
     expect(state.players[0].holdings[0].growth).toBe(0);
-    expect(state.players[0].cash).toBe(55);
+    expect(state.players[0].cash).toBe(53);
   });
 
   it('walks a startup two cells for one payment in a chased year', () => {
@@ -112,8 +114,8 @@ describe('fiscal settlement: reinvestment', () => {
     setMacro(start, 'bull');
     const state = reinvest(settle(start), '量子芽');
     expect(state.players[0].holdings[0].growth).toBe(2);
-    // 5 interest, −6 of cash flow, 14 of reinvestment.
-    expect(state.players[0].cash).toBe(100 + 5 - 6 - 14);
+    // −6 of cash flow, 14 of reinvestment.
+    expect(state.players[0].cash).toBe(100 - 6 - 14);
   });
 
   it('stops the free second cell at an upgrade line that is not supplied', () => {
@@ -148,7 +150,7 @@ describe('fiscal settlement: reinvestment', () => {
     const start = scenario(2, 50);
     give(start, 0, '极点云', { freeReinvest: true });
     const state = reinvest(settle(start), '极点云');
-    expect(state.players[0].cash).toBe(55);
+    expect(state.players[0].cash).toBe(53);
     expect(state.players[0].holdings[0]).toMatchObject({ growth: 1, freeReinvest: false });
   });
 
@@ -263,7 +265,7 @@ describe('fiscal settlement: decline, patents, brand and the market', () => {
     expect(state.players[0].holdings[1]).toMatchObject({ age: 6, efficiency: 2, brandMarkers: 2 });
   });
 
-  it('moves every multiple a cell towards its baseline, then lets market buying lift some', () => {
+  it('moves every multiple a cell towards its baseline, and the discards move none', () => {
     const start = scenario(2, 0);
     start.multiples.T = 13;
     start.multiples.R = 3;
@@ -275,22 +277,20 @@ describe('fiscal settlement: decline, patents, brand and the market', () => {
     start.macroDeck = ['calm'];
     start.macro = 'steady';
     const state = settle(start);
-    // Two players: the three leftmost cards leave and each lifts its industry a cell.
-    expect(state.multiples.T).toBe(13);
-    expect(state.multiples.R).toBe(9);
+    // Two players: the three leftmost cards leave.
+    expect(state.multiples.T).toBe(11);
+    expect(state.multiples.R).toBe(5);
     expect(state.multiples.F).toBe(7);
     expect(state.market[0]).toBe(kept);
     expect(state.market.every(cardId => cardId !== null)).toBe(true);
     expect(state.companyDiscard).toContain(id('磐石软件'));
   });
 
-  it('replaces the milestone that has been face up longest', () => {
+  it('keeps the same three milestones', () => {
     const start = scenario(3, 0);
-    const [oldest, newer] = start.milestoneRow;
     const state = settle(start);
-    expect(state.milestoneRow[0]).toBe(newer);
-    expect(state.milestoneRow).toHaveLength(2);
-    expect(state.milestoneDiscard).toEqual([oldest]);
+    expect(state.milestoneRow).toEqual(start.milestoneRow);
+    expect(state.milestoneRow).toHaveLength(3);
   });
 });
 
@@ -342,7 +342,7 @@ describe('fiscal settlement: philosophies and hands', () => {
     expect(state.phase).toBe('finished');
     expect(state.year).toBe(10);
     expect(state.macroDeck).toHaveLength(macros);
-    expect(state.players[0].cash).toBe(105);
+    expect(state.players[0].cash).toBe(100);
   });
 
   it('matures a growth company through settlement payments alone', () => {

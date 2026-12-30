@@ -9,14 +9,13 @@ const clamp = (value: number, low: number, high: number): number =>
 
 /**
  * Moves an industry multiple by whole cells and returns how many it really moved: it stops
- * at the ends of the track, and nothing moves it once the end has been triggered.
+ * at the ends of the track.
  */
 export function moveMultiple(
   state: GameState,
   industry: Industry,
   cells: number
 ): number {
-  if (state.trigger !== null) return 0;
   const before = state.multiples[industry];
   state.multiples[industry] = clamp(
     state.multiples[industry] + cells * P.MSTEP,

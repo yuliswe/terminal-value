@@ -10,10 +10,12 @@ import {
   MACROS,
   MS,
   P0,
+  REWARDS,
   STAGE_NAME,
   TILES,
   TRAITS,
   companies,
+  flagships,
 } from './design.mjs';
 
 const out = (name) =>
@@ -24,12 +26,15 @@ const json = (v) => JSON.stringify(v, null, 2);
 
 const PARAM_KEYS = [
   'YEARS', 'NACT', 'HOLD', 'HAND', 'HAND0', 'SEAT', 'BASE', 'MSTEP', 'MMIN', 'MMAX', 'BMIN', 'BMAX',
-  'N_SCALE', 'N_CAPITAL', 'N_COW', 'N_ENGINE', 'N_STEADY', 'N_LEADER', 'N_STAR', 'N_COVER', 'N_COVERD',
-  'N_EXIT4', 'N_EXITCASH', 'N_EXIT6', 'N_CHAIN', 'N_CYCLE', 'N_UNI', 'MSR_PTS', 'MSR_ROW', 'MSR_END', 'TB',
-  'DEBT', 'G_DISC', 'CMP_DISC', 'LONG_PTS', 'DVD_INT', 'PAS_CASH', 'PAS_DRIVER', 'V_M', 'V_D',
-  'CON_DISC', 'MOM_CASH', 'E_BONUS', 'DEP', 'L_CASH', 'FOC_ADD', 'UTIL_MAX', 'SLB', 'CON_TOL',
+  'END_SCORE', 'DVD_CASH', 'FLOAT_CASH', 'INFL_DRIVER', 'BB_COLS', 'BB_SG', 'BB_CUT', 'BB_MIN',
+  'PREM_COLS', 'ROTATE_CASH', 'COMBO_CASH', 'DRV_ACT',
+  'N_TRIPOD', 'N_FLOW', 'N_CHAIN', 'N_EXITS', 'N_EXITHOLD', 'N_CLEAN', 'N_STAGES', 'N_EFF', 'N_SAFE', 'N_SAFERISK',
+  'FLAG_BASE', 'FLAG_CASH', 'FLAG_RISK', 'FLAG_LIQ', 'FLAG_LINK', 'FLAG_GUARD', 'FLAG_CALM',
+  'MKT_DRV', 'ROT_DRV', 'ROT_DROP', 'MKT_FLAG', 'RAISE_MIN', 'RAISE_STEP', 'TB',
+  'DEBT', 'G_DISC', 'CMP_DISC', 'LONG_PTS', 'PAS_CASH', 'PAS_DRIVER', 'V_M', 'V_D',
+  'CON_DISC', 'MOM_CASH', 'E_BONUS', 'L_CASH', 'FOC_ADD', 'UTIL_MAX', 'SLB', 'CON_TOL',
   'R_LO', 'R_UP', 'R_HI', 'F_UP', 'F_DN', 'F_MID', 'I_3', 'I_2', 'LINK', 'ACCEL_ADD', 'T_TOP', 'T_LOW',
-  'STEP_CAP', 'BUYBACK', 'MGMT', 'MGMT_RISK', 'PAT', 'BRAND_MAX', 'OUT_FEE', 'MKT_ADD', 'HOST_COLS', 'PILL_MAX', 'BID_MIN', 'BID_STEP',
+  'STEP_CAP', 'MGMT', 'MGMT_RISK', 'PAT', 'BRAND_MAX', 'OUT_FEE', 'MKT_ADD', 'HOST_COLS', 'PILL_MAX', 'BID_MIN', 'BID_STEP',
   'DIL_TM', 'DEBT_PER_C', 'INT_C', 'EQ_SG', 'LOW_R', 'ROT2',
   'STAKES', 'CELL_CASH', 'REPORTS', 'REAL_CELLS', 'OPEN_BONUS', 'FOL_LOSE', 'OPEN_LOSE', 'OPEN_LOSE2',
   'ASK_BASES', 'ASK_MIN', 'REORG_PTS', 'REORG_CASH', 'REORG_PICK', 'REORG_DRAW',
@@ -65,6 +70,35 @@ const cards = companies(P0).map((c, i) => ({
   skillType: TYPE[c.stype],
   skillText: c.stext,
   unicorn: !!c.uni,
+  flagship: false,
+}));
+// 龙头：自己一叠，排在 72 张公司牌后面，联动写在技能那几格里。
+const leaders = flagships(P0).map((f, i) => ({
+  kind: 'company',
+  id: `c${cards.length + i + 1}`,
+  name: f.n,
+  english: f.en,
+  industry: f.ind,
+  stage: 'M',
+  cashFlow: P0.FLAG_CASH,
+  risk: P0.FLAG_RISK,
+  steps1: 0,
+  steps2: 0,
+  gains: [],
+  reinvest: 0,
+  priceBase: P0.FLAG_BASE[f.ind],
+  liquidation: P0.FLAG_LIQ,
+  acquire: null,
+  needs: f.needs,
+  provides: f.prov,
+  skill: 'link',
+  skillName: f.link,
+  skillEnglish: '',
+  skillType: 'link',
+  skillText: f.text,
+  unicorn: false,
+  flagship: true,
+  link: { scope: f.scope, calms: f.calms },
 }));
 if (cards.length !== 72) throw new Error('expected 72 company cards');
 for (const c of cards) if (!c.skillType) throw new Error(`bad skill type on ${c.name}`);
@@ -74,7 +108,7 @@ writeFileSync(
   out('companies.ts'),
   `${head}import type { CompanyCard } from '#src/v3/types';\n\n` +
     `export type SkillId =\n${skills.map((s) => `  | '${s}'`).join('\n')};\n\n` +
-    `export const COMPANIES: CompanyCard[] = ${json(cards)};\n`
+    `export const COMPANIES: CompanyCard[] = ${json([...cards, ...leaders])};\n`
 );
 
 const kinds = DRIVERS.map((d) => ({
@@ -125,15 +159,16 @@ writeFileSync(
     `export const TILES: TileSpec[] = ${json(tiles)};\n`
 );
 
-const milestones = MS.map((m) => ({
-  id: m[0],
-  name: m[1],
-  text: typeof m[2] === 'function' ? m[2](P0) : m[2],
-}));
+const worded = (text) => (typeof text === 'function' ? text(P0) : text);
+const rewards = REWARDS.map((r) => ({ id: r[0], name: r[1], text: worded(r[2]) }));
+const milestones = MS.map((m) => ({ id: m[0], reward: m[1], name: m[2], text: worded(m[3]) }));
+const union = (list) => list.map((m) => `  | '${m.id}'`).join('\n');
 writeFileSync(
   out('milestones.ts'),
-  `${head}import type { MilestoneSpec } from '#src/v3/types';\n\n` +
-    `export type MilestoneId =\n${milestones.map((m) => `  | '${m.id}'`).join('\n')};\n\n` +
+  `${head}import type { MilestoneSpec, RewardSpec } from '#src/v3/types';\n\n` +
+    `export type MilestoneId =\n${union(milestones)};\n\n` +
+    `export type RewardId =\n${union(rewards)};\n\n` +
+    `export const REWARDS: RewardSpec[] = ${json(rewards)};\n\n` +
     `export const MILESTONES: MilestoneSpec[] = ${json(milestones)};\n`
 );
 
@@ -146,4 +181,4 @@ writeFileSync(
     `export const TRAITS = ${json(pair(TRAITS))} as const;\n` +
     `export const ACQUIRE_EFFECTS = ${json(pair(ACQ))} as const;\n`
 );
-console.log('wrote', cards.length, 'companies,', kinds.reduce((a, k) => a + k.copies, 0), 'driver cards,', macros.length, 'macros,', tiles.length, 'tiles,', milestones.length, 'milestones');
+console.log('wrote', cards.length, 'companies,', leaders.length, 'flagships,', kinds.reduce((a, k) => a + k.copies, 0), 'driver cards,', macros.length, 'macros,', tiles.length, 'tiles,', milestones.length, 'milestones');

@@ -47,7 +47,7 @@ export function ChooseCards({
           <span className='muted'>已选 {chosen.length} 张</span>
         )}
       </div>
-      <FinalWarning game={game} plays={plays} chosen={chosen} />
+      <FinalWarning {...shared} />
     </div>
   );
 }

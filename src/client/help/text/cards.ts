@@ -1,4 +1,4 @@
-import { PASSIVE_SCOPE, STAGE_ABOUT } from '#src/client/help/text/things';
+import { LINK_RULE, PASSIVE_SCOPE, STAGE_ABOUT } from '#src/client/help/text/things';
 import type { CardTopic, HelpTopic } from '#src/client/help/types';
 import { DRIVER_CARDS, REPORT_CARDS } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
@@ -6,7 +6,9 @@ import { ACQUIRE_EFFECTS } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
 
 const TERMINAL_LEAST = P.TB - 4;
-const SUPPLIERS = COMPANIES.filter(card => card.provides.length > 0).length;
+/** The cards of the company deck; flagships are a pile of their own and have no skill. */
+const REGULAR = COMPANIES.filter(card => !card.flagship);
+const SUPPLIERS = REGULAR.filter(card => card.provides.length > 0).length;
 
 const ACQUIRE_LINES = Object.values(ACQUIRE_EFFECTS).map(
   effect => `${effect.name}：${effect.text}`
@@ -41,9 +43,20 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     body: [
       '每个行业有一张初创牌是独角兽：要走 6 格，需要 2 种要素，养成后现金流 15 到 25。',
       '升级线之前每年净亏 15 到 22。按每年一格养，要六年。',
-      '「独角兽」里程碑不限这六张，任何一张从初创期养到成熟期的公司都算，但现金流要够，拿牌时你还得持有它。',
     ],
     related: ['growth', 'reinvest', 'milestone'],
+  },
+  flagship: {
+    title: '龙头',
+    english: 'Flagship',
+    body: [
+      '每个行业有一张龙头公司。它是成熟期公司：现金流高，没有增长格，也没有「收购时」效果，占一个公司位。',
+      '龙头带一个联动：让你其他的同行业公司，或者和它有配套关系的公司，现金流更高或风险更低。牌上写明是哪一种。',
+      LINK_RULE,
+      '龙头单买不便宜。先铺好能吃到联动的公司，再买龙头才划算。',
+      '龙头只能在「收购」时当场买，别人可以加价抢。卖给银行或清算的龙头移出游戏。',
+    ],
+    related: ['market', 'acquire', 'directBuy', 'cashFlow', 'risk'],
   },
   supply: {
     title: '需要与提供',
@@ -53,7 +66,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
       `自己配套：你一家公司需要的要素，你另一家公司提供了，这个需要就配齐，而且现金流 +${P.LINK}。这 ${P.LINK} 点也进终值。一家供货公司可以同时给你的好几家公司配套。`,
       '全部需要配齐，这家公司的技能才生效，初创和成长公司也才能走过升级线。没有需要的公司技能一直生效。',
       '还缺的要素可以外购：每年付钱，算配齐，但不加现金流。',
-      `${COMPANIES.length} 张公司牌里只有 ${SUPPLIERS} 张提供要素，所以供货公司是大家最常争的牌。`,
+      `${REGULAR.length} 张公司牌里只有 ${SUPPLIERS} 张提供要素，所以供货公司是大家最常争的牌。`,
       '每种资源一个颜色。色带里实心的是它提供的；公司名旁边虚线框的是还缺的需要，浅色底实线框的是已经配齐的需要，自己配套和外购都算。点开看由谁供货。',
       '公开市场和手牌里的公司还没有主人，需要一律画成虚线框。',
     ],
@@ -64,7 +77,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     english: 'Free cash flow',
     body: [
       '牌名右边圆圈里的数字。每年财年结算时这家公司交给你这么多现金，负数表示你要付钱给它。',
-      `当前现金流 = 牌面现金流 + 已走格子带来的增长 + 效率标记 × 2 − 减值标记 × 2 + 自己配套的需要数 × ${P.LINK}。`,
+      `当前现金流 = 牌面现金流 + 已走格子带来的增长 + 效率标记 × 2 − 减值标记 × 2 + 自己配套的需要数 × ${P.LINK} + 龙头的联动。`,
       '成熟期和衰退期的牌最低算 0。',
       '行业特性、宏观牌「今年」一栏和持有时技能给的加减，只改变当年收到的钱，不算进当前现金流，所以不影响售价、终值、里程碑和能放几个债务标记。',
     ],
@@ -98,7 +111,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     body: [
       `「当前终值」是这家公司按现在的样子，在终局给你的分数。终值 = 当前现金流 ×（${P.TB} − 风险）。风险从 0 到 4，所以终值倍数在 ${TERMINAL_LEAST} 到 ${P.TB} 之间。`,
       '风险越高，同样的现金流越不值钱。这就是 DCF 里折现率的作用。',
-      '公司每次升级风险 −1；驱动牌「优化资本结构」和「护城河」让风险 −1；有些技能也会改风险。',
+      '公司每次升级风险 −1；驱动牌「优化资本结构」和「护城河」让风险 −1；有些技能和龙头的联动也会改风险。',
       `风险还决定债务的利息：每个债务标记每年付 ${P.INT_C} + 风险，再按利率环境加减。`,
       '没有重组的衰退期公司不看风险，终局记它的清算价值。',
     ],
@@ -120,7 +133,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     title: '再投资',
     english: 'Reinvestment, ROIC',
     body: [
-      '走一格要付的钱。财年结算第 4 步，每家还有空格的初创、成长公司可以付一次，也可以不付。',
+      '走一格要付的钱。财年结算第 3 步，每家还有空格的初创、成长公司可以付一次，也可以不付。',
       `行业倍数低于基准时，这个行业的公司每格多付 ${P.LOW_R}：价格不改变已有的现金流，但改变资本成本。`,
       '理念、技能和「减税」给的减免可以叠加，最低付 1。写明免费的才是 0。',
       '花得越少、现金流涨得越多，资本回报率越高。',
@@ -140,7 +153,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
   acquireEffect: {
     title: '收购时效果',
     body: [
-      '从手牌买下公司的那一刻触发一次。它不是技能，不用配齐需要。恶意收购和创始公司不触发。',
+      '买下公司的那一刻触发一次，从手牌买和当场买都算。它不是技能，不用配齐需要。恶意收购和创始公司不触发，龙头没有收购时效果。',
       ...ACQUIRE_LINES,
     ],
     related: ['acquire', 'skill', 'debt'],
@@ -148,7 +161,7 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
   skill: {
     title: '公司技能',
     body: [
-      `${COMPANIES.length} 家公司每家一个技能，互不重复，每个对应一个估值术语。`,
+      `${REGULAR.length} 家公司每家一个技能，互不重复，每个对应一个估值术语。`,
       '持有时：你持有它就一直有效。经营时：做「经营」时发动，每家公司每年一次。离场时：出售或清算它时触发。',
       '需要没有配齐，技能不生效，牌上的技能框变成红色斜纹。',
       '技能跟着公司走。被恶意收购的公司，技能归新主人。',
@@ -161,8 +174,8 @@ export const CARDS: Record<CardTopic, HelpTopic> = {
     english: 'Value drivers',
     body: [
       `改变公司价值的牌，一共 ${DRIVER_CARDS.length - REPORT_CARDS.length} 张，每种对应一个估值术语。牌库里还有 ${REPORT_CARDS.length} 张研究报告里随机的 ${P.REPORTS} 张。靠调研抽到。`,
-      '多数在「经营」行动里打出，每次至多 2 张，付牌上的费用，用后弃掉。只能用在自己的公司上。',
-      '「流动性折价」在从手牌收购的同时打出，「控制权溢价」在出售的同时打出，都不占经营的张数，每次限 1 张。',
+      `多数在「经营」行动里打出，每次至多 2 张，付牌上的费用，用后弃掉。只能用在自己的公司上。解锁了「组合经营」之后不限张数，超出的每张多付 ${P.COMBO_CASH} 现金。`,
+      '「流动性折价」在收购的同时打出，从手牌买和当场买都可以；「控制权溢价」在出售的同时打出。它们都不占经营的张数，每次限 1 张。',
       '「恶意收购」在做「收购」行动时打出，代替从手牌买公司，也不占经营的张数。用不上时，可以在自己的回合弃掉它，换抽 1 张驱动牌。',
     ],
     related: ['driverCost', 'operate', 'hostile', 'research'],

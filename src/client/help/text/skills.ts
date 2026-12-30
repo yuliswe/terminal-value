@@ -18,10 +18,13 @@ export type SkillText = {
 export const SKILL_TEXTS: Record<SkillId, SkillText> = notes;
 
 export function skillExplained(card: CompanyCard): Explained[] {
+  // A flagship's link is all said on the card.
+  if (card.skill === 'link') return [];
   const text = SKILL_TEXTS[card.skill];
   return [
     { label: '这个术语', text: text.term },
     { label: '在这张牌上', text: text.card },
     { label: '举个例子', text: text.example },
-  ];
+    // One whose rule has changed waits for a new example.
+  ].filter(part => part.text !== '');
 }

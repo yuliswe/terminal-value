@@ -31,7 +31,7 @@ describe('acquiring from hand', () => {
     const [holding] = state.players[0].holdings;
     // 4 × 9 = 36, then the signing bonus of 5.
     expect(state.players[0].cash).toBe(100 - 36 + 5);
-    expect(holding).toMatchObject({ isNew: true, pricePaid: 36, paid: 36, age: 0 });
+    expect(holding).toMatchObject({ isNew: true, pricePaid: 36, age: 0 });
     expect(state.multiples.T).toBe(11);
     expect(state.players[0].hand).toEqual([]);
     expect(state.players[0].acquiredThisYear).toBe(true);
@@ -320,7 +320,7 @@ describe('hostile takeovers', () => {
         { kind: 'hostile', owner: 1, cardId: id('河西水泥'), offer },
         { kind: 'takeover', accept: true }
       ).players;
-      expect(buyer.holdings[0]).toMatchObject({ pricePaid: offer, paid: offer });
+      expect(buyer.holdings[0]).toMatchObject({ pricePaid: offer });
       return liquidationValue(buyer, buyer.holdings[0]);
     };
     expect(won(30)).toBe(18);

@@ -15,12 +15,13 @@ const REVEAL = '翻开';
 
 /** How the settlement's log lines begin, and which step wrote them. */
 const STEP_OF: [start: string, step: number][] = [
-  ['存款利息', 1],
-  ['付外购费', 2],
-  ['自由现金流', 3],
-  ['给', 4],
-  ['付利息', 5],
-  ['翻定理念', 9],
+  ['付外购费', 1],
+  ['自由现金流', 2],
+  ['分红', 2],
+  ['浮存金', 2],
+  ['给', 3],
+  ['付利息', 4],
+  ['翻定理念', 8],
 ];
 
 function stepAbout(entry: LogEntry): About | null {

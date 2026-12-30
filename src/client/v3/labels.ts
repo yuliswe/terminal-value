@@ -30,7 +30,11 @@ export const SKILL_KINDS = {
   hold: '持有时',
   active: '经营时',
   exit: '离场时',
+  link: '联动',
 } as const;
+
+/** What a flagship shows where other companies show their stage. */
+export const FLAGSHIP_LABEL = '龙头';
 
 /** The six multiples an industry can stand at, lowest first. */
 export const MULTIPLES = Array.from(

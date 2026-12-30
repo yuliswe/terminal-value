@@ -435,7 +435,36 @@ select {
   }
 }
 
-/* Cards that do not fit on the line start another one. */
+/* The market's three sections: companies on a row of their own, then drivers and flagships. */
+.market-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+}
+
+.market-group {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.market-group h4 {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/*
+ * Cards that do not fit on the line start another one. A line holds six cards at most on any
+ * screen: six of 172 px and five gaps of 4 px.
+ */
+.card-row,
+.market-pair {
+  max-width: 1052px;
+}
+
 .card-row {
   display: flex;
   flex-wrap: wrap;
@@ -496,6 +525,10 @@ select {
 .card.empty {
   background: none;
   border-style: dashed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--grey);
 }
 
 .card-band {
@@ -669,6 +702,12 @@ select {
   text-decoration: none;
 }
 
+.marker.linked {
+  border-color: #8a6100;
+  background: #fff6d8;
+  color: #6b4a00;
+}
+
 .marker.bad {
   border-color: #c2334a;
   background: #fdecef;
@@ -781,6 +820,11 @@ select {
   margin-top: auto;
 }
 
+/* A flagship has nothing over its link box, which lies at the foot all the same. */
+.card-body > .card-skill.flagship-link {
+  margin-top: auto;
+}
+
 /* The growth cells with the next cell's cost to their right; a long track gives way a little. */
 .growth-line {
   align-items: center;
@@ -803,6 +847,20 @@ select {
   );
 }
 
+/* Used, and not to be used again this year or this game: greyed and struck out */
+.card-skill.spent {
+  background: repeating-linear-gradient(
+    135deg,
+    #e3e5ea 0 7px,
+    #848b9a 7px 9px
+  );
+  color: #3d4860;
+}
+
+.card-skill.spent .skill-kind {
+  background: #6b7385;
+}
+
 .skill-kind {
   background: var(--ink);
   color: #fff;
@@ -822,6 +880,10 @@ select {
 
 .skill-kind.active {
   background: #0f766e;
+}
+
+.skill-kind.link {
+  background: #8a6100;
 }
 
 .skill-kind.exit {
@@ -1069,7 +1131,18 @@ select {
 .card.pick-dim {
   opacity: 0.38;
   filter: saturate(0.25);
-  pointer-events: none;
+}
+
+/* A greyed card still answers: pointing at it or tapping it says why it cannot be chosen */
+.pick-cover.why-not {
+  cursor: help;
+}
+
+.toast.why-not {
+  background: var(--ink);
+  border: 2px solid #f2b632;
+  line-height: 1.45;
+  text-align: left;
 }
 
 .pick-cover {
@@ -1296,6 +1369,35 @@ select {
   flex: 1 1 240px;
   margin: 0;
   color: #3d4860;
+}
+
+/* A move that cannot be taken back: said where the confirm button is, and hard to miss */
+.pick-notes.final {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 2px solid #b42318;
+  border-radius: 8px;
+  background: #fdeaec;
+  color: #8a1c13;
+  font-weight: 700;
+}
+
+.final-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #b42318;
+  color: #fff;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.final-line {
+  display: block;
 }
 
 /* Opening a report: three rows, one answer in each */
@@ -1658,6 +1760,47 @@ select {
   border: 1px solid #2f8f5b;
   border-radius: 6px;
   padding: 3px 5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.milestone.mine {
+  background: #e6f5ec;
+}
+
+.milestone hr {
+  width: 100%;
+  margin: 3px 0;
+  border: none;
+  border-top: 1px solid #a9d2b8;
+}
+
+.unlocked {
+  position: absolute;
+  top: -5px;
+  right: 3px;
+  border-radius: 3px;
+  padding: 0 3px;
+  background: #1c6b41;
+  color: #fff;
+  font-size: 9px;
+  line-height: 12px;
+}
+
+.milestone-met {
+  display: flex;
+  gap: 3px;
+  height: 9px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.milestone-met span {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
 }
 
 .milestone-name {
@@ -1700,6 +1843,19 @@ select {
 .rail-ticks {
   position: relative;
   height: 13px;
+}
+
+/* The score line: a mark on the track, with its words up to it. */
+.line-tick {
+  position: absolute;
+  top: -3px;
+  padding: 3px 2px 0 0;
+  border-right: 2px solid var(--red);
+  color: var(--red);
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+  text-decoration: none;
 }
 
 .rail-ticks span {
@@ -1805,6 +1961,12 @@ select {
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.mark-chip.reward {
+  border-color: #2f8f5b;
+  background: #e6f5ec;
+  color: #1c6b41;
 }
 
 .mark-chip.reorgs {
@@ -1937,6 +2099,10 @@ select {
   color: var(--grey);
   font-size: 12px;
   padding-left: 12px;
+}
+
+.score-row.tie-break {
+  padding: 4px 0 0;
 }
 
 .score-row.total {

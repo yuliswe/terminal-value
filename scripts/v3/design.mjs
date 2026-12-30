@@ -8,16 +8,31 @@ export const ACT_NAME = { R: '调研', A: '收购', O: '经营', F: '融资', X:
 export const P0 = {
   YEARS: 10, NACT: 3, HOLD: 5, HAND: 6, MARKET: 6, ROT: 3, HAND0: 4, CASH0: 50, SEAT: [0, 0, 2, 2],
   BASE: { T: 9, H: 9, C: 7, I: 7, F: 7, R: 7 }, MSTEP: 2, MMIN: 3, MMAX: 13, BMIN: 5, BMAX: 11,
-  F_MS2: 1, N_SCALE: 6, N_CAPITAL: 230, N_COW: 60, N_ENGINE: 8, N_STEADY: 3, N_LEADER: 24, N_DIVERS: 0, N_STAR: 18, N_COVER: 36, N_COVERD: 2, N_EXIT4: 5, N_EXITCASH: 120, N_EXIT6: 7, N_CHAIN: 3, N_CYCLE: 5, N_UNI: 18,
-  F_FOLLOW: 0, STAKE_MIN: 0, FOL_STAKE: 5, FOL_MIN: 3, F_MSROW: 1, MSR_PTS: 25, MSR_ROT: 1, MSR_ROW: [0, 0, 1, 2, 3], MSR_END: [0, 0, 2, 3, 3], TB: 10,
+  // 第四版 · 终局：每个人数的分数线（下标是人数）
+  END_SCORE: [0, 0, 780, 790, 820],
+  // 第四版 · 代替存款利息：分红派、浮存金每年给多少，通货膨胀让驱动牌贵多少
+  DVD_CASH: 4, FLOAT_CASH: 3, INFL_DRIVER: 2,
+  // 第四版 · 回购：读低几格，初创和成长加多少，回购计划少付多少、最低付多少
+  BB_COLS: 1, BB_SG: 12, BB_CUT: 8, BB_MIN: 4,
+  // 第四版 · 三种奖励：溢价收购读高几格，资产轮动多付多少，组合经营超出的每张多付多少；经营一次打几张驱动牌
+  PREM_COLS: 1, ROTATE_CASH: 5, COMBO_CASH: 4, DRV_ACT: 2,
+  // 第四版 · 里程碑条件：三足鼎立、造血、产业链、退出老手（退出数、公司数）、轻装、全周期、提效、压舱石（公司数、风险）
+  N_TRIPOD: 3, N_FLOW: 30, N_CHAIN: 2, N_EXITS: 2, N_EXITHOLD: 2, N_CLEAN: 4, N_STAGES: 3, N_EFF: 2, N_SAFE: 3, N_SAFERISK: 1,
+  // 第四版 · 龙头：各行业定价基数，现金流，风险，清算，联动加的现金流；护城河和信用那两张加的现金流、减的风险
+  FLAG_BASE: { T: 20, H: 20, C: 26, I: 26, F: 26, R: 26 }, FLAG_CASH: 14, FLAG_RISK: 1, FLAG_LIQ: 12, FLAG_LINK: 3, FLAG_GUARD: 2, FLAG_CALM: 1,
+  // 第四版 · 公开市场：驱动段几张、年末弃几张，龙头段几张；当场买时第一次加价至少多少、之后每次至少高多少
+  MKT_DRV: 3, ROT_DRV: 1, MKT_FLAG: 3, RAISE_MIN: 10, RAISE_STEP: 5,
+  // 试验用：年末弃掉的公司牌里，最左边几张让自己的行业 −1 格。0 = 弃牌不动倍数（现行规则）。
+  ROT_DROP: 0,
+  F_FOLLOW: 0, STAKE_MIN: 0, FOL_STAKE: 5, FOL_MIN: 3, TB: 10,
   DEBT: 20, DEBT_PEN: 20, DIL_PEN: 30, INT: 2, DEBT_PER: 8, EQ_MULT: 2, EQ_GROW: 2, EQ_NONE: 10, EQ_FIX: 14,
-  G_DISC: 4, CMP_DISC: 12, LONG_PTS: 30, DVD_INT: 4, PAS_CASH: 10, PAS_DRIVER: 2, K_ADD: 0, V_M: 8, V_D: 6, CON_DISC: 14, MOM_CASH: 8, E_BONUS: 6,
+  G_DISC: 4, CMP_DISC: 12, LONG_PTS: 15, PAS_CASH: 10, PAS_DRIVER: 2, K_ADD: 0, V_M: 8, V_D: 6, CON_DISC: 14, MOM_CASH: 8, E_BONUS: 6,
   CHG_MAX: 2, CHG_CASH: 6, KACT: 2,
-  MS_PTS: [20, 12, 8], MS_END: 5, MS_PLAY: 7, DEP: 20,
+  MS_PTS: [20, 12, 8], MS_END: 5, MS_PLAY: 7,
   COSTADD: 0, COST_S: 5, COST_G: 1, PB_S: 0, PB_G: 0, PB_D: -1, PB_M: 0, PB_C: 1, PB_HM: -1, PB_F: 0, PB_R: 0, PB_T: 0, PB_H: 0, PB_I: 0, L_CASH: 3, AUTO_PB: 1, PB_UNI: 1, A_S: 0.47, A_G: 0.63, A_D: 0.8, FOC_ADD: 2, UTIL_MAX: 4, SLB: 12, CON_TOL: 1, PB_ID: 0, PB_FM: -1, PB_RS: -1, SUP_OWN: 0, SUP_CAP: 3, SUP_OUT_CF: 0, R_LO: 2, R_UP: 2, R_HI: 5, F_UP: 2, F_DN: 2, F_MID: 0, I_3: 2, I_2: 0, M_PR: 0.92, TURN: 12,
   M_CAPITAL: 170, M_COW: 44, M_ENGINE: 8, M_STAR: 14, M_COVER: 30,
   // 开关：每项新机制都能单独关掉
-  F_CHARGE: 0, F_CAPITAL: 0, F_LINK: 1, F_TRAIT: 1, F_GATE: 1, F_APP: 1, LINK: 2, C_LINK: 0, OUT_LINK: 0, OUT_CAP: 1, F_J: 1, J_EARLY: 1, J_BONUS: 2, F_HALF: 0, RATE_R: 0, ACCEL_ADD: 6, T_TOP: 3, T_LOW: 2, STEP_CAP: 2, F_SHELL: 1, F_FLOOR: 1, BUYBACK: 15, MGMT: 14, MGMT_RISK: 2, PAT: 5, BRAND_MAX: 2, OUT_FEE: 4, ACCEL: 2, F_CHAIN: 1, F_MACRO2: 1, F_ONE: 1, F_FIN: 1, F_TILES: 1, F_UPG: 1, F_ACQ: 1, F_DTV: 1, F_DSLOT: 0, F_EFF: 1, F_LUCK: 0, F_KEEPTAG: 0,
+  F_CHARGE: 0, F_CAPITAL: 0, F_LINK: 1, F_TRAIT: 1, F_GATE: 1, F_APP: 1, LINK: 2, C_LINK: 0, OUT_LINK: 0, OUT_CAP: 1, F_J: 1, J_EARLY: 1, J_BONUS: 2, F_HALF: 0, RATE_R: 0, ACCEL_ADD: 6, T_TOP: 3, T_LOW: 2, STEP_CAP: 2, F_SHELL: 1, F_FLOOR: 1, MGMT: 14, MGMT_RISK: 2, PAT: 5, BRAND_MAX: 2, OUT_FEE: 4, ACCEL: 2, F_CHAIN: 1, F_MACRO2: 1, F_ONE: 1, F_FIN: 1, F_TILES: 1, F_UPG: 1, F_ACQ: 1, F_DTV: 1, F_DSLOT: 0, F_EFF: 1, F_LUCK: 0, F_KEEPTAG: 0,
   DISC: 0.93, VCARD: 5, ACTC: 2,
   // 对抗机制（第三轮）：公司只从市场来、创始公司、竞购、恶意收购、多空、研究报告、要素稀缺
   F_MKT: 1, MKT_ADD: 2, F_FOUND: 1, FOUND_CASH: 40, F_BID: 1, BID_F: 0.5,
@@ -100,7 +115,7 @@ const ROWS = [
   ['立方代工', 'I', 'G', 4, 2, 1, 0, 4, 7, 6, 6, 'dividend', 'equip', 'parts', 'consol', '行业整合', 'Consolidation', 'X', '出售时额外得 6 现金，出售后行业倍数不下降。'],
   ['恒星硬件', 'I', 'G', 3, 2, 2, 0, 4, 9, 7, 6, 'cash', 'parts', 'equip', 'launch', '新品发布', 'Product launch', 'A', '它所在行业的倍数 +1 格，你得 4 现金。'],
   ['精工轴承', 'I', 'M', 6, 2, 0, 0, 0, 0, 6, 6, 'draw', 'ore', 'parts,equip', 'costLead', '成本领先', 'Cost leadership', 'H', '你的驱动牌费用 −2，最低 0。'],
-  ['四方包装', 'I', 'M', 4, 0, 0, 0, 0, 0, 6, 6, 'synergy', '', 'parts,equip', 'buyback', '回购', 'Buyback', 'A', '付 15 现金，从你的一家公司上拿掉 1 个稀释标记。'],
+  ['四方包装', 'I', 'M', 4, 0, 0, 0, 0, 0, 6, 6, 'synergy', '', 'parts,equip', 'buyback', '回购计划', 'Buyback program', 'H', '你回购时少付 8，最低付 4。'],
   ['远航重工', 'I', 'M', 10, 2, 0, 0, 0, 0, 9, 10, 'lender', 'energy', 'equip,parts', 'util', '产能利用率', 'Capacity utilization', 'H', '财年结算时，它每给你的一家公司配套，多给 2，最多 4。'],
   ['老矿钢铁', 'I', 'D', 11, 3, 0, 0, 0, 0, 4, 10, 'dividend', '', 'equip', 'exitOpt', '退出期权', 'Exit option', 'A', '立即清算它，不需要做「退出」，多得 6 现金。'],
   ['河西水泥', 'I', 'D', 9, 2, 0, 0, 0, 0, 3, 9, 'lender', '', 'parts', 'replace', '重置成本', 'Replacement cost', 'X', '清算所得至少等于你买它时付的价格。'],
@@ -113,7 +128,7 @@ const ROWS = [
   ['永安租赁', 'F', 'G', 5, 1, 1, 0, 2, 4, 6, 8, 'cash', 'equip', 'capital', 'pledge', '股权质押', 'Share pledge', 'A', '得到等于它所在行业倍数的现金。'],
   ['国望证券', 'F', 'G', 4, 3, 2, 0, 3, 6, 6, 4, 'hype', 'compute', 'capital', 'underwrite', '承销', 'Underwriting', 'H', '其他玩家每次发债或增发，你得 3 现金。'],
   ['江南银行', 'F', 'M', 10, 1, 0, 0, 0, 0, 10, 10, 'lender', '', 'capital,cover', 'license', '牌照', 'License', 'H', '这家公司可以多放 1 个债务标记，最多 3 个。'],
-  ['泰和保险', 'F', 'M', 6, 0, 0, 0, 0, 0, 6, 6, 'draw', '', 'cover', 'float', '浮存金', 'Float', 'H', '每年的存款利息多得 3。'],
+  ['泰和保险', 'F', 'M', 6, 0, 0, 0, 0, 0, 6, 6, 'draw', '', 'cover', 'float', '浮存金', 'Float', 'H', '每年财年结算多得 3 现金。'],
   ['金石信托', 'F', 'M', 7, 0, 0, 0, 0, 0, 7, 6, 'market', '', 'capital', 'research', '投研', 'Investment research', 'H', '你从牌库调研时，多抽 1 张，多留 1 张。'],
   ['旧票据行', 'F', 'D', 9, 2, 0, 0, 0, 0, 3, 11, 'cash', '', 'capital', 'contrarian', '逆向投资', 'Contrarian', 'H', '财年结算时，金融业倍数低于基准，它多给 6。'],
   ['邮路代办', 'F', 'D', 10, 2, 0, 0, 0, 0, 4, 9, 'market', '', 'cover', 'salvage', '残值', 'Salvage value', 'H', '你每次出售或清算其他公司时，得 5 现金。'],
@@ -184,8 +199,8 @@ export const DRIVERS = [
   ['illiq', '流动性折价', 'Illiquidity discount', 0, 2, '收购的同时打出：价格减去该公司的定价基数。'],
   ['raid', '恶意收购', 'Hostile takeover', 0, 3, '做「收购」时打出，代替从手牌买公司：对别的玩家一家成熟期或衰退期公司报价。只有它所在行业的倍数低于基准时才能打。'],
   // 研究报告：每个行业一张，每局随机 REPORTS 张进牌库
-  ['short', '做空报告', 'Short report', 0, 6, '研究报告。起手做空时扣出去；翻开时行业和方向都对得上，这个行业的倍数再降 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。'],
-  ['long', '买入评级', 'Buy rating', 0, 6, '研究报告。起手做多时扣出去；翻开时行业和方向都对得上，这个行业的倍数再升 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。'],
+  ['short', '做空报告', 'Short report', 0, 6, '做「调研」时不拿牌，改为把它背面朝上打出，宣布做空这个行业并押注，别人可以跟着押。年底翻开：这个行业的倍数降 2 格，押注的人都从银行赢钱。之后它移出游戏。'],
+  ['long', '买入评级', 'Buy rating', 0, 6, '做「调研」时不拿牌，改为把它背面朝上打出，宣布做多这个行业并押注，别人可以跟着押。年底翻开：这个行业的倍数升 2 格，押注的人都从银行赢钱。之后它移出游戏。'],
 ];
 export function drivers(P = P0) {
   const L = [];
@@ -198,7 +213,7 @@ export function drivers(P = P0) {
 export const MACROS = [
   { id: 'hike', deck: 'E', app: -1, name: '加息', en: 'Interest rate hike', now: { all: -1 }, neg: 1, tnow: '所有行业倍数 −1。今年每个债务标记多付 2 利息。', tlast: '进入高利率：每个债务标记每年多付 1 利息，直到翻出「降息」。' },
   { id: 'cut', deck: 'E', app: 1, name: '降息', en: 'Interest rate cut', now: { all: 1 }, tnow: '所有行业倍数 +1。今年发债多得 6 现金。', tlast: '进入低利率：每个债务标记每年少付 1 利息，直到翻出「加息」。' },
-  { id: 'infl', deck: 'E', app: 0, name: '通货膨胀', en: 'Inflation', now: { R: 2, C: -1 }, neg: 1, tnow: '资源 +2，消费 −1。今年所有人都不得存款利息。', tlast: '没有长期影响。' },
+  { id: 'infl', deck: 'E', app: 0, name: '通货膨胀', en: 'Inflation', now: { R: 2, C: -1 }, neg: 1, tnow: '资源 +2，消费 −1。今年打出驱动牌的费用 +2。', tlast: '没有长期影响。' },
   { id: 'tax', deck: 'E', app: 0, name: '减税', en: 'Tax cut', now: {}, tnow: '今年每家成熟期公司现金流 +2。', tlast: '投资抵免：所有人每家公司每年的再投资 −2，最低 1。' },
   { id: 'recess', deck: 'E', app: 0, name: '经济衰退', en: 'Recession', now: { I: -2, C: -1, R: -1 }, neg: 1, tnow: '制造 −2，消费 −1，资源 −1。制造业和资源业公司今年为正的现金流减半，向下取整。', tlast: '没有长期影响。' },
   { id: 'panic', deck: 'E', app: -1, name: '市场恐慌', en: 'Market panic', now: { all: -2 }, neg: 1, tnow: '所有行业倍数 −2。每家风险不低于 2 且现金流为正的公司今年 −2。', tlast: '没有长期影响。' },
@@ -244,28 +259,50 @@ export const TILES = [
   { id: 'pick', name: '选股之道', sides: [['G', '成长派', 'Growth', '每家公司每年的再投资 −4，最低 1。', '不能收购衰退期公司。'], ['V', '价值派', 'Value', '收购成熟期公司价格 −8，衰退期公司 −6。', '不能收购初创期公司。']] },
   { id: 'val', name: '估值之道', sides: [['N', '内在价值派', 'Intrinsic value', '安全边际：行业倍数不高于基准时收购，价格减去该公司的定价基数。', '没有。'], ['K', '市场定价派', 'Relative valuation', '任何时候退出后，都可以立即从手牌收购一家公司。', '终局按市场价计分：现金流 × 行业倍数，不看风险。']] },
   { id: 'port', name: '持仓之道', sides: [['FOC', '集中派', 'Concentration', '你自己的公司配套的每个需要多给 2。', '持仓上限 −1。'], ['DIV', '分散派', 'Diversification', '持仓上限 +1。', '你的外购费翻倍。']] },
-  { id: 'pace', name: '节奏之道', sides: [['LONG', '长线派', 'Buy and hold', '终局时，持有满 4 次财年结算的公司每家多得 30 分。', '不能出售公司，只能清算。'], ['SHORT', '短线派', 'Trading', '每次出售多得 6 现金；新买的公司没有锁定期。', '每家公司每年的再投资 +3。']] },
+  { id: 'pace', name: '节奏之道', sides: [['LONG', '长线派', 'Buy and hold', '终局时，持有满 4 次财年结算的公司每家多得 15 分。', '不能出售公司，只能清算。'], ['SHORT', '短线派', 'Trading', '每次出售多得 6 现金；新买的公司没有锁定期。', '每家公司每年的再投资 +3。']] },
   { id: 'cycle', name: '时机之道', sides: [['CON', '逆向派', 'Contrarian', '收购行业倍数低于基准的公司，价格 −14。', '不能收购行业倍数比基准高 2 格或更多的公司。'], ['MOM', '顺势派', 'Momentum', '收购行业倍数高于基准的公司后，立即得 8 现金。', '不能收购行业倍数低于基准的公司。']] },
   { id: 'ops', name: '经营之道', sides: [['ACT', '主动派', 'Active ownership', '每次经营多打 1 张驱动牌；驱动牌费用 −2，最低 0。', '每次经营只能发动 1 家公司的主动技能。'], ['PAS', '被动派', 'Passive ownership', '没有做「经营」的年份，财年结算得 10 现金。', '驱动牌费用 +2。']] },
-  { id: 'pay', name: '回报之道', sides: [['DVD', '分红派', 'Dividends', '每年的存款利息多得 4。', '手牌上限 −2。'], ['CMP', '复利派', 'Compounding', '每年你付的一笔再投资 −12。', '不得存款利息。']] },
+  { id: 'pay', name: '回报之道', sides: [['DVD', '分红派', 'Dividends', '每年财年结算多得 4 现金。', '手牌上限 −2。'], ['CMP', '复利派', 'Compounding', '每年你付的一笔再投资 −12。', '不能回购。']] },
 ];
 
-export const MS = [
-  ['scale', '规模', p => `持有的公司数达到你的持仓上限，且每家公司的当前现金流不少于 ${p.N_SCALE}。`],
-  ['capital', '资本', p => `现金不少于 ${p.N_CAPITAL}，且你的公司上没有债务标记，也没有稀释标记。`],
-  ['cow', '现金牛', p => `所有公司的当前现金流合计不少于 ${p.N_COW}，且没有亏损的公司。`],
-  ['engine', '成长引擎', p => `所有公司上的增长标记合计不少于 ${p.N_ENGINE}，且其中至少 2 家是你养到成熟期的初创牌或成长牌。`],
-  ['steady', '稳健', p => `至少 4 家公司，风险合计不超过 ${p.N_STEADY}，且没有债务标记。`],
-  ['leader', '行业龙头', p => `同一行业拥有至少 3 家公司，它们的当前现金流合计不少于 ${p.N_LEADER}。`],
-  ['divers', '分散投资', '五个不同行业各至少有 1 家公司，且没有亏损的公司。'],
-  ['cycle', '生命周期', p => `至少 ${p.N_CYCLE} 家公司，覆盖初创、成长、成熟、衰退四个阶段里的三个，且没有亏损的公司。`],
-  ['star', '明星公司', p => `有一家公司的当前现金流不少于 ${p.N_STAR}，而且它的需要全部由你自己配套；没有需要的公司不算。`],
-  ['cover', '利息保障', p => `至少 ${p.N_COVERD} 个债务标记，且所有公司的当前现金流合计不少于 ${p.N_COVER}。`],
-  ['exit4', '成功退出', p => `已完成 ${p.N_EXIT4} 次主动退出，出售或清算都算，且现金不少于 ${p.N_EXITCASH}。`],
-  ['exit6', '交易高手', p => `已完成 ${p.N_EXIT6} 次主动退出，且仍持有至少 3 家公司。`],
-  ['chain', '生态', p => `你的公司一共有 ${p.N_CHAIN} 个由自己配套的需要，且没有任何外购订单。`],
-  ['unicorn', '独角兽', p => `你有一家从初创期养到成熟期的公司，它的当前现金流不少于 ${p.N_UNI}。`],
+// 第四版的三种奖励：代号, 名字, 牌上的一句话
+export const REWARDS = [
+  ['premium', '溢价收购', '收购时可以直接买公开市场上的公司，价格高读一格。'],
+  ['rotation', '资产轮动', p => `退出后可以立刻收购一家，多付 ${p.ROTATE_CASH}。`],
+  ['combo', '组合经营', p => `经营时驱动牌不限张数，超出的每张多付 ${p.COMBO_CASH}。`],
 ];
+const CN = ['零', '一', '二', '三', '四'];
+// 代号, 对应的奖励, 名字, 条件
+export const MS = [
+  ['tripod', 'premium', '三足鼎立', p => `你有 ${p.N_TRIPOD} 家公司，分属 ${p.N_TRIPOD} 个不同行业。`],
+  ['cashcow', 'premium', '造血', p => `你所有公司的当前现金流合计不少于 ${p.N_FLOW}，且没有亏损的公司。`],
+  ['chain', 'premium', '产业链', p => `你的公司之间有 ${p.N_CHAIN} 个由自己配套的需要。`],
+  ['exits', 'rotation', '退出老手', p => `你有至少 ${p.N_EXITS} 个退出标记，且现在持有至少 ${p.N_EXITHOLD} 家公司。`],
+  ['clean', 'rotation', '轻装', p => `你有至少 ${p.N_CLEAN} 家公司，上面没有债务标记，也没有稀释标记。`],
+  ['cycle', 'rotation', '全周期', p => `你的公司覆盖初创、成长、成熟、衰退四个阶段里的${CN[p.N_STAGES]}个。`],
+  ['lean', 'combo', '提效', p => `你的公司上合计有 ${p.N_EFF} 个效率标记。`],
+  ['raised', 'combo', '养成', '你现在持有一家在你手里升过级的公司。'],
+  ['ballast', 'combo', '压舱石', p => `你有 ${p.N_SAFE} 家风险不高于 ${p.N_SAFERISK} 的公司，龙头联动减掉的风险不算。`],
+];
+
+// 龙头：名字, 英文, 行业, 需要, 提供, 联动名, 联动管哪些公司（industry 同行业，chain 有配套关系的）, 联动加多少现金流, 减多少风险, 牌面文字
+export function flagships(P = P0) {
+  const same = ind => `你其他${IND_NAME[ind]}业公司`;
+  const cash = ind => `${same(ind)}的当前现金流各 +${P.FLAG_LINK}。`;
+  const guard = ind => `${same(ind)}的风险各 −${P.FLAG_CALM}，当前现金流各 +${P.FLAG_GUARD}。`;
+  const chain = `给它配套、或由它配套的你的公司，当前现金流各 +${P.FLAG_LINK}。`;
+  return [
+    ['天穹云', 'Skyvault Cloud', 'T', '', 'compute', '平台', 'industry', false, cash('T')],
+    ['济世医药', 'Jishi Pharma', 'H', '', 'rnd', '护城河', 'industry', true, guard('H')],
+    ['万家零售', 'Wanjia Retail', 'C', '', '', '渠道', 'industry', false, cash('C')],
+    ['东方重装', 'Eastern Heavy Industries', 'I', 'parts,ore', 'equip', '链主', 'chain', false, chain],
+    ['汇通银行', 'Huitong Bank', 'F', '', 'capital', '信用', 'industry', true, guard('F')],
+    ['北方能源', 'Northern Energy', 'R', '', 'energy,ore', '链主', 'chain', false, chain],
+  ].map(([n, en, ind, needs, prov, link, scope, calms, text]) => ({
+    n, en, ind, link, scope, calms, text,
+    needs: needs ? needs.split(',') : [], prov: prov ? prov.split(',') : [],
+  }));
+}
 
 // ---- 输出给规则文档用的表 ----
 function path(c) {
@@ -304,7 +341,7 @@ export function mdDrivers() {
 }
 export function mdMs(P = P0) {
   const out = ['| 里程碑 | 条件 |', '|---|---|'];
-  for (const m of MS) out.push(`| **${m[1]}** | ${typeof m[2] === 'function' ? m[2](P) : m[2]} |`);
+  for (const m of MS) out.push(`| **${m[2]}** | ${typeof m[3] === 'function' ? m[3](P) : m[3]} |`);
   return out.join('\n');
 }
 export function mdTraits() {

@@ -1,5 +1,4 @@
 import { Help } from '#src/client/help/Help';
-import { milestonesToEnd } from '#src/client/v3/board/Milestones';
 import {
   classes,
   plain,
@@ -8,6 +7,7 @@ import {
   SLOTS,
 } from '#src/client/v3/labels';
 import { Income } from '#src/client/v3/players/Income';
+import { milestoneAbout, rewardOf } from '#src/client/v3/board/milestoneAbout';
 import { PlayerMarks } from '#src/client/v3/players/PlayerMarks';
 import { Tiles } from '#src/client/v3/players/Tiles';
 import { placeOf, scoreAbout } from '#src/client/v3/score/score';
@@ -51,9 +51,27 @@ function Stats({ game, playerIndex }: BlockProps) {
       <Stat name='退出' value={player.exits} />
       <Stat
         name='里程碑'
-        value={`${player.milestones.length} / ${milestonesToEnd(game)}`}
+        value={`${player.milestones.length} / ${game.milestoneRow.length}`}
       />
     </div>
+  );
+}
+
+/** The rewards the player has unlocked. */
+function Rewards({ game, playerIndex }: BlockProps) {
+  return (
+    <>
+      {game.players[playerIndex].milestones.map(id => (
+        <Help
+          key={id}
+          topic='milestone'
+          className='mark-chip reward'
+          about={milestoneAbout(game, id)}
+        >
+          {rewardOf(id).name}
+        </Help>
+      ))}
+    </>
   );
 }
 
@@ -110,6 +128,7 @@ export function PlayerBlock({
             {SLOT_NAMES[slot]}
           </span>
         ))}
+        <Rewards game={game} playerIndex={playerIndex} />
         <PlayerMarks game={game} playerIndex={playerIndex} />
       </div>
       <Tiles game={game} playerIndex={playerIndex} />

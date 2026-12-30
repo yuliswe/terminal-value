@@ -3,7 +3,7 @@ import { P } from '#src/v3/data/params';
 import { skillHolder } from '#src/v3/rules';
 import { drawCompany, drawDriver } from '#src/v3/decks';
 import type { GameState, LogEntry } from '#src/v3/state';
-import type { Holding, Player, SkillId } from '#src/v3/types';
+import type { Holding, MarketSection, Player, SkillId } from '#src/v3/types';
 
 export function note(
   state: GameState,
@@ -25,11 +25,9 @@ export function holdingOf(player: Player, cardId: string): Holding {
 }
 
 /** Pays cash out of hand; never more than the player has. */
-export function pay(player: Player, amount: number, on?: Holding): void {
+export function pay(player: Player, amount: number): void {
   if (amount > player.cash) throw new Error('Not enough cash');
   player.cash -= amount;
-  // A company bought this year scores at what was spent on it if the game ends this year.
-  if (on?.isNew) on.paid += amount;
 }
 
 export function drawDrivers(
@@ -47,17 +45,68 @@ export function drawDrivers(
   return drawn;
 }
 
+/** The cards lying in one section of the public market. */
+export function sectionOf(
+  state: Pick<GameState, 'market' | 'driverMarket' | 'flagshipMarket'>,
+  section: MarketSection
+): (string | null)[] {
+  if (section === 'companies') return state.market;
+  return section === 'drivers' ? state.driverMarket : state.flagshipMarket;
+}
+
+export function marketCard(
+  state: Pick<GameState, 'market' | 'driverMarket' | 'flagshipMarket'>,
+  section: MarketSection,
+  marketIndex: number
+): string {
+  const cardId = sectionOf(state, section)[marketIndex];
+  if (!cardId) throw new Error('No card in that market slot');
+  return cardId;
+}
+
+/** The next card for a section: a flagship pile that has run out is not made up again. */
+function drawFor(state: GameState, section: MarketSection): string | null {
+  if (section === 'companies') return drawCompany(state);
+  return section === 'drivers'
+    ? drawDriver(state)
+    : (state.flagshipDeck.pop() ?? null);
+}
+
+/** Takes the card out of its section and deals a new one into its place. */
+export function removeFromMarket(
+  state: GameState,
+  section: MarketSection,
+  marketIndex: number
+): string {
+  const cardId = marketCard(state, section, marketIndex);
+  sectionOf(state, section)[marketIndex] = drawFor(state, section);
+  return cardId;
+}
+
 /** Takes the card out of the market into a hand and deals a new one into its place. */
 export function takeFromMarket(
   state: GameState,
+  section: MarketSection,
   marketIndex: number,
   playerIndex: number
 ): string {
-  const cardId = state.market[marketIndex];
-  if (!cardId) throw new Error('No card in that market slot');
+  const cardId = removeFromMarket(state, section, marketIndex);
   state.players[playerIndex].hand.push(cardId);
-  state.market[marketIndex] = drawCompany(state);
   return cardId;
+}
+
+/** A company the bank bought or liquidated: a flagship leaves the game, the rest are discarded. */
+export function discardCompany(
+  state: GameState,
+  playerIndex: number,
+  cardId: string
+): void {
+  if (!companyOf(cardId).flagship) {
+    state.companyDiscard.push(cardId);
+    return;
+  }
+  state.removedFlagships.push(cardId);
+  note(state, playerIndex, `${nameOf(cardId)}移出游戏`);
 }
 
 /** Every other player holding the skill collects the amount. */

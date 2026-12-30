@@ -20,12 +20,12 @@ const WHEN: Partial<Record<DriverType, string>> = {
   ctrl: '出售的同时打出',
   illiq: '收购的同时打出',
   raid: '做「收购」时打出',
-  short: '起手时扣出去',
-  long: '起手时扣出去',
+  short: '调研时打出',
+  long: '调研时打出',
 };
 
 function costDetail(spec: DriverSpec, cost: number): string[] {
-  if (isReportType(spec.type)) return ['扣出去的时候不付费用。'];
+  if (isReportType(spec.type)) return ['打出时不付费用。'];
   return [
     cost === spec.cost
       ? `打出「${spec.name}」要付 ${cost} 现金。`
@@ -92,7 +92,7 @@ function Band({
 /** What playing the card costs the viewer. A report is put down, not played, so it is free. */
 function costFor(game: GameView, spec: DriverSpec): number {
   if (game.you === null || isReportType(spec.type)) return spec.cost;
-  return driverCost(game.players[game.you], spec.cost);
+  return driverCost(game, game.players[game.you], spec.cost);
 }
 
 export function DriverCard({

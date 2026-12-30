@@ -11,7 +11,6 @@ import {
   equityProceeds,
   interestDue,
   liquidationValue,
-  milestoneMet,
   purchasePrice,
   reinvestCost,
   riskOf,
@@ -28,6 +27,8 @@ import {
 import type { Holding } from '#src/v3/types';
 import { held, seatWith, tableWith } from '#tests/v3/helpers';
 
+const ORDINARY = COMPANIES.filter(card => !card.flagship);
+
 describe('third edition card data', () => {
   it('has 34 driver cards and 12 reports, three of the cards 恶意收购 at no cost', () => {
     expect(DRIVER_CARDS).toHaveLength(46);
@@ -36,16 +37,16 @@ describe('third edition card data', () => {
     expect(driverSpecOf('raid')).toMatchObject({ name: '恶意收购', cost: 0, copies: 3 });
   });
 
-  it('has 72 companies, twelve an industry, each with its own skill', () => {
-    expect(COMPANIES).toHaveLength(72);
+  it('has 72 companies besides the flagships, twelve an industry, each with its own skill', () => {
+    expect(ORDINARY).toHaveLength(72);
     for (const industry of ['T', 'H', 'C', 'I', 'F', 'R'])
-      expect(COMPANIES.filter(card => card.industry === industry)).toHaveLength(12);
-    expect(new Set(COMPANIES.map(card => card.skill)).size).toBe(72);
+      expect(ORDINARY.filter(card => card.industry === industry)).toHaveLength(12);
+    expect(new Set(ORDINARY.map(card => card.skill)).size).toBe(72);
   });
 
   it('has 23 suppliers and one unicorn an industry', () => {
-    expect(COMPANIES.filter(card => card.provides.length > 0)).toHaveLength(23);
-    expect(COMPANIES.filter(card => card.unicorn)).toHaveLength(6);
+    expect(ORDINARY.filter(card => card.provides.length > 0)).toHaveLength(23);
+    expect(ORDINARY.filter(card => card.unicorn)).toHaveLength(6);
   });
 });
 
@@ -56,7 +57,7 @@ describe('the worked example in the rulebook', () => {
     held('天枢精机', { debt: 1 }),
     held('黑石煤业'),
   ];
-  const seat = seatWith(holdings, { cash: 150, milestones: ['scale'] });
+  const seat = seatWith(holdings, { cash: 150, milestones: ['chain'] });
   const table = tableWith([seat]);
 
   it('reads each current cash flow off the markers and the supply links', () => {
@@ -68,8 +69,8 @@ describe('the worked example in the rulebook', () => {
     expect(values).toEqual([63, 65, 80, 10]);
   });
 
-  it('scores 373 in total', () => {
-    expect(scoreOf(table, 0).total).toBe(373);
+  it('scores 198 in total: 218 less one debt marker, without the cash', () => {
+    expect(scoreOf(table, 0).total).toBe(63 + 65 + 80 + 10 - 20);
   });
 });
 
@@ -218,29 +219,5 @@ describe('yearly income', () => {
     // 13 halves to 6, plus the resources trait for a table with two or fewer resource companies.
     expect(yearIncome(table, 0, seat.holdings[0])).toBe(6 + 2);
     expect(yearIncome(table, 0, seat.holdings[1])).toBe(7);
-  });
-});
-
-describe('milestones', () => {
-  it('asks for a full portfolio with at least 6 of cash flow in every company', () => {
-    const seat = seatWith([
-      held('磐石软件'),
-      held('天枢精机'),
-      held('黑石煤业'),
-      held('江南银行'),
-      held('西岭电网'),
-    ]);
-    const table = tableWith([seat]);
-    expect(milestoneMet(table, 0, 'scale')).toBe(true);
-    seat.holdings[0].impairment = 1;
-    expect(milestoneMet(table, 0, 'scale')).toBe(false);
-  });
-
-  it('counts only needs you supply yourself towards the ecosystem', () => {
-    const seat = seatWith([held('绿洲存储'), held('天枢精机'), held('黑石煤业')]);
-    const table = tableWith([seat]);
-    expect(milestoneMet(table, 0, 'chain')).toBe(false);
-    seat.holdings.push(held('巨石搜索'));
-    expect(milestoneMet(table, 0, 'chain')).toBe(true);
   });
 });

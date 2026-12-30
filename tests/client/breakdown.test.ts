@@ -1,6 +1,9 @@
 import { lastingEffects, moodText } from '#src/client/v3/board/macro';
 import {
+  cashFlowDetail,
+  linkWork,
   purchaseDetail,
+  riskDetail,
   terminalDetail,
 } from '#src/client/v3/cards/companyDetail';
 import { tokenSpots } from '#src/client/v3/score/tokenSpots';
@@ -38,6 +41,31 @@ describe('the popup of a price', () => {
     for (const side of ['价值派', '内在价值派', '逆向派'])
       expect(text).toContain(`「${side}」：−`);
     expect(text).toContain('按最低价付 15');
+  });
+});
+
+describe('what 溢价收购 and a flagship add to the popups', () => {
+  it('reads the price a cell higher when the company is bought on the spot', () => {
+    const state = scenario(2);
+    const view = toView(state, 0);
+    const lines = purchaseDetail(view, companyNamed('精工轴承'), view.players[0], true);
+    expect(lines).toContain('定价基数 6 × 9 = 54。');
+  });
+
+  it('gives the link a line of its own in the cash flow and in the risk', () => {
+    const state = scenario(2);
+    const note = give(state, 0, '旧票据行');
+    const trust = give(state, 0, '金石信托');
+    give(state, 0, '汇通银行');
+    const view = toView(state, 0);
+    const [seat] = view.players;
+    const flow = cashFlowDetail(view, companyNamed('旧票据行'), { holding: note, seat, playerIndex: 0 });
+    expect(flow).toContain('汇通银行的联动 +2');
+    const risk = riskDetail(view, companyNamed('旧票据行'), { holding: note, seat, playerIndex: 0 });
+    expect(risk).toContain('汇通银行的联动 −1');
+    expect(linkWork({ holding: trust, seat, playerIndex: 0 })).toMatchObject({ cash: 2 });
+    const [, , bank] = seat.holdings;
+    expect(linkWork({ holding: bank, seat, playerIndex: 0 })).toBeNull();
   });
 });
 

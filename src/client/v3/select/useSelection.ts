@@ -6,6 +6,7 @@ import {
   toggled,
 } from '#src/client/v3/select/matching';
 import {
+  isTableDecision,
   type Mode,
   modeAllowed,
   playsIn,
@@ -57,7 +58,9 @@ export type Selection = {
 /** The state to go on from: what the player left, or what taking a move back leads to. */
 function stateNow(game: GameView, state: State): State {
   const stage = stageKey(game);
-  const mode = state.undoing ? undoneMode(state.undoing, game) : null;
+  const undone = state.undoing ? undoneMode(state.undoing, game) : null;
+  // Taking a move back can lead to a choice the game asks for; that choice comes first.
+  const mode = undone && modeAllowed(game, undone) ? undone : null;
   if (mode) return { stage, mode, chosen: [], opened: false };
   return state.stage === stage
     ? state
@@ -71,6 +74,8 @@ function backFrom(
   chosen: string[]
 ): Selection['back'] {
   if (chosen.length > 0) return 'card';
+  // A choice the game asks for cannot be left; the move that led to it can be taken back.
+  if (mode && isTableDecision(mode)) return game.canUndo ? 'move' : null;
   // A mode the last move left on goes back to that move, not out of the mode.
   const leftOn = !opened && mode !== null && mode === unfinished(game);
   if (mode && !(leftOn && game.canUndo)) return 'mode';

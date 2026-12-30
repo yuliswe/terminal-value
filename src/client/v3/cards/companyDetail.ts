@@ -1,14 +1,20 @@
+import { MARKER_ABOUT } from '#src/client/help/text/things';
 import { plain } from '#src/client/v3/labels';
 import { undilutedValue } from '#src/client/v3/table';
+import { written } from '#src/client/v3/unwritten';
 import { companyOf } from '#src/v3/cards';
+import { REWARDS } from '#src/v3/data/milestones';
 import { INDUSTRY_NAME } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
 import { isLocked } from '#src/v3/exit';
 import {
+  buybackPrice,
   cashFlowParts,
   type CashFlowParts,
   interestPerMarker,
+  linkOf,
   liquidationValue,
+  ownRiskOf,
   type PriceCut,
   type PriceParts,
   purchaseParts,
@@ -34,6 +40,27 @@ import type { GameView } from '#src/v3/view';
 /** A company on the table: the holding, its owner's seat and where that seat is. */
 export type Owned = { holding: Holding; seat: Seat; playerIndex: number };
 
+/** The flagship helping this company, with what it really adds and takes off. */
+export type LinkWork = { flagship: CompanyCard; cash: number; risk: number };
+
+export function linkWork({ holding, seat }: Owned): LinkWork | null {
+  const link = linkOf(seat, holding);
+  if (!link) return null;
+  // A risk of 0 has nothing to be taken off.
+  const risk = ownRiskOf(seat, holding) - riskOf(seat, holding);
+  return { flagship: companyOf(link.flagshipId), cash: link.cash, risk };
+}
+
+function linkFlowLines(owned: Owned): string[] {
+  const link = linkWork(owned);
+  return link ? [`${link.flagship.name}的联动 +${link.cash}`] : [];
+}
+
+function linkRiskLines(owned: Owned): string[] {
+  const link = linkWork(owned);
+  return link && link.risk > 0 ? [`${link.flagship.name}的联动 −${link.risk}`] : [];
+}
+
 function flowUnowned(flow: number): string {
   if (flow < 0)
     return `牌面现金流 ${plain(flow)}：买下后每年要付 ${-flow} 现金，直到把它养大。`;
@@ -49,6 +76,7 @@ function cashFlowSum(parts: CashFlowParts): string {
     ['配套', parts.links],
     ['集中派', parts.focus],
     ['技能「早期收入」', parts.skill],
+    ['联动', parts.flagship],
     ['最低算 0，补上', parts.floor],
   ];
   const rest = terms
@@ -66,6 +94,7 @@ export function cashFlowDetail(
   const { holding, seat, playerIndex } = owned;
   return [
     cashFlowSum(cashFlowParts(seat, holding)),
+    ...linkFlowLines(owned),
     `如果现在就结算，算上行业特性、宏观牌和技能，它今年给 ${plain(yearIncome(game, playerIndex, holding))} 现金。`,
   ];
 }
@@ -79,15 +108,23 @@ const CUT_NAMES: Record<PriceCut['by'], string> = {
   illiq: '驱动牌「流动性折价」',
 };
 
+/** What 溢价收购 allows, in the words on its milestone. */
+const PREMIUM_TEXT = REWARDS.find(({ id }) => id === 'premium')?.text ?? '';
+
 /** How the multiple was read, and the price before any cut. */
 function listLines(card: CompanyCard, parts: PriceParts): string[] {
-  const { base, market, multiple, list } = parts;
+  const { base, market, multiple, premium, list } = parts;
   const industry = INDUSTRY_NAME[card.industry];
-  if (multiple === market)
+  if (multiple === market && premium === 0)
     return [`定价基数 ${base} × ${industry}现在的倍数 ×${market} = ${list}。`];
   return [
-    `${industry}现在的倍数是 ×${market}。这张牌的技能「${card.skillName}」让它按 ×${multiple} 读价。`,
-    `定价基数 ${base} × ${multiple} = ${list}。`,
+    ...(multiple === market
+      ? []
+      : [
+          `${industry}现在的倍数是 ×${market}。这张牌的技能「${card.skillName}」让它按 ×${multiple} 读价。`,
+        ]),
+    ...(premium > 0 ? [PREMIUM_TEXT] : []),
+    `定价基数 ${base} × ${multiple + premium} = ${list}。`,
   ];
 }
 
@@ -107,9 +144,10 @@ function cutLines({ cuts, list, floor, price }: PriceParts): string[] {
 export function purchaseDetail(
   game: GameView,
   card: CompanyCard,
-  buyer: Seat
+  buyer: Seat,
+  atPremium = false
 ): string[] {
-  const parts = purchaseParts(game, buyer, card);
+  const parts = purchaseParts(game, buyer, card, false, atPremium);
   return [...listLines(card, parts), ...cutLines(parts)];
 }
 
@@ -128,13 +166,15 @@ export function stripDetail(
 
 /** Why a company under a poison pill has no sale price. */
 export const PILLED =
-  '上面有毒丸标记：不能出售，只能清算。用「回购」把毒丸标记全部拿掉后，才能再出售。';
+  '上面有毒丸标记：不能出售，只能清算。';
+
+const BUYBACK_WAY = '稀释标记可以在「融资」里回购掉，价格见「回购」。';
 
 export function saleDetail(game: GameView, owned: Owned): string[] {
   const { holding, seat } = owned;
   const { industry } = companyOf(holding.cardId);
   const base = saleBase(seat, holding);
-  if (holding.pillMarkers > 0) return [PILLED];
+  if (holding.pillMarkers > 0) return [PILLED, BUYBACK_WAY];
   if (base <= 0) return ['售价基数是 0：不能出售，只能清算。'];
   return [
     `售价基数 ${base}，${INDUSTRY_NAME[industry]}的行业倍数 ×${game.multiples[industry]}，算上技能和理念，现在出售得 ${salePrice(game, seat, holding)}。`,
@@ -155,6 +195,7 @@ export function riskDetail(
     `终值倍数是 ${P.TB} − ${risk} = ${P.TB - risk}。`,
     ...(owned
       ? [
+          ...linkRiskLines(owned),
           `在它上面的每个债务标记，今年付 ${interestPerMarker(game, owned.seat, owned.holding)} 利息。`,
         ]
       : []),
@@ -194,14 +235,10 @@ function flowLines(parts: TerminalParts): string[] {
 export function terminalDetail(game: GameView, owned: Owned): string[] {
   const { holding, seat } = owned;
   const parts = terminalParts(game, seat, holding);
-  const atCost = game.trigger !== null && holding.isNew;
   return [
     ...(parts.by === 'liquidation'
       ? liquidationLines(parts)
       : [...flowLines(parts), cashFlowSum(cashFlowParts(seat, holding))]),
-    ...(atCost
-      ? [`终局已经触发，它是今年买的：不算终值，按付出的现金记 ${holding.paid} 分。`]
-      : []),
     ...saleDetail(game, owned),
   ];
 }
@@ -238,7 +275,18 @@ export function growthDetail(card: CompanyCard, owned?: Owned): string[] {
 }
 
 /** Whether the skill works on this company now, and why. */
-export function skillState(card: CompanyCard, { holding, seat }: Owned): string[] {
+/** A skill that has been used and cannot be used again for now; the card draws it struck out. */
+export function skillSpent({ holding }: Owned): string | null {
+  if (holding.onceUsed) return MARKER_ABOUT.onceUsed;
+  return holding.skillUsedThisYear ? `今年已经用过。${MARKER_ABOUT.skillUsed}` : null;
+}
+
+export function skillState(card: CompanyCard, owned: Owned): string[] {
+  const spent = skillSpent(owned);
+  return spent ? [spent] : skillSupplied(card, owned);
+}
+
+function skillSupplied(card: CompanyCard, { holding, seat }: Owned): string[] {
   if (supplyIndependent(card.skill))
     return ['这个技能不用配齐需要也生效。'];
   if (card.needs.length === 0) return ['它没有需要，技能一直生效。'];
@@ -294,5 +342,7 @@ export function dilutionDetail(game: GameView, owned: Owned): string[] {
     ...(diluted ? ['增发放的稀释标记 1 个。'] : []),
     ...(pillMarkers > 0 ? [`毒丸标记 ${pillMarkers} 个。`, PILLED] : []),
     `它的终值因为稀释标记少了 ${without - value} 分：${without} → ${value}。`,
+    BUYBACK_WAY,
+    ...written('buybackPriceNow', buybackPrice(game, seat, holding)),
   ];
 }

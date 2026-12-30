@@ -100,13 +100,10 @@ describe('when a player may reorganize', () => {
     expect(allowed(opened)).toBe(true);
   });
 
-  it('is neither after acting nor in the last action', () => {
+  it('is not after acting', () => {
     const state = scenario(2, 50);
     const acted = step(state, { kind: 'pass', slot: 'exit' });
     expect(() => step(acted, reorganize)).toThrow('already taken your action');
-    state.trigger = 1;
-    expect(allowed(state)).toBe(false);
-    expect(() => step(state, reorganize)).toThrow('last action');
   });
 });
 
@@ -143,7 +140,6 @@ describe('what a reorganization does', () => {
       cardId: first,
       isNew: true,
       age: 0,
-      paid: price,
       pricePaid: price,
     });
     expect(after.multiples).toEqual(multiples);
@@ -252,7 +248,7 @@ describe('what a reorganization does', () => {
     const once = play(state, reorganize, buy(card));
     const line = scoreOf(once, 0);
     expect(line.reorgPenalty).toBe(30);
-    expect(line.total).toBe(line.cash + line.companies[0].value - 30);
+    expect(line.total).toBe(line.companies[0].value - 30);
     expect(toView(once, 1).scores[0].total).toBe(line.total);
     const again = structuredClone(state);
     again.players[0].reorgs = 1;
@@ -281,6 +277,6 @@ describe('the cards a reorganization turns up', () => {
         expect(mayAcquire(asked, asked.players[0], companyOf(cardId))).toBe(true);
       }
     }
-    expect(COMPANIES).toHaveLength(72);
+    expect(COMPANIES.filter(card => !card.flagship)).toHaveLength(72);
   });
 });

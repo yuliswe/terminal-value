@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { HelpMark } from '#src/client/help/Help';
 import type { HelpTopicId } from '#src/client/help/topics';
 
-/** One tinted area of the main column: a heading line, then its cards, on as many lines as they need. */
+/** Cards side by side, on as many lines as they need. */
+export function CardRow({ children }: { children?: ReactNode }) {
+  return <div className='card-row'>{children}</div>;
+}
+
+/** One tinted area of the main column: a heading line, then its rows of cards. */
 export function Section({
   name,
   title,
@@ -26,7 +31,7 @@ export function Section({
         <HelpMark topic={topic} />
         {note}
       </div>
-      <div className='card-row'>{children}</div>
+      {children}
     </section>
   );
 }

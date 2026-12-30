@@ -1,6 +1,8 @@
+import { cashRate } from '#src/v3/bot/cash';
 import { reserveOf } from '#src/v3/bot/reserve';
-import { addedValue, handValues } from '#src/v3/bot/value';
+import { addedValue, buyValue, handValues } from '#src/v3/bot/value';
 import { isCompany } from '#src/v3/cards';
+import { directPrice, lowestRaise } from '#src/v3/direct';
 import { holdingOf } from '#src/v3/effects';
 import type { Decision, GameState } from '#src/v3/state';
 import type { Holding, Stake } from '#src/v3/types';
@@ -13,6 +15,11 @@ const DELAY = 0.5;
 /** The company as it would arrive: newly bought, without its debts and orders. */
 function arriving(holding: Holding): Holding {
   return { ...holding, isNew: true, age: 0, debt: 0, orders: {}, freeReinvest: false };
+}
+
+/** What this many points are worth paying in cash; the rate is never quite nothing. */
+function inCash(state: GameState, index: number, points: number): number {
+  return Math.floor(points / Math.max(0.1, cashRate(state, index)));
 }
 
 /**
@@ -29,7 +36,8 @@ export function offerFor(
   const values = handValues(state, playerIndex);
   const instead = hand.map((held, at) => (isCompany(held) ? values[at] * DELAY : 0));
   const margin = Math.max(MARGIN, ...instead);
-  const worth = Math.floor(addedValue(state, playerIndex, holding) - margin);
+  const gain = addedValue(state, playerIndex, holding) - margin;
+  const worth = inCash(state, playerIndex, gain);
   const spare = Math.floor(cash - reserveOf(state, playerIndex));
   const amount = Math.min(most, worth, spare);
   return amount > ask ? amount : null;
@@ -39,4 +47,24 @@ export function offerFor(
 export function highestOffered(offers: Stake[]): number {
   return offers.reduce((top, offer) => (offer.amount > top.amount ? offer : top))
     .playerIndex;
+}
+
+/**
+ * The raises a computer player thinks about: the least there can be, half of all the card is
+ * worth to it above its price, and most of that. Which one, if any, depends on whether the
+ * buyer would let go.
+ */
+export function raisesFor(
+  state: GameState,
+  { playerIndex, purchase, high }: Extract<Decision, { kind: 'raise' }>
+): number[] {
+  const { section, cardId } = purchase;
+  const player = state.players[playerIndex];
+  const price = directPrice(state, player, section, cardId);
+  const least = lowestRaise(high);
+  const surplus = inCash(state, playerIndex, buyValue(state, playerIndex, cardId)) - price;
+  const spare = Math.floor(player.cash - reserveOf(state, playerIndex)) - price;
+  const most = Math.min(surplus - MARGIN, spare);
+  const amounts = [least, Math.floor((least + most) / 2), most];
+  return [...new Set(amounts)].filter(amount => amount >= least && amount <= most);
 }

@@ -2,7 +2,7 @@ import { growStep, stepBlock } from '#src/v3/growth';
 import { legalOptions } from '#src/v3/options';
 import { cashFlowOf, driverCost, riskOf, stageOf, trackLength } from '#src/v3/rules';
 import type { GameState } from '#src/v3/state';
-import type { DriverType, SideId } from '#src/v3/types';
+import type { DriverType } from '#src/v3/types';
 import { playRandomly } from '#tests/v3/playRandomly';
 import {
   dealCompany,
@@ -14,6 +14,8 @@ import {
   settle,
   step,
   withSides,
+  noOffers,
+  setMacro,
 } from '#tests/v3/scenario';
 
 function drive(
@@ -220,35 +222,6 @@ describe('active skills', () => {
     expect(state.players[0].cash).toBe(104);
   });
 
-  it('buys back one dilution marker of either side for 15', () => {
-    const start = scenario();
-    give(start, 0, '四方包装');
-    give(start, 0, '磐石软件', { diluted: true, pillMarkers: 2 });
-    const plain = use(structuredClone(start), '四方包装', { target: id('磐石软件') });
-    expect(plain.players[0].holdings[1]).toMatchObject({ diluted: false, pillMarkers: 2 });
-    expect(plain.players[0].cash).toBe(85);
-    const pill = use(structuredClone(start), '四方包装', {
-      target: id('磐石软件'),
-      pillSide: true,
-    });
-    expect(pill.players[0].holdings[1]).toMatchObject({ diluted: true, pillMarkers: 1 });
-    expect(() => use(start, '四方包装', { target: id('四方包装') })).toThrow('No dilution');
-  });
-
-  it('offers 回购 only for the sides a company carries', () => {
-    const start = scenario();
-    give(start, 0, '四方包装');
-    give(start, 0, '磐石软件', { pillMarkers: 2 });
-    give(start, 0, '黑石煤业', { diluted: true });
-    const uses = legalOptions(start)
-      .map(option => option.action)
-      .filter(action => action.kind === 'useSkill');
-    expect(uses).toEqual([
-      { kind: 'useSkill', cardId: id('四方包装'), target: id('磐石软件'), pillSide: true },
-      { kind: 'useSkill', cardId: id('四方包装'), target: id('黑石煤业'), pillSide: false },
-    ]);
-  });
-
   it('does not play 恶意收购, which belongs to the acquire action', () => {
     const start = scenario();
     give(start, 0, '磐石软件');
@@ -331,14 +304,14 @@ describe('what a driver card costs', () => {
     expect(drive(structuredClone(start), 'margin', '磐石软件').players[0].cash).toBe(90);
     expect(drive(structuredClone(start), 'dd').players[0].cash).toBe(98);
     const [seat] = start.players;
-    expect([0, 1, 8].map(cost => driverCost(seat, cost))).toEqual([2, 3, 10]);
+    expect([0, 1, 8].map(cost => driverCost(start, seat, cost))).toEqual([2, 3, 10]);
     give(start, 0, '精工轴承');
     give(start, 0, '金沙矿业');
-    expect([0, 1, 8].map(cost => driverCost(seat, cost))).toEqual([0, 1, 8]);
+    expect([0, 1, 8].map(cost => driverCost(start, seat, cost))).toEqual([0, 1, 8]);
     seat.sides = [];
-    expect([0, 1, 8].map(cost => driverCost(seat, cost))).toEqual([0, 0, 6]);
+    expect([0, 1, 8].map(cost => driverCost(start, seat, cost))).toEqual([0, 0, 6]);
     seat.sides = ['ACT'];
-    expect([0, 3, 8].map(cost => driverCost(seat, cost))).toEqual([0, 0, 4]);
+    expect([0, 3, 8].map(cost => driverCost(start, seat, cost))).toEqual([0, 0, 4]);
   });
 
   it('has to be in hand: a card that cannot be paid for is no option', () => {
@@ -350,7 +323,7 @@ describe('what a driver card costs', () => {
     expect([offered(1), offered(2)]).toEqual([false, true]);
   });
 
-  it('comes on top of the price with 流动性折价, and into what the company cost', () => {
+  it('comes on top of the price with 流动性折价, but not into what the company cost', () => {
     // 磐石软件 at x9 is 54; 6 less with the card.
     const buy = (cash: number, card = true): GameState => {
       const start = passive(cash);
@@ -367,10 +340,10 @@ describe('what a driver card costs', () => {
     expect(() => step(buy(49), action)).toThrow('Not enough cash');
     const [player] = step(buy(60), action).players;
     expect(player.cash).toBe(60 - 48 - 2);
-    expect(player.holdings[0]).toMatchObject({ paid: 50, pricePaid: 48 });
+    expect(player.holdings[0]).toMatchObject({ pricePaid: 48 });
     const free = buy(60);
     free.players[0].sides = [];
-    expect(step(free, action).players[0].holdings[0].paid).toBe(48);
+    expect(step(free, action).players[0].cash).toBe(60 - 48);
   });
 
   it('is paid with 控制权溢价 before the money of the sale arrives', () => {
@@ -409,18 +382,22 @@ describe('what a driver card costs', () => {
     expect(refused.players[0].cash).toBe(98);
     const accepted = step(asked, { kind: 'takeover', accept: true });
     expect(accepted.players[0].cash).toBe(32);
-    expect(accepted.players[0].holdings[0]).toMatchObject({ paid: 68, pricePaid: 66 });
+    expect(accepted.players[0].holdings[0]).toMatchObject({ pricePaid: 66 });
     expect(step(raid(1), { kind: 'discardRaid' }).players[0].cash).toBe(1);
   });
 
-  it('counts for a company bought this year as it was paid', () => {
-    const paid = (...sides: SideId[]): number => {
-      const start = scenario();
-      give(start, 0, '磐石软件', { isNew: true, paid: 54 });
-      withSides(start, 0, ...sides);
-      return drive(start, 'margin', '磐石软件').players[0].holdings[0].paid;
-    };
-    expect([paid(), paid('ACT'), paid('PAS')]).toEqual([62, 60, 64]);
+  it('is 2 more in a year of inflation, 0 included, added up with everything else', () => {
+    const start = passive();
+    setMacro(start, 'infl');
+    const [seat] = start.players;
+    expect([0, 8].map(cost => driverCost(start, seat, cost))).toEqual([4, 12]);
+    seat.sides = ['ACT'];
+    expect([0, 1, 8].map(cost => driverCost(start, seat, cost))).toEqual([0, 1, 8]);
+    seat.sides = [];
+    give(start, 0, '磐石软件');
+    dealDriver(start, 0, 'ctrl');
+    const sale = { kind: 'sell' as const, cardId: id('磐石软件'), controlPremium: true };
+    expect(noOffers(step(start, sale)).players[0].cash).toBe(100 - 2 + 66);
   });
 });
 

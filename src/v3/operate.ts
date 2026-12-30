@@ -15,8 +15,8 @@ import { moveMultiple } from '#src/v3/macro';
 import {
   cashFlowOf,
   customersOf,
-  dilutionMarkers,
   driverCost,
+  hasReward,
   hasSide,
   printedLiquidation,
   reinvestCost,
@@ -122,7 +122,39 @@ function driverEffect(
   }
 }
 
-/** Plays a driver card as part of the operate action: two at most, three for 主动派. */
+/** Driver cards an operate action takes at their own cost. */
+export function driverLimit(seat: Seat): number {
+  return P.DRV_ACT + (hasSide(seat, 'ACT') ? 1 : 0);
+}
+
+/**
+ * What the next driver card of this operate action costs on top of its own cost: nothing up
+ * to the limit, a fixed sum past it for a player with 组合经营, and nobody else may go past.
+ */
+export function comboSurcharge(turn: Turn, seat: Seat): number {
+  const limit = driverLimit(seat);
+  if (turn.driversPlayed < limit) return 0;
+  if (!hasReward(seat, 'combo'))
+    throw new Error(`At most ${limit} driver cards an operate action`);
+  return P.COMBO_CASH;
+}
+
+function payForDriver(
+  state: GameState,
+  playerIndex: number,
+  cost: number,
+  extra: number
+): void {
+  const player = state.players[playerIndex];
+  pay(player, cost);
+  if (extra === 0) return;
+  if (extra > player.cash) throw new Error('Not enough cash for the surcharge');
+  pay(player, extra);
+  const nth = (state.turn?.driversPlayed ?? 0) + 1;
+  note(state, playerIndex, `组合经营，第 ${nth} 张驱动牌多付 ${extra} 现金`);
+}
+
+/** Plays a driver card as part of the operate action. */
 export function playDriver(
   state: GameState,
   playerIndex: number,
@@ -133,14 +165,11 @@ export function playDriver(
   if (card.kind !== 'driver' || !player.hand.includes(play.cardId))
     throw new Error('That driver card is not in your hand');
   const spec = driverSpecOf(card.type);
-  const cost = driverCost(player, spec.cost);
+  const cost = driverCost(state, player, spec.cost);
   const target = play.target ? holdingOf(player, play.target) : undefined;
   const customer = play.customer ? holdingOf(player, play.customer) : undefined;
-  const limit = 2 + (hasSide(player, 'ACT') ? 1 : 0);
   const turn = openOperate(state, playerIndex);
-  if (turn.driversPlayed >= limit)
-    throw new Error(`At most ${limit} driver cards an operate action`);
-  pay(player, cost, target);
+  payForDriver(state, playerIndex, cost, comboSurcharge(turn, player));
   driverEffect(state, playerIndex, card.type, target, customer);
   player.hand = player.hand.filter(id => id !== play.cardId);
   state.driverDiscard.push(play.cardId);
@@ -151,13 +180,11 @@ export function playDriver(
 
 export type SkillUse = {
   cardId: string;
-  /** 管理层更换, 回购: the company it is used on. */
+  /** 管理层更换: the company it is used on. */
   target?: string;
   /** 分析师覆盖: which industry, and whether its multiple goes up or down. */
   industry?: Industry;
   up?: boolean;
-  /** 回购: remove a marker of the poison pill side rather than the dilution side. */
-  pillSide?: boolean;
 };
 
 /** 管理层更换: a better run company earns more at less risk; a well run one has nothing to gain. */
@@ -167,17 +194,9 @@ function changeManagement(player: Player, target: Holding): void {
     riskOf(player, target) >= P.MGMT_RISK,
     'New management is for a company at risk 2 or more'
   );
-  pay(player, P.MGMT, target);
+  pay(player, P.MGMT);
   target.efficiency += 1;
   target.riskMod -= 1;
-}
-
-function buyback(player: Player, target: Holding, pillSide: boolean): void {
-  need(dilutionMarkers(target) > 0, 'No dilution marker on that company');
-  const removePill = target.pillMarkers > 0 && (pillSide || !target.diluted);
-  if (removePill) target.pillMarkers -= 1;
-  else target.diluted = false;
-  pay(player, P.BUYBACK, target);
 }
 
 function skillEffect(
@@ -204,7 +223,7 @@ function skillEffect(
       break;
     case 'turn':
       need(!holding.restructured, 'It has already stopped declining');
-      pay(player, P.TURNAROUND, holding);
+      pay(player, P.TURNAROUND);
       holding.restructured = true;
       break;
     case 'mgmt':
@@ -214,10 +233,6 @@ function skillEffect(
     case 'launch':
       moveMultiple(state, card.industry, 1);
       player.cash += 4;
-      break;
-    case 'buyback':
-      need(target !== undefined, 'Choose a company');
-      if (target) buyback(player, target, use.pillSide === true);
       break;
     case 'exitOpt':
       countExit(player, holding.cardId);
@@ -288,7 +303,7 @@ export function accelerate(
   need(cost <= player.cash, 'Not enough cash');
   const turn = openOperate(state, playerIndex);
   if (turn.accelerated) throw new Error('One acceleration an operate action');
-  pay(player, cost, holding);
+  pay(player, cost);
   turn.accelerated = true;
   note(state, playerIndex, `付 ${cost} 加速${nameOf(cardId)}`);
   growStep(state, playerIndex, holding);

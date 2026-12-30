@@ -1,7 +1,5 @@
-import { cardOf, companyOf } from '#src/v3/cards';
-import type { Action, BackAction } from '#src/v3/game';
-import { upgradesOf } from '#src/v3/rules';
-import type { ActionSlot, Holding } from '#src/v3/types';
+import type { Action, BackAction, FinalReason, Offered } from '#src/v3/game';
+import type { ActionSlot } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 export type OptionOf<K extends Action['kind']> = Extract<Action, { kind: K }>;
@@ -22,9 +20,9 @@ export function optionsOf<K extends Action['kind']>(
 /** The actions each of the five slots is for. */
 export const SLOT_KINDS: Record<ActionSlot, Action['kind'][]> = {
   research: ['researchMarket', 'researchDeck'],
-  acquire: ['acquire', 'hostile'],
+  acquire: ['acquire', 'buyDirect', 'hostile'],
   operate: ['playDriver', 'useSkill', 'accelerate'],
-  finance: ['issueDebt', 'issueEquity', 'repay'],
+  finance: ['issueDebt', 'issueEquity', 'repay', 'buyback'],
   exit: ['sell', 'liquidate'],
 };
 
@@ -32,63 +30,23 @@ export function hasOptionsIn(game: GameView, slot: ActionSlot): boolean {
   return game.options.some(option => SLOT_KINDS[slot].includes(option.kind));
 }
 
-const SHOWS_CARDS = '会翻开或抽到新牌';
-const ASKS_OTHERS = '要等别的玩家回应';
-/** Skills that draw cards, ask for a choice or upgrade other companies on an upgrade. */
-const UPGRADE_SKILLS = ['ip', 'spinout', 'cross'];
-
-function upgradesNext(holding: Holding): boolean {
-  const next = { ...holding, growth: holding.growth + 1 };
-  return upgradesOf(next) > upgradesOf(holding);
-}
-
-function accelerationFinal(game: GameView, cardId: string): string | null {
-  const holding = game.players
-    .flatMap(player => player.holdings)
-    .find(held => held.cardId === cardId);
-  const { skill } = companyOf(cardId);
-  return holding && upgradesNext(holding) && UPGRADE_SKILLS.includes(skill)
-    ? '升级会触发它的技能，可能抽牌或要你做选择'
-    : null;
-}
-
-function acquisitionFinal(cardId: string): string | null {
-  const { acquire } = companyOf(cardId);
-  if (acquire === 'draw' || acquire === 'market') return SHOWS_CARDS;
-  return acquire === 'lender' ? '买下后要马上决定用不用「授信」' : null;
-}
-
-function drawsCards(cardId: string): boolean {
-  const card = cardOf(cardId);
-  return card.kind === 'driver' && card.type === 'dd';
-}
+/** What the player is told about a move that cannot be taken back, by the engine's reason. */
+const FINAL_TEXT: Record<FinalReason, string> = {
+  others: '要等别的玩家回应',
+  cards: '会翻开或抽到新牌',
+  rule: '按规则不能反悔',
+  turn: '这个回合到此为止',
+  answer: '这个决定是定下来的',
+  over: '游戏到此结束',
+};
 
 /**
- * Why this action cannot be taken back with 撤回上一步, or null when it can. The rules already
- * allowed the action; this only decides whether to warn the player.
+ * Why this move cannot be taken back with 撤回上一步, or null when it can. The server looked
+ * one move ahead and wrote its reason on the option; a move built here, such as an answer to
+ * another player, carries none and is not asked about.
  */
-export function finalBecause(game: GameView, action: Action): string | null {
-  switch (action.kind) {
-    case 'researchMarket':
-    case 'hostile':
-    case 'openReport':
-      return ASKS_OTHERS;
-    case 'researchDeck':
-    case 'discardRaid':
-    case 'reorganize':
-      return SHOWS_CARDS;
-    case 'acquire':
-      return acquisitionFinal(action.cardId);
-    case 'playDriver':
-      return drawsCards(action.cardId) ? SHOWS_CARDS : null;
-    case 'accelerate':
-      return accelerationFinal(game, action.cardId);
-    case 'sell':
-      if (action.asks) return ASKS_OTHERS;
-      return companyOf(action.cardId).skill === 'carveout' ? SHOWS_CARDS : null;
-    case 'liquidate':
-      return companyOf(action.cardId).skill === 'breakup' ? SHOWS_CARDS : null;
-    default:
-      return null;
-  }
+export function finalBecause(action: Offered): string | null {
+  if (!action.final) return null;
+  if (action.kind === 'openReport') return FINAL_TEXT.others;
+  return FINAL_TEXT[action.final];
 }

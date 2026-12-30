@@ -26,6 +26,7 @@ import {
   PickContext,
 } from '#src/client/v3/select/PickContext';
 import { useSelection } from '#src/client/v3/select/useSelection';
+import { whyNot } from '#src/client/v3/select/whyNot';
 import { SideSheet } from '#src/client/v3/SideSheet';
 import type { RoomView } from '#src/shared/protocol';
 import type { GameView } from '#src/v3/view';
@@ -73,6 +74,22 @@ function useViewed(game: GameView, choosing: string | null) {
   return [viewed, setViewed] as const;
 }
 
+/**
+ * What a tapped card that cannot be chosen had to say. It goes away by itself, when it is
+ * tapped, and as soon as the choice it was about changes.
+ */
+function useRefusal(about: string) {
+  const [said, setSaid] = useState<{ about: string; text: string } | null>(null);
+  useEffect(() => {
+    if (!said) return undefined;
+    const timer = setTimeout(() => setSaid(null), 6000);
+    return () => clearTimeout(timer);
+  }, [said]);
+  const refuse = (text: string | null): void =>
+    setSaid(text === null ? null : { about, text });
+  return [said?.about === about ? said.text : null, refuse] as const;
+}
+
 /** The game table. The side column stands beside it, or on a narrow screen in a sheet. */
 export function GameScreen({
   room,
@@ -91,6 +108,13 @@ export function GameScreen({
   useTablePage(narrow);
   const selection = useSelection(game);
   const { mode, chosen, open, toggle } = selection;
+  const [refusal, refuse] = useRefusal(`${mode}-${chosen.join()}-${stageKey(game)}`);
+  const refusals = mode
+    ? {
+        whyNot: (cardId: string) => whyNot(game, mode, chosen, cardId),
+        refuse: (cardId: string) => refuse(whyNot(game, mode, chosen, cardId)),
+      }
+    : {};
   const [viewed, setViewed] = useViewed(game, mode && `${mode}-${stageKey(game)}`);
   // After every new state is drawn, show where the cards went.
   useLayoutEffect(() => playMotion(game), [game]);
@@ -100,7 +124,14 @@ export function GameScreen({
 
   return (
     <div className={classes('game', narrow && 'narrow')}>
-      <PickContext.Provider value={mode && pickingFrom(open, chosen, toggle)}>
+      {refusal && (
+        <div className='toast why-not' role='status' onClick={() => refuse(null)}>
+          {refusal}
+        </div>
+      )}
+      <PickContext.Provider
+        value={mode && pickingFrom(open, chosen, toggle, refusals)}
+      >
         <main className='main-column'>
           <Market game={game} viewed={viewed} />
           <Companies

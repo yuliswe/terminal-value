@@ -95,7 +95,7 @@ restore its card or sidebar design.
    the viewer is looking at another player this section is not shown (the
    space stays empty). Other players' hands are never shown.
 
-Card rows wrap. A card that does not fit on the line starts another one, with
+A card row holds six cards at most on every screen (the row itself is capped at 1052 px: six cards and five gaps), so a seventh card in hand starts a second line and the market's twelve cards are two lines of six: companies, then drivers and flagships side by side. Card rows wrap. A card that does not fit on the line starts another one, with
 the same 4 px between lines as between cards, and the section grows with it. No
 card row scrolls sideways. Six cards fit on a line from 1366 px of width; in
 phone mode a line is always six cards, whatever the width of the phone.
@@ -220,6 +220,11 @@ the fixed height (add a test or a script that renders all 72).
    sits at the foot of the card. The four chips
    have their own colours so they can be told apart at a glance: 收购时 purple
    `#6d3fc0`, 持有时 the ink colour, 经营时 teal `#0f766e`, 离场时 red `#b42318`.
+   A skill that has been used and cannot be used again for now (an active skill used
+   this year, or a once-a-game skill that is spent) is drawn grey with darker grey diagonal
+   stripes over the whole box, built like the light red one of a skill not in effect
+   (`.card-skill.spent`), its text dimmed; its popup says which of the two it
+   is. There is no "技能今年已用" or "整局一次已用" tag any more (owner, 2026-12-29).
    A card in the viewer's hand shows the skill as it would stand right after
    buying it (no order placed yet), so a skill that would not work is already
    drawn as not in effect. When the

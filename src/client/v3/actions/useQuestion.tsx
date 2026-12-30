@@ -56,7 +56,8 @@ export function useQuestion(
   const ask: Ask = (action, what, why) => setAsked({ action, what, why });
   const cancel = (): void => setAsked(null);
   const send: Send = (action, what) => {
-    const why = finalBecause(game, action);
+    // An answer the game asked for is final as a matter of course; only a move is asked about.
+    const why = game.pending.length > 0 ? null : finalBecause(action);
     if (why) ask(action, what, why);
     else onAction(action);
   };

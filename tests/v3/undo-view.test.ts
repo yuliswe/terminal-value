@@ -50,6 +50,62 @@ describe('taking a turn back', () => {
     expect(back.players[1].cash).toBe(100);
   });
 
+  it('takes back a move that only asks its own player to choose, and the choice too', () => {
+    const start = scenario();
+    dealCompany(start, 1, '安居按揭');
+    const turn = play(start, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
+    const cardId = id('安居按揭');
+    // 授信: the buyer decides at once whether to issue debt. Nothing is drawn, nobody else is asked.
+    const asked = step(turn, { kind: 'acquire', cardId });
+    expect(asked.pending[0]).toMatchObject({ kind: 'lender', playerIndex: 1 });
+    expect([asked.canUndo, asked.canRestart]).toEqual([true, true]);
+    expect(toView(asked, 1).canUndo).toBe(true);
+    const unbought = applyAction(asked, 1, { kind: 'undo' });
+    expect(unbought.pending).toEqual([]);
+    expect(unbought.players[1].hand).toContain(cardId);
+    expect(unbought.players[1].cash).toBe(100);
+    const issued = step(asked, { kind: 'lender', cardId });
+    expect(issued.players[1].holdings[0].debt).toBe(1);
+    expect(issued.canUndo).toBe(true);
+    const again = applyAction(issued, 1, { kind: 'undo' });
+    expect(again.pending[0]).toMatchObject({ kind: 'lender', playerIndex: 1 });
+    expect(again.players[1].holdings[0].debt).toBe(0);
+    const over = applyAction(issued, 1, { kind: 'restart' });
+    expect(over.players[1].holdings).toEqual([]);
+    expect(over.pending).toEqual([]);
+  });
+
+  it('takes nothing back once another player has to answer', () => {
+    const start = scenario();
+    give(start, 1, '磐石软件');
+    const turn = play(start, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
+    const asked = step(turn, { kind: 'sell', cardId: id('磐石软件') });
+    expect(asked.pending[0]).toMatchObject({ kind: 'offer', playerIndex: 0 });
+    expect([asked.canUndo, asked.canRestart]).toEqual([false, false]);
+    expect(() => applyAction(asked, 1, { kind: 'undo' })).toThrow('Not your turn');
+  });
+
+  it('says beforehand, on each move it offers, whether the move is final and why', () => {
+    const start = scenario();
+    give(start, 1, '磐石软件');
+    dealCompany(start, 1, '安居按揭');
+    const dd = dealDriver(start, 1, 'dd');
+    showInMarket(start, 0, '黑石煤业');
+    const turn = play(start, { kind: 'pass', slot: 'exit' }, { kind: 'endTurn' });
+    const { options } = toView(turn, 1);
+    const final = (kind: string, cardId?: string) =>
+      options.find(
+        option => option.kind === kind && (!cardId || ('cardId' in option && option.cardId === cardId))
+      )?.final ?? null;
+    expect(final('sell')).toBe('others');
+    expect(final('researchMarket')).toBe('others');
+    expect(final('researchDeck')).toBe('cards');
+    expect(final('playDriver', dd)).toBe('cards');
+    expect(final('acquire', id('安居按揭'))).toBeNull();
+    expect(final('liquidate')).toBeNull();
+    expect(final('issueDebt')).toBeNull();
+  });
+
   it('is only for the player whose turn it is', () => {
     const start = play(scenario(), { kind: 'pass', slot: 'exit' });
     expect(() => applyAction(start, 1, { kind: 'undo' })).toThrow('Not your turn');

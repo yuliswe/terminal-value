@@ -17,16 +17,11 @@ function stageText(game: GameView): string {
     const name = SETTLEMENT_STEPS[step - 1]?.name;
     return name ? `财年结算 · ${step} ${name}` : '财年结算';
   }
-  if (game.trigger !== null) return '终局 · 最后一轮';
   return `第 ${roundOf(game)} 轮`;
 }
 
 function stageDetail(game: GameView): string[] {
   const start = `今年的起始玩家是 ${game.players[game.startIndex].name}。`;
-  if (game.trigger !== null)
-    return [
-      `${game.players[game.trigger].name} 触发了终局。其他人各再做一个行动，然后算分。`,
-    ];
   return [start, `每年每人轮流做 ${P.NACT} 个行动，一轮一个。`];
 }
 

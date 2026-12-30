@@ -12,7 +12,6 @@ import {
   id,
   play,
   scenario,
-  showMilestones,
   step,
   withSides,
 } from '#tests/v3/scenario';
@@ -25,22 +24,19 @@ function rowSum(state: GameState, playerIndex: number): number {
 }
 
 describe('the score sheet', () => {
-  it('has a row each for terminal value, dilution, debt, milestones and bonus', () => {
+  it('has a row each for terminal value, dilution, debt and bonus, and none for cash or milestones', () => {
     const state = scenario(2);
     give(state, 0, '磐石软件', { diluted: true, debt: 1, age: 4 });
     withSides(state, 0, 'LONG');
-    state.players[0].milestones = ['cow'];
+    state.players[0].milestones = ['chain'];
     state.players[0].owed = 7;
     const view = toView(state, 0);
     const rows = scoreRows(view, view.scores[0]);
     expect(rows).toEqual({
-      cash: 100,
       value: 63,
       dilution: -21,
       debt: -20,
-      milestones: 25,
-      bonus: 30,
-      owed: -7,
+      bonus: 15,
       reorg: 0,
     });
     expect(rowSum(state, 0)).toBe(view.scores[0].total);
@@ -68,7 +64,9 @@ describe('the score sheet', () => {
 
   it('puts the player with more cash ahead on the same total', () => {
     const state = scenario(2, 100);
+    // Both score 7 × 9.
     give(state, 0, '磐石软件');
+    give(state, 1, '金石信托', { riskMod: 1 });
     state.players[1].cash = 163;
     const { scores } = toView(state, null);
     expect(scores[0].total).toBe(scores[1].total);
@@ -121,7 +119,7 @@ describe('what a turn has changed', () => {
   it('is nothing before the first move', () => {
     const { state, start } = begun();
     expect(turnChanges(toView(state, 0), 0, start)).toMatchObject({
-      before: 163,
+      before: 63,
       rows: [],
       cashFlow: 0,
       interest: 0,
@@ -135,7 +133,7 @@ describe('what a turn has changed', () => {
     const next = step(state, { kind: 'playDriver', cardId, target });
     const changes = turnChanges(toView(next, 0), 0, start);
     expect([changes.cashFlow, changes.interest]).toEqual([2, 0]);
-    expect(changes.rows.map(({ row }) => row)).toEqual(['cash', 'value']);
+    expect(changes.rows.map(({ row }) => row)).toEqual(['value']);
   });
 
   it('includes the interest a new debt marker costs a year', () => {
@@ -144,34 +142,19 @@ describe('what a turn has changed', () => {
     const changes = turnChanges(toView(next, 0), 0, start);
     // 1 and the risk of 磐石软件, which is 1.
     expect([changes.cashFlow, changes.interest]).toEqual([0, 2]);
-    expect(changes.line.total).toBe(changes.before);
+    // The cash it brings shows, but is not in the score; the marker is.
+    expect(changes.cash).toBe(20);
+    expect(changes.line.total).toBe(changes.before - 20);
   });
 
-  it('counts the milestone that is chosen, and only while it is', () => {
-    const { state, start } = begun(300);
-    showMilestones(state, 'capital');
-    const view = toView(step(state, { kind: 'pass', slot: 'exit' }), 0);
-    const taken = turnChanges(view, 0, start, 'capital');
-    expect(taken.line.total).toBe(start.players[0].total + 25);
-    expect(taken.rows).toEqual([{ row: 'milestones', change: 25 }]);
-    const left = turnChanges(view, 0, start);
-    expect(left.line.total).toBe(start.players[0].total);
-    expect(left.rows).toEqual([]);
-  });
-
-  it('is what the score really becomes when the turn ends, also with the last milestone', () => {
+  it('is what the score really becomes when the turn ends', () => {
     const { state } = begun(400);
-    state.players[0].milestones = ['cow'];
-    showMilestones(state, 'capital');
     dealCompany(state, 0, '天枢精机');
     const start = nextTurnStart(null, toView(state, 0))!;
     const bought = step(state, { kind: 'acquire', cardId: id('天枢精机') });
-    const view = toView(bought, 0);
-    for (const claim of ['capital', undefined] as const) {
-      const ended = step(bought, { kind: 'endTurn', claim });
-      expect(turnChanges(view, 0, start, claim).line.total).toBe(
-        toView(ended, 0).scores[0].total
-      );
-    }
+    const ended = step(bought, { kind: 'endTurn' });
+    expect(turnChanges(toView(bought, 0), 0, start).line.total).toBe(
+      toView(ended, 0).scores[0].total
+    );
   });
 });

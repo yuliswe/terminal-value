@@ -17,13 +17,10 @@ import type { ScoreLine } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 const ROW_TOPICS: Record<keyof ScoreRows, HelpTopicId> = {
-  cash: 'cash',
   value: 'risk',
   dilution: 'dilution',
   debt: 'debt',
-  milestones: 'milestone',
   bonus: 'philosophy',
-  owed: 'default',
   reorg: 'reorg',
 };
 
@@ -54,14 +51,19 @@ function PlayerSheet({ game, line }: { game: GameView; line: ScoreLine }) {
         <div key={row}>
           <div className='score-row'>
             <Help topic={ROW_TOPICS[row]}>{rowName(row, line)}</Help>
-            <b>{row === 'cash' || row === 'value' ? rows[row] : signed(rows[row])}</b>
+            <b>{row === 'value' ? rows[row] : signed(rows[row])}</b>
           </div>
           {row === 'value' && <CompanyRows game={game} line={line} />}
         </div>
       ))}
       <div className='score-row total'>
-        <Help topic='scoring'>股权价值</Help>
+        <Help topic='scoring'>资产组合价值</Help>
         <b>{plain(line.total)}</b>
+      </div>
+      <div className='score-row sub tie-break'>
+        <span>
+          <Help topic='cash'>现金 {line.cash}</Help>（不算分，平分时比它）
+        </span>
       </div>
     </div>
   );

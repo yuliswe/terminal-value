@@ -30,6 +30,28 @@ function PickCover({
   );
 }
 
+/** Covers a card that cannot be chosen: pointing at it or tapping it says why. */
+function WhyNotCover({
+  cardId,
+  name,
+  picking,
+}: {
+  cardId: string;
+  name: string;
+  picking: Picking;
+}) {
+  if (!picking.whyNot) return null;
+  return (
+    <button
+      type='button'
+      className='pick-cover why-not'
+      title={picking.whyNot(cardId)}
+      aria-label={`为什么不能选${name}`}
+      onClick={() => picking.refuse?.(cardId)}
+    />
+  );
+}
+
 /**
  * The outside every card shares: always 172 by 255, a coloured band and a body. While
  * cards are being chosen, what is on it only shows; the whole card is one thing to tap.
@@ -63,6 +85,9 @@ export function CardFrame({
       </div>
       {picking && look !== 'dim' && (
         <PickCover cardId={cardId} name={name} picking={picking} />
+      )}
+      {picking && look === 'dim' && (
+        <WhyNotCover cardId={cardId} name={name} picking={picking} />
       )}
     </div>
   );

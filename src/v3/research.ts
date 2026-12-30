@@ -1,43 +1,57 @@
+import { cardNameOf } from '#src/v3/cards';
 import { INDUSTRY_NAME } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
 import { drawDriver } from '#src/v3/decks';
-import { drawDrivers, nameOf, note, takeFromMarket } from '#src/v3/effects';
+import { drawDrivers, marketCard, nameOf, note, takeFromMarket } from '#src/v3/effects';
 import { isStake, OPENING_NAME, putMoney } from '#src/v3/reports';
 import { INDUSTRIES, skillHolder } from '#src/v3/rules';
 import { decisionOf } from '#src/v3/state';
-import type { GameState } from '#src/v3/state';
+import type { Decision, GameState } from '#src/v3/state';
 import { claimSlot, turnOf } from '#src/v3/turn';
-import type { Industry, Player, Report, ReportDirection } from '#src/v3/types';
+import type {
+  Industry,
+  MarketSection,
+  Player,
+  Report,
+  ReportDirection,
+} from '#src/v3/types';
 
-function marketCard(state: GameState, marketIndex: number): string {
-  const cardId = state.market[marketIndex];
-  if (!cardId) throw new Error('No card in that market slot');
-  return cardId;
+type OnOffer = Pick<
+  Extract<Decision, { kind: 'bid' }>,
+  'section' | 'marketIndex'
+>;
+
+function takenText(section: MarketSection, cardId: string): string {
+  return section === 'drivers'
+    ? `从公开市场拿走「${cardNameOf(cardId)}」`
+    : `从公开市场拿走${nameOf(cardId)}`;
 }
 
 /** The researcher ends up with the card (or its price) and draws the one driver card. */
 function closeMarketResearch(
   state: GameState,
   initiator: number,
-  marketIndex: number,
+  { section, marketIndex }: OnOffer,
   winner: number
 ): void {
-  const cardId = takeFromMarket(state, marketIndex, winner);
+  const cardId = takeFromMarket(state, section, marketIndex, winner);
   drawDrivers(state, initiator, 1);
-  note(state, winner, `从公开市场拿走${nameOf(cardId)}`);
+  note(state, winner, takenText(section, cardId));
   state.pending.shift();
 }
 
 /**
- * Research, first option: name a company card in the public market. Every other player
- * then gets one chance, clockwise, to bid for it.
+ * Research from the public market: name a company or a driver card. Every other player then
+ * gets one chance, clockwise, to bid for it.
  */
 export function researchMarket(
   state: GameState,
   playerIndex: number,
-  marketIndex: number
+  marketIndex: number,
+  section: MarketSection = 'companies'
 ): void {
-  marketCard(state, marketIndex);
+  marketCard(state, section, marketIndex);
+  if (section === 'flagships') throw new Error('A flagship cannot be researched');
   claimSlot(state, playerIndex, 'research').closed = true;
   const count = state.players.length;
   const [first, ...queue] = Array.from(
@@ -48,6 +62,7 @@ export function researchMarket(
     kind: 'bid',
     playerIndex: first,
     initiator: playerIndex,
+    section,
     marketIndex,
     queue,
     high: null,
@@ -57,7 +72,7 @@ export function researchMarket(
 /** A bid of at least 10, and at least 5 above the bid before it, or null to stay out. */
 export function placeBid(state: GameState, amount: number | null): void {
   const decision = decisionOf(state, 'bid');
-  const { initiator, marketIndex, queue } = decision;
+  const { initiator, section, marketIndex, queue } = decision;
   let { high } = decision;
   if (amount !== null) {
     const bidder = state.players[decision.playerIndex];
@@ -77,12 +92,13 @@ export function placeBid(state: GameState, amount: number | null): void {
     return;
   }
   if (!high) {
-    closeMarketResearch(state, initiator, marketIndex, initiator);
+    closeMarketResearch(state, initiator, decision, initiator);
     return;
   }
   state.pending[0] = {
     kind: 'answerBid',
     playerIndex: initiator,
+    section,
     marketIndex,
     bidder: high.playerIndex,
     amount: high.amount,
@@ -91,25 +107,23 @@ export function placeBid(state: GameState, amount: number | null): void {
 
 /** The researcher pays the same to the bank and keeps the card, or takes the bidder's money. */
 export function answerBid(state: GameState, match: boolean): void {
-  const { playerIndex, marketIndex, bidder, amount } = decisionOf(
-    state,
-    'answerBid'
-  );
+  const decision = decisionOf(state, 'answerBid');
+  const { playerIndex, bidder, amount } = decision;
   const researcher = state.players[playerIndex];
   if (match) {
     if (amount > researcher.cash) throw new Error('You cannot match that bid');
     researcher.cash -= amount;
     note(state, playerIndex, `跟价 ${amount}，把牌留下`);
-    closeMarketResearch(state, playerIndex, marketIndex, playerIndex);
+    closeMarketResearch(state, playerIndex, decision, playerIndex);
     return;
   }
   state.players[bidder].cash -= amount;
   researcher.cash += amount;
   note(state, playerIndex, `放手，收下 ${amount} 现金`);
-  closeMarketResearch(state, playerIndex, marketIndex, bidder);
+  closeMarketResearch(state, playerIndex, decision, bidder);
 }
 
-/** Research, second option: draw three driver cards and keep two (four and three with 投研). */
+/** Research from the deck: draw three driver cards and keep two (four and three with 投研). */
 export function researchDeck(state: GameState, playerIndex: number): void {
   claimSlot(state, playerIndex, 'research').closed = true;
   const extra = skillHolder(state.players[playerIndex], 'research') ? 1 : 0;
@@ -144,11 +158,10 @@ export type ReportOpening = {
 
 /** Why the report cannot be opened as described, or null. Whose turn it is is not asked here. */
 export function openingBlock(
-  state: Pick<GameState, 'trigger' | 'reports' | 'multiples'>,
+  state: Pick<GameState, 'reports' | 'multiples'>,
   player: Pick<Player, 'hand' | 'cash'>,
   { cardId, industry, direction, stake }: ReportOpening
 ): string | null {
-  if (state.trigger !== null) return 'No report can be opened in the last action';
   if (!player.hand.includes(cardId)) return 'That card is not in your hand';
   if (!INDUSTRIES.includes(industry)) return 'No such industry';
   if (direction !== 'short' && direction !== 'long') return 'No such direction';
@@ -172,7 +185,7 @@ function followersOf(state: GameState, opener: number): number[] {
 }
 
 /**
- * Research, third option: put a card face down as a report on an industry, with money on
+ * Research with a report: put a card face down as a report on an industry, with money on
  * it. No cards are taken; the others say at once whether they follow.
  */
 export function openReport(

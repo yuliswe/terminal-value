@@ -79,7 +79,9 @@ export function growStep(
   holding.growth += 1;
   holding.stepsThisYear += 1;
   if (hasSkill(player, holding, 'franchise')) player.cash += 3;
-  if (upgradesOf(holding) > before) onUpgrade(state, playerIndex, holding);
+  if (upgradesOf(holding) === before) return;
+  holding.raisedHere = true;
+  onUpgrade(state, playerIndex, holding);
 }
 
 /** 技术转让: the upgraded company's owner picks another company for an efficiency marker. */

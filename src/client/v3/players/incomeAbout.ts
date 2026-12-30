@@ -15,7 +15,6 @@ export const INCOME_LABEL: Record<IncomeKind, string> = {
   interest: '利息',
   orders: '外购',
   supply: '供货',
-  deposit: '存款',
   tile: '理念',
 };
 
@@ -28,23 +27,21 @@ export const INCOME_TOPIC: Record<IncomeKind, HelpTopicId> = {
   interest: 'debt',
   orders: 'order',
   supply: 'order',
-  deposit: 'cash',
   tile: 'philosophy',
 };
 
 const EXPLAIN: Record<IncomeKind, string> = {
   cashFlow:
-    '所有公司的当前现金流加在一起。财年结算第 3 步，每家公司按它的现金流付钱给主人，是负数的由主人付。',
+    '所有公司的当前现金流加在一起。财年结算第 2 步，每家公司按它的现金流付钱给主人，是负数的由主人付。',
   macro: '今年的宏观牌让一些公司这一年多拿或少拿现金。只管今年，明年换了宏观牌就没有了。',
   trait:
     '行业特性每年结算时给公司加钱或扣钱：制造业看自己有几家，科技业看现金流在全桌排第几，金融业看利率，资源业看全桌有多少家，医药业看专利。',
   skill: '公司的「持有时」技能每年结算时多给或少给的现金。没生效的技能不算。',
   interest:
-    '财年结算第 5 步付的债务利息。公司上每个债务标记付一次，公司风险越高、利率越高，付得越多。',
-  orders: '外购费。自己的公司每向别人的供货商下一个订单，财年结算第 2 步付一次。',
-  supply: '别的玩家每向这位玩家的公司下一个订单，财年结算第 2 步付给他一次。',
-  deposit: `存款利息。财年结算第 1 步，手里每 ${P.DEP} 现金得 1；分红派和「浮存金」会多给。`,
-  tile: `被动派：一整年没有做「经营」行动，财年结算时多得 ${P.PAS_CASH}。今年做了经营就没有了。`,
+    '财年结算第 4 步付的债务利息。公司上每个债务标记付一次，公司风险越高、利率越高，付得越多。',
+  orders: '外购费。自己的公司每向别人的供货商下一个订单，财年结算第 1 步付一次。',
+  supply: '别的玩家每向这位玩家的公司下一个订单，财年结算第 1 步付给他一次。',
+  tile: `你翻定的理念每年给的现金：被动派一整年没做经营多得 ${P.PAS_CASH}，分红派多得 ${P.DVD_CASH}。`,
 };
 
 /** How a part's figure is written: the cash flow plain, every change to it with its sign. */
@@ -62,11 +59,12 @@ function debtLine(game: GameView, playerIndex: number, line: IncomeLine): string
 }
 
 /** What stands for the player alone, not for one company. */
-function ownLine(game: GameView, playerIndex: number, part: IncomePart): string {
-  const { cash } = game.players[playerIndex];
+function ownLine(part: IncomePart, line: IncomeLine): string {
   if (part.kind === 'interest') return `理念和技能替他少付 ${part.lines.at(-1)?.amount}`;
-  if (part.kind === 'deposit') return `手里有 ${cash} 现金，${signed(part.amount)}`;
-  return `今年还没有做「经营」，${signed(part.amount)}`;
+  // Of the two lines a philosophy can give, 分红派 is the one of its own amount.
+  return line.amount === P.DVD_CASH
+    ? `分红 ${signed(line.amount)}`
+    : `今年还没有做「经营」，${signed(line.amount)}`;
 }
 
 function lineText(
@@ -75,7 +73,7 @@ function lineText(
   part: IncomePart,
   line: IncomeLine
 ): string {
-  if (line.cardId === null) return ownLine(game, playerIndex, part);
+  if (line.cardId === null) return ownLine(part, line);
   if (part.kind === 'interest') return debtLine(game, playerIndex, line);
   const amount = part.kind === 'cashFlow' ? plain(line.amount) : signed(line.amount);
   return `${companyOf(line.cardId).name} ${amount}`;

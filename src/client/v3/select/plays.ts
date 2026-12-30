@@ -1,12 +1,13 @@
 import { claimParts } from '#src/client/v3/select/opening';
 import { cardOf } from '#src/v3/cards';
-import type { Action } from '#src/v3/game';
-import type { DriverType } from '#src/v3/types';
+import { sectionOf } from '#src/v3/effects';
+import type { Action, Offered } from '#src/v3/game';
+import type { DriverType, MarketSection } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 /** A legal move and the cards it uses. */
 export type GamePlay = {
-  action: Action;
+  action: Offered;
   cards: string[];
 };
 
@@ -19,8 +20,12 @@ function copiesOf(game: GameView, type: DriverType): string[] {
   });
 }
 
-function marketCards(game: GameView, marketIndex: number | null): string[] {
-  const cardId = marketIndex === null ? null : game.market[marketIndex];
+function marketCards(
+  game: GameView,
+  marketIndex: number | null,
+  section: MarketSection = 'companies'
+): string[] {
+  const cardId = marketIndex === null ? null : sectionOf(game, section)[marketIndex];
   return cardId ? [cardId] : [];
 }
 
@@ -30,8 +35,14 @@ export function cardSets(game: GameView, action: Action): string[][] {
     copiesOf(game, type).map(copy => [copy, cardId]);
   switch (action.kind) {
     case 'researchMarket':
+      return [marketCards(game, action.marketIndex, action.section)];
     case 'pickMarket':
       return [marketCards(game, action.marketIndex)];
+    case 'buyDirect': {
+      const [cardId] = marketCards(game, action.marketIndex, action.section);
+      if (!cardId) return [];
+      return action.illiquidity ? withCopy('illiq', cardId) : [[cardId]];
+    }
     case 'acquire':
       return action.illiquidity
         ? withCopy('illiq', action.cardId)

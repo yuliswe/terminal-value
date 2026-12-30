@@ -118,7 +118,7 @@ export const TILES: TileSpec[] = [
         "id": "LONG",
         "name": "长线派",
         "english": "Buy and hold",
-        "gain": "终局时，持有满 4 次财年结算的公司每家多得 30 分。",
+        "gain": "终局时，持有满 4 次财年结算的公司每家多得 15 分。",
         "cost": "不能出售公司，只能清算。"
       },
       {
@@ -178,7 +178,7 @@ export const TILES: TileSpec[] = [
         "id": "DVD",
         "name": "分红派",
         "english": "Dividends",
-        "gain": "每年的存款利息多得 4。",
+        "gain": "每年财年结算多得 4 现金。",
         "cost": "手牌上限 −2。"
       },
       {
@@ -186,7 +186,7 @@ export const TILES: TileSpec[] = [
         "name": "复利派",
         "english": "Compounding",
         "gain": "每年你付的一笔再投资 −12。",
-        "cost": "不得存款利息。"
+        "cost": "不能回购。"
       }
     ]
   }

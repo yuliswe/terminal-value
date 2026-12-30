@@ -1,5 +1,5 @@
 import { Help } from '#src/client/help/Help';
-import { Section } from '#src/client/v3/board/Section';
+import { CardRow, Section } from '#src/client/v3/board/Section';
 import { CompanyCard } from '#src/client/v3/cards/CompanyCard';
 import { classes, PLAYER_COLORS } from '#src/client/v3/labels';
 import { calledName, ownerText, seatOrder } from '#src/client/v3/players/seats';
@@ -68,16 +68,18 @@ export function Companies(props: CompaniesProps) {
         </>
       }
     >
-      {holdings.length === 0 && <p className='row-empty'>还没有公司</p>}
-      {holdings.map(holding => (
-        <CompanyCard
-          key={holding.cardId}
-          game={game}
-          cardId={holding.cardId}
-          holding={holding}
-          playerIndex={viewed}
-        />
-      ))}
+      <CardRow>
+        {holdings.length === 0 && <p className='row-empty'>还没有公司</p>}
+        {holdings.map(holding => (
+          <CompanyCard
+            key={holding.cardId}
+            game={game}
+            cardId={holding.cardId}
+            holding={holding}
+            playerIndex={viewed}
+          />
+        ))}
+      </CardRow>
     </Section>
   );
 }

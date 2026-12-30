@@ -3,7 +3,6 @@ import { plain, signed } from '#src/client/v3/labels';
 import { rowName, scoreAbout } from '#src/client/v3/score/score';
 import { type TurnChanges, turnChanges } from '#src/client/v3/score/turnChanges';
 import type { TurnStart } from '#src/client/v3/score/turnStart';
-import type { MilestoneId } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
 function deltaClass(delta: number): string {
@@ -24,12 +23,21 @@ function RowChanges({ line, rows }: TurnChanges) {
   );
 }
 
-/** What will bring or cost cash in the years to come. More interest is the bad direction. */
-function NotScoredYet({ cashFlow, interest }: TurnChanges) {
-  if (cashFlow === 0 && interest === 0) return null;
+/**
+ * The cash that came in or went out, and what will bring or cost cash in the years to come.
+ * None of it is in the total. More interest is the bad direction.
+ */
+function NotScoredYet({ cash, cashFlow, interest }: TurnChanges) {
+  if (cash === 0 && cashFlow === 0 && interest === 0) return null;
   return (
     <div className='turn-delta-rows not-scored'>
       <span>还没算进分数：</span>
+      {cash !== 0 && (
+        <span>
+          <Help topic='cash'>现金</Help>{' '}
+          <b className={deltaClass(cash)}>{signed(cash)}</b>
+        </span>
+      )}
       {cashFlow !== 0 && (
         <span>
           <Help topic='cashFlow'>每年现金流</Help>{' '}
@@ -62,15 +70,12 @@ export function TurnDelta({
   game,
   me,
   start,
-  claim,
 }: {
   game: GameView;
   me: number;
   start: TurnStart;
-  /** The milestone chosen to be taken with the end of the turn. */
-  claim?: MilestoneId;
 }) {
-  const changes = turnChanges(game, me, start, claim);
+  const changes = turnChanges(game, me, start);
   const { before, line } = changes;
   const delta = line.total - before;
   const others = otherChanges(game, me, start);

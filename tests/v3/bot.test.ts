@@ -33,7 +33,8 @@ describe('computer players and 恶意收购', () => {
     state.multiples.T = 3;
     // At the minimum of 42 the owner would rather keep it under one marker.
     const action = chooseAction(state);
-    expect(action).toMatchObject({ kind: 'hostile', offer: 54 });
+    // Late in the game the cash counts for little, so it takes the highest offer.
+    expect(action).toMatchObject({ kind: 'hostile', offer: 66 });
     expect(chooseAction(step(state, action))).toEqual({ kind: 'takeover', accept: true });
   });
 

@@ -64,6 +64,7 @@ describe('the parts of a current cash flow', () => {
       links: P.LINK,
       focus: 0,
       skill: 0,
+      flagship: 0,
       floor: 0,
       total: 7,
     });

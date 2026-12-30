@@ -9,6 +9,8 @@ export type TurnStart = {
   players: {
     total: number;
     rows: ScoreRows;
+    /** Cash in hand, which is no part of the score. */
+    cash: number;
     /** What all companies yield a year, and the interest due a year. Neither is in the score. */
     cashFlow: number;
     interest: number;
@@ -17,7 +19,7 @@ export type TurnStart = {
 
 function turnKey(game: GameView): string {
   const seat = game.turn?.playerIndex ?? 'none';
-  return `${game.year}-${game.turnNumber}-${game.finalQueue.length}-${seat}`;
+  return `${game.year}-${game.turnNumber}-${seat}`;
 }
 
 /**
@@ -37,6 +39,7 @@ export function nextTurnStart(
     players: game.scores.map(line => ({
       total: line.total,
       rows: scoreRows(game, line),
+      cash: line.cash,
       cashFlow: totalCashFlow(game.players[line.playerIndex]),
       interest: interestDue(game, game.players[line.playerIndex]),
     })),

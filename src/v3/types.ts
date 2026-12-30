@@ -1,10 +1,10 @@
 import type { SkillId } from '#src/v3/data/companies';
 import type { DriverType } from '#src/v3/data/drivers';
 import type { MacroId } from '#src/v3/data/macros';
-import type { MilestoneId } from '#src/v3/data/milestones';
+import type { MilestoneId, RewardId } from '#src/v3/data/milestones';
 import type { SideId, TileId } from '#src/v3/data/tiles';
 
-export type { DriverType, MacroId, MilestoneId, SideId, SkillId, TileId };
+export type { DriverType, MacroId, MilestoneId, RewardId, SideId, SkillId, TileId };
 
 /** Tech, pharma (H), consumer, industrial, finance, resources. */
 export type Industry = 'T' | 'H' | 'C' | 'I' | 'F' | 'R';
@@ -33,10 +33,25 @@ export type ActionSlot = 'research' | 'acquire' | 'operate' | 'finance' | 'exit'
 /** -1 low rates, 0 normal, 1 high rates. */
 export type RateRegime = -1 | 0 | 1;
 
+/** The two sections of the public market a card on sale at once can lie in. */
+export type DirectSection = 'companies' | 'flagships';
+/** The three sections of the public market. */
+export type MarketSection = DirectSection | 'drivers';
+
+/** Which of its owner's other companies a flagship helps, and how. */
+export type FlagshipLink = {
+  /** Those in its own industry, or those it supplies or is supplied by. */
+  scope: 'industry' | 'chain';
+  /** Lowers their risk too, and adds the smaller amount of cash flow. */
+  calms: boolean;
+};
+
 export type CompanyCard = {
   kind: 'company';
   id: string;
   name: string;
+  /** Only flagships have an English name. */
+  english?: string;
   industry: Industry;
   /** The stage printed on the card. A holding's current stage can be later. */
   stage: Stage;
@@ -50,15 +65,19 @@ export type CompanyCard = {
   reinvest: number;
   priceBase: number;
   liquidation: number;
-  acquire: AcquireEffect;
+  /** Null for flagships, which set nothing off when bought. */
+  acquire: AcquireEffect | null;
   needs: Element[];
   provides: Element[];
-  skill: SkillId;
+  /** `link` on a flagship: what is printed there is not a skill and always works. */
+  skill: SkillId | 'link';
   skillName: string;
   skillEnglish: string;
-  skillType: 'hold' | 'active' | 'exit';
+  skillType: 'hold' | 'active' | 'exit' | 'link';
   skillText: string;
   unicorn: boolean;
+  flagship: boolean;
+  link?: FlagshipLink;
 };
 
 export type DriverSpec = {
@@ -109,7 +128,14 @@ export type TileSpec = {
   }[];
 };
 
-export type MilestoneSpec = { id: MilestoneId; name: string; text: string };
+export type RewardSpec = { id: RewardId; name: string; text: string };
+export type MilestoneSpec = {
+  id: MilestoneId;
+  /** What meeting its condition unlocks. */
+  reward: RewardId;
+  name: string;
+  text: string;
+};
 
 /** An order one of your companies places with another player's supplier. */
 export type Order = { supplier: number; cardId: string };
@@ -119,6 +145,8 @@ export type Holding = {
   cardId: string;
   /** Cells walked on the growth track. */
   growth: number;
+  /** It upgraded at least once while this owner held it. */
+  raisedHere: boolean;
   /** Cells walked this year, by any means; two at most. */
   stepsThisYear: number;
   /** All efficiency markers, +2 cash flow each. */
@@ -132,8 +160,6 @@ export type Holding = {
   restructured: boolean;
   /** Bought this year. */
   isNew: boolean;
-  /** Cash spent on it this year, less equity raised on it; its score if the game ends this year. */
-  paid: number;
   /** What the buyer actually paid for it. */
   pricePaid: number;
   /** Bought in a sale inquiry: the seller's ask, the most `pricePaid` ever counts for. */
@@ -184,6 +210,7 @@ export type Player = {
   /** The three philosophy tiles dealt at setup, and the sides flipped so far. */
   tiles: TileId[];
   sides: SideId[];
+  /** Milestones met so far. Each unlocks its reward for good, from the next turn on. */
   milestones: MilestoneId[];
 };
 
@@ -200,7 +227,6 @@ export type Seat = Pick<
   | 'issuedEquityThisYear'
   | 'sides'
   | 'milestones'
-  | 'owed'
 >;
 
 /** Money a player has put on a research report. */
@@ -233,25 +259,21 @@ export type Table = {
   taxCredit: boolean;
   regulation: boolean;
   year: number;
-  /** Index of the player who triggered the end, if any. */
-  trigger: number | null;
 };
 
 export type ScoreLine = {
   playerIndex: number;
+  /** Not part of the score: it only decides between equal totals. */
   cash: number;
-  owed: number;
   marketPricing: boolean;
   companies: {
     cardId: string;
     cashFlow: number;
     multiple: number;
     value: number;
-    atCost: boolean;
     bonus: number;
   }[];
   debt: number;
-  milestonePoints: number;
   /** What the player's bankruptcy reorganizations take off, 0 or more. */
   reorgPenalty: number;
   total: number;

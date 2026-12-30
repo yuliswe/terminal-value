@@ -28,8 +28,8 @@ object.
   one 买入评级 (Buy rating). Add them to `scripts/v3/design.mjs`, regenerate with
   `scripts/v3/gen-data.mjs`; never edit generated files by hand. Two new driver types
   (`short`, `long`), cost 0, six copies each, each copy carrying its industry. Card text:
-  - 做空报告: 「研究报告。起手做空时扣出去；年底翻开，这个行业的倍数再降 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。」
-  - 买入评级: 「研究报告。起手做多时扣出去；年底翻开，这个行业的倍数再升 2 格，然后移出游戏。每局只有随机 3 张报告进牌库。」
+  - 做空报告: 「做「调研」时不拿牌，改为把它背面朝上打出，宣布做空这个行业并押注，别人可以跟着押。年底翻开：这个行业的倍数降 2 格，押注的人都从银行赢钱。之后它移出游戏。」 (reworded 2026-12-29 at the owner's request; the label above the text reads 调研时打出)
+  - 买入评级: 「做「调研」时不拿牌，改为把它背面朝上打出，宣布做多这个行业并押注，别人可以跟着押。年底翻开：这个行业的倍数升 2 格，押注的人都从银行赢钱。之后它移出游戏。」
   A card's name on the table includes its industry: 「科技 做空报告」, 「医药 买入评级」.
 - Setup: shuffle the twelve with the game's own rng, put three into the driver deck with
   the 34 other driver cards (deck of 37), keep the other nine in a field that is never

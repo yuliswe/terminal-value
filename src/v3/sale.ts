@@ -2,6 +2,7 @@ import { companyOf } from '#src/v3/cards';
 import {
   cashOut,
   detach,
+  discardCompany,
   drawDrivers,
   holdingOf,
   nameOf,
@@ -9,6 +10,7 @@ import {
   oweShortfall,
   payOthers,
 } from '#src/v3/effects';
+import { allowPurchase } from '#src/v3/leaving';
 import { moveMultiple } from '#src/v3/macro';
 import {
   hasRoom,
@@ -49,7 +51,6 @@ export function biddersFor(
   cardId: string,
   ask: number
 ): number[] {
-  if (state.trigger !== null) return [];
   const count = state.players.length;
   return Array.from(
     { length: count - 1 },
@@ -142,7 +143,7 @@ function leave(
   oweShortfall(player);
   payOthers(state, playerIndex, 'take', 3);
   if (carveout) drawDrivers(state, playerIndex, 2);
-  if (state.turn) state.turn.freeAcquire = wasFull || hasSide(player, 'K');
+  if (state.turn) allowPurchase(state.turn, player, wasFull || hasSide(player, 'K'));
   return holding;
 }
 
@@ -157,9 +158,9 @@ export function sellToBank(
   const keepsMultiple = hasSkill(player, holdingOf(player, cardId), 'consol');
   player.exits += 1;
   leave(state, playerIndex, cardId, ask);
-  state.companyDiscard.push(cardId);
   if (!keepsMultiple) moveMultiple(state, companyOf(cardId).industry, -1);
   note(state, playerIndex, `出售${nameOf(cardId)}，得 ${ask} 现金`);
+  discardCompany(state, playerIndex, cardId);
 }
 
 /**
@@ -179,7 +180,7 @@ function sellToPlayer(
   Object.assign(holding, {
     isNew: true,
     age: 0,
-    paid: ask,
+    raisedHere: false,
     pricePaid: amount,
     ask,
     freeReinvest: false,

@@ -1,13 +1,12 @@
 import { companyOf, isCompany, macroOf } from '#src/v3/cards';
 import { P } from '#src/v3/data/params';
 import { TILES } from '#src/v3/data/tiles';
-import { drawCompany } from '#src/v3/decks';
+import { drawCompany, drawDriver } from '#src/v3/decks';
 import { holdingOf, nameOf, note, pay } from '#src/v3/effects';
-import { depositInterestOf } from '#src/v3/income';
+import { dividendOf } from '#src/v3/income';
 import { growStep, stepBlock } from '#src/v3/growth';
 import { liquidateHolding } from '#src/v3/leaving';
 import { flipMacro, moveMultiple } from '#src/v3/macro';
-import { rotateMilestones } from '#src/v3/milestones';
 import { revealReports } from '#src/v3/reports';
 import {
   cashFlowOf,
@@ -17,6 +16,7 @@ import {
   interestDue,
   orderFee,
   reinvestCost,
+  scoreOf,
   skillHolder,
   stageOf,
   yearIncome,
@@ -25,7 +25,7 @@ import { decisionOf, newTurn } from '#src/v3/state';
 import type { GameState, Settlement } from '#src/v3/state';
 import type { Holding, Player, SideId, Table, TileId } from '#src/v3/types';
 
-const LAST_STEP = 10;
+const LAST_STEP = 9;
 const TILE_YEARS = [1, 3, 5];
 
 function progress(state: Pick<GameState, 'settlement'>): Settlement {
@@ -37,15 +37,7 @@ function say(state: GameState, playerIndex: number | null, text: string): void {
   note(state, playerIndex, text, 'settlement');
 }
 
-/** Step 1, time value of money: 1 for every 20 in hand. */
-function depositInterest(state: GameState, playerIndex: number): void {
-  const player = state.players[playerIndex];
-  const interest = depositInterestOf(state, player);
-  player.cash += interest;
-  if (interest) say(state, playerIndex, `存款利息 +${interest}`);
-}
-
-/** Step 2: every order pays the supplier's owner; doubled fees beyond that go to the bank. */
+/** Step 1: every order pays the supplier's owner; doubled fees beyond that go to the bank. */
 function outsourcingFees(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
   const doubled = state.macro === 'supply' ? 2 : 1;
@@ -60,7 +52,7 @@ function outsourcingFees(state: GameState, playerIndex: number): void {
   if (total) say(state, playerIndex, `付外购费 ${total}`);
 }
 
-/** Step 3, free cash flow: every company pays out, or is paid for. */
+/** Step 2, free cash flow: every company pays out, or is paid for. */
 function collectCashFlow(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
   const { incomes } = progress(state);
@@ -71,8 +63,14 @@ function collectCashFlow(state: GameState, playerIndex: number): void {
     total += income;
   }
   if (hasSide(player, 'PAS') && !player.operatedThisYear) total += P.PAS_CASH;
-  player.cash += total;
-  say(state, playerIndex, `自由现金流 ${total >= 0 ? '+' : ''}${total}`);
+  // 浮存金 is one of those incomes, but has a line of its own.
+  const float = skillHolder(player, 'float') ? P.FLOAT_CASH : 0;
+  const dividend = dividendOf(player);
+  player.cash += total + dividend;
+  const flow = total - float;
+  say(state, playerIndex, `自由现金流 ${flow >= 0 ? '+' : ''}${flow}`);
+  if (dividend) say(state, playerIndex, `分红 +${dividend}`);
+  if (float) say(state, playerIndex, `浮存金 +${float}`);
 }
 
 function appetiteOf(state: Pick<GameState, 'macro'>): number {
@@ -128,7 +126,7 @@ export function reinvestPrice(
   return Math.max(1, cost - cut);
 }
 
-/** Step 4: one reinvestment payment. The player makes as many as they like, then finishes. */
+/** Step 3: one reinvestment payment. The player makes as many as they like, then finishes. */
 export function reinvest(state: GameState, choice: ReinvestChoice): void {
   const { playerIndex } = decisionOf(state, 'reinvest');
   const player = state.players[playerIndex];
@@ -151,7 +149,7 @@ export function reinvest(state: GameState, choice: ReinvestChoice): void {
     growStep(state, playerIndex, holding);
 }
 
-/** 精益: a company that got no reinvestment this year hands back what it cost in step 3. */
+/** 精益: a company that got no reinvestment this year hands back what it cost in step 2. */
 function leanRefund(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
   const { incomes } = progress(state);
@@ -177,7 +175,7 @@ function askReinvest(state: GameState, playerIndex: number): void {
   else leanRefund(state, playerIndex);
 }
 
-/** Step 5: interest on every debt marker, and whatever is owed from exits this year. */
+/** Step 4: interest on every debt marker, and whatever is owed from exits this year. */
 function payInterest(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
   const due = interestDue(state, player) + player.owed;
@@ -186,7 +184,7 @@ function payInterest(state: GameState, playerIndex: number): void {
   if (due) say(state, playerIndex, `付利息和欠款 ${due}`);
 }
 
-/** Step 6: a player who could not pay liquidates companies until the balance is square. */
+/** Step 5: a player who could not pay liquidates companies until the balance is square. */
 function checkDefault(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
   if (player.cash >= 0) return;
@@ -215,7 +213,7 @@ function declines(player: Player, holding: Holding): boolean {
   return cashFlow > 0;
 }
 
-/** Step 7: decline, patents and brand. Each company has now been through one more settlement. */
+/** Step 6: decline, patents and brand. Each company has now been through one more settlement. */
 function ageCompanies(state: GameState, playerIndex: number): void {
   const player = state.players[playerIndex];
   for (const holding of player.holdings) {
@@ -239,7 +237,7 @@ function ageCompanies(state: GameState, playerIndex: number): void {
   }
 }
 
-/** Step 8, mean reversion: every multiple moves one cell towards its baseline. */
+/** Step 7, mean reversion: every multiple moves one cell towards its baseline. */
 function revertMultiples(state: GameState): void {
   for (const industry of INDUSTRIES) {
     const gap = state.bases[industry] - state.multiples[industry];
@@ -279,7 +277,7 @@ function discardBannedCards(state: GameState, player: Player): void {
   player.hand = player.hand.filter(cardId => !banned(cardId));
 }
 
-/** Step 9: commit one philosophy tile to one of its two sides, for good. */
+/** Step 8: commit one philosophy tile to one of its two sides, for good. */
 export function flipTile(state: GameState, tile: TileId, side: SideId): void {
   const { playerIndex } = decisionOf(state, 'tile');
   const player = state.players[playerIndex];
@@ -305,7 +303,7 @@ function askDiscard(state: GameState, playerIndex: number): void {
   if (count > 0) state.pending.push({ kind: 'discard', playerIndex, count });
 }
 
-/** Step 10: discard down to the hand limit. */
+/** Step 9: discard down to the hand limit. */
 export function discardCards(state: GameState, cardIds: string[]): void {
   const { playerIndex, count } = decisionOf(state, 'discard');
   const player = state.players[playerIndex];
@@ -319,18 +317,32 @@ export function discardCards(state: GameState, cardIds: string[]): void {
   state.pending.shift();
 }
 
-/** Market buying: the leftmost cards leave, each lifting its industry a cell, and new ones arrive. */
+/** One section without its leftmost cards; what is left moves up and new cards fill the end. */
+function rotated(
+  cards: (string | null)[],
+  leaving: number,
+  discard: string[],
+  draw: () => string | null
+): (string | null)[] {
+  const lying = cards.filter((id): id is string => id !== null);
+  discard.push(...lying.splice(0, leaving));
+  const fresh = Array.from({ length: cards.length - lying.length }, draw);
+  return [...lying, ...fresh];
+}
+
+/** Year end in the market. Companies and driver cards move on; flagships stay until bought. */
 function rotateMarket(state: GameState): void {
-  const size = state.market.length;
-  const leaving = state.players.length === 2 ? P.ROT2 : P.ROT;
-  const cards = state.market.filter((id): id is string => id !== null);
-  for (const cardId of cards.splice(0, leaving)) {
-    state.companyDiscard.push(cardId);
-    moveMultiple(state, companyOf(cardId).industry, 1);
-  }
-  const market: (string | null)[] = cards;
-  while (market.length < size) market.push(drawCompany(state));
-  state.market = market;
+  const companies = state.players.length === 2 ? P.ROT2 : P.ROT;
+  // An experiment, off by default: the cards nobody wanted for longest weigh on their industry.
+  const unwanted = state.market.filter((id): id is string => id !== null);
+  for (const cardId of unwanted.slice(0, Math.min(P.ROT_DROP, companies)))
+    moveMultiple(state, companyOf(cardId).industry, -1);
+  state.market = rotated(state.market, companies, state.companyDiscard, () =>
+    drawCompany(state)
+  );
+  state.driverMarket = rotated(state.driverMarket, P.ROT_DRV, state.driverDiscard, () =>
+    drawDriver(state)
+  );
 }
 
 function resetForNewYear(player: Player): void {
@@ -348,16 +360,31 @@ function resetForNewYear(player: Player): void {
     });
 }
 
-/** The tidying after step 10, then the next year opens with a new macro card. */
+/** The player whose portfolio has reached the score line, the best one if several have. */
+function atScoreLine(state: GameState): { name: string; total: number } | null {
+  const [top] = state.players
+    .map(({ name }, index) => ({ name, total: scoreOf(state, index).total }))
+    .sort((a, b) => b.total - a.total);
+  return top.total >= P.END_SCORE[state.players.length] ? top : null;
+}
+
+/** Why the game ends with this settlement, or null when another year follows. */
+function endNote(state: GameState): string | null {
+  if (state.year >= P.YEARS) return '第 10 年结束，开始算分';
+  const top = atScoreLine(state);
+  return top && `${top.name}的资产组合价值达到 ${top.total}，游戏结束`;
+}
+
+/** The tidying after step 9, then the end of the game or a new year with its macro card. */
 function newYear(state: GameState): void {
   rotateMarket(state);
   state.players.forEach(resetForNewYear);
   state.startIndex = (state.startIndex + 1) % state.players.length;
-  rotateMilestones(state);
   state.settlement = null;
-  if (state.year >= P.YEARS) {
+  const over = endNote(state);
+  if (over !== null) {
     state.phase = 'finished';
-    note(state, null, '第 10 年结束，开始算分', 'system');
+    note(state, null, over, 'system');
     return;
   }
   state.year += 1;
@@ -369,15 +396,14 @@ function newYear(state: GameState): void {
 }
 
 const PLAYER_STEPS: Record<number, (state: GameState, index: number) => void> = {
-  1: depositInterest,
-  2: outsourcingFees,
-  3: collectCashFlow,
-  4: askReinvest,
-  5: payInterest,
-  6: checkDefault,
-  7: ageCompanies,
-  9: askTile,
-  10: askDiscard,
+  1: outsourcingFees,
+  2: collectCashFlow,
+  3: askReinvest,
+  4: payInterest,
+  5: checkDefault,
+  6: ageCompanies,
+  8: askTile,
+  9: askDiscard,
 };
 
 /**
@@ -397,7 +423,7 @@ export function runSettlement(state: GameState): void {
       settlement.offset = 0;
       continue;
     }
-    if (settlement.step === 8 && settlement.offset === 0) revertMultiples(state);
+    if (settlement.step === 7 && settlement.offset === 0) revertMultiples(state);
     const playerIndex = (state.startIndex + settlement.offset) % count;
     settlement.offset += 1;
     PLAYER_STEPS[settlement.step]?.(state, playerIndex);

@@ -110,7 +110,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Cash burn",
     "skillType": "hold",
     "skillText": "财年结算时，可以付双倍的再投资，让它今年走两格。",
-    "unicorn": true
+    "unicorn": true,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -143,7 +144,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Re-rating",
     "skillType": "hold",
     "skillText": "它每次升级时，这个行业的倍数 +1 格。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -175,7 +177,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Operating leverage",
     "skillType": "hold",
     "skillText": "它每次升级时，免费放 1 个效率标记。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -206,7 +209,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Narrative",
     "skillType": "exit",
     "skillText": "升到成熟期之前出售，售价基数 +3。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -240,7 +244,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Analyst coverage",
     "skillType": "active",
     "skillText": "任选一个行业，倍数 +1 格或 −1 格。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -271,7 +276,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Relative valuation",
     "skillType": "hold",
     "skillText": "终局时，它的终值倍数取 (10 − 风险) 和行业倍数里较高的。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -298,7 +304,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Key supplier",
     "skillType": "hold",
     "skillText": "被它配套的你的每家公司，再投资 −2，最低 1。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -326,7 +333,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Technology spillover",
     "skillType": "hold",
     "skillText": "每年财年结算，你一家初创期或成长期公司的再投资 −4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -354,7 +362,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Moat",
     "skillType": "hold",
     "skillText": "你的科技业公司，宏观牌不会给它们放减值标记，「赢家通吃」也不会让它们少拿。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -378,7 +387,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Shell company",
     "skillType": "exit",
     "skillText": "清算它时多得 8 现金，并且可以立即从手牌收购一家公司。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -402,7 +412,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Harvest",
     "skillType": "hold",
     "skillText": "它每次因衰退放减值标记时，你得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -428,7 +439,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Liquidating dividend",
     "skillType": "active",
     "skillText": "放 1 个减值标记，得 10 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -464,7 +476,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Probability of survival",
     "skillType": "hold",
     "skillText": "它第一次升级时，风险 −2 而不是 −1。",
-    "unicorn": true
+    "unicorn": true,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -497,7 +510,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Intellectual property",
     "skillType": "hold",
     "skillText": "它每次升级时，抽 2 张牌。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -529,7 +543,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Financing round",
     "skillType": "hold",
     "skillText": "你增发的那一年，它的再投资不用付。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -563,7 +578,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Takeover target",
     "skillType": "exit",
     "skillText": "出售时，按高一格的行业倍数读售价。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -596,7 +612,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Low beta",
     "skillType": "hold",
     "skillText": "买入时按当前倍数和基准中较低的读价；出售时按较高的读。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -627,7 +644,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Sum of the parts",
     "skillType": "exit",
     "skillText": "出售时，额外得 8 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -659,7 +677,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Out-licensing",
     "skillType": "exit",
     "skillText": "出售时，你每有 1 家其他医药业公司，多得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -685,7 +704,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Patent licensing",
     "skillType": "hold",
     "skillText": "财年结算时，你每有 1 家初创期、成长期公司，它多给 2，最多 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -711,7 +731,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Incubator",
     "skillType": "hold",
     "skillText": "你收购初创期公司时，价格 −6。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -737,7 +758,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Working capital",
     "skillType": "active",
     "skillText": "你每有 1 家公司，得 2 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -763,7 +785,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Inelastic demand",
     "skillType": "hold",
     "skillText": "风险偏好为「避险」的年份，它多给 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -787,7 +810,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Turnaround",
     "skillType": "active",
     "skillText": "付 12 现金，让它停止衰退；已有的减值标记保留。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -813,7 +837,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Distressed assets",
     "skillType": "hold",
     "skillText": "你收购其他衰退期公司时，价格 −6。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -846,7 +871,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Total addressable market",
     "skillType": "hold",
     "skillText": "它升到成熟期后，还能再付一次再投资走 1 格，现金流再 +4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -879,7 +905,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Angel round",
     "skillType": "hold",
     "skillText": "它第一格的再投资不用付。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -915,7 +942,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Blitzscaling",
     "skillType": "hold",
     "skillText": "风险偏好为「追捧」的年份，它的再投资不用付。",
-    "unicorn": true
+    "unicorn": true,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -947,7 +975,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Sector effect",
     "skillType": "hold",
     "skillText": "其他玩家收购这个行业的公司时，你得 3 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -980,7 +1009,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Growth premium",
     "skillType": "exit",
     "skillText": "出售时，它每有 1 个增长标记，多得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1013,7 +1043,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Hot sector",
     "skillType": "hold",
     "skillText": "它所在行业的倍数高于基准的年份，它的再投资不用付。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1045,7 +1076,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Franchising",
     "skillType": "hold",
     "skillText": "它每走一格，你得 3 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1071,7 +1103,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Management change",
     "skillType": "active",
     "skillText": "付 14 现金：你一家风险不低于 2 的成熟期或衰退期公司放 1 个效率标记，风险 −1。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1097,7 +1130,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Defensive",
     "skillType": "hold",
     "skillText": "宏观牌不会减少它的现金流；今年的宏观牌让任何行业倍数下降时，它多给 3。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1123,7 +1157,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Collateral",
     "skillType": "hold",
     "skillText": "你每次发债多得 8 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1147,7 +1182,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Real estate",
     "skillType": "exit",
     "skillText": "清算时，它每有 1 个减值标记，多得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1171,7 +1207,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Long tail",
     "skillType": "hold",
     "skillText": "衰退不会让它的现金流低于 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1197,7 +1234,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Break-up",
     "skillType": "exit",
     "skillText": "清算时，抽 2 张牌并多得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1229,7 +1267,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Cross-selling",
     "skillType": "hold",
     "skillText": "它升到成熟期时，你其他每家初创期、成长期公司免费走 1 格。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1262,7 +1301,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Pivot",
     "skillType": "hold",
     "skillText": "只要你另有一家公司，它的一个需要就算由自己配套。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1298,7 +1338,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Technology transfer",
     "skillType": "hold",
     "skillText": "它每次升级时，你的一家其他公司放 1 个效率标记。",
-    "unicorn": true
+    "unicorn": true,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1331,7 +1372,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Cyclical",
     "skillType": "hold",
     "skillText": "财年结算时，它所在行业的倍数高于基准它多给 4，低于基准少给 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1363,7 +1405,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Consolidation",
     "skillType": "exit",
     "skillText": "出售时额外得 6 现金，出售后行业倍数不下降。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1394,7 +1437,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Product launch",
     "skillType": "active",
     "skillText": "它所在行业的倍数 +1 格，你得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1420,7 +1464,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Cost leadership",
     "skillType": "hold",
     "skillText": "你的驱动牌费用 −2，最低 0。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1440,11 +1485,12 @@ export const COMPANIES: CompanyCard[] = [
     "needs": [],
     "provides": [],
     "skill": "buyback",
-    "skillName": "回购",
-    "skillEnglish": "Buyback",
-    "skillType": "active",
-    "skillText": "付 15 现金，从你的一家公司上拿掉 1 个稀释标记。",
-    "unicorn": false
+    "skillName": "回购计划",
+    "skillEnglish": "Buyback program",
+    "skillType": "hold",
+    "skillText": "你回购时少付 8，最低付 4。",
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1473,7 +1519,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Capacity utilization",
     "skillType": "hold",
     "skillText": "财年结算时，它每给你的一家公司配套，多给 2，最多 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1499,7 +1546,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Exit option",
     "skillType": "active",
     "skillText": "立即清算它，不需要做「退出」，多得 6 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1523,7 +1571,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Replacement cost",
     "skillType": "exit",
     "skillText": "清算所得至少等于你买它时付的价格。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1547,7 +1596,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Sale-leaseback",
     "skillType": "active",
     "skillText": "整局一次：得 12 现金，放 1 个减值标记。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1580,7 +1630,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Network effect",
     "skillType": "hold",
     "skillText": "它最后一格的再投资不用付。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1616,7 +1667,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Early revenue",
     "skillType": "hold",
     "skillText": "它每配套一个需要，再多给 2。",
-    "unicorn": true
+    "unicorn": true,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1648,7 +1700,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Lean operation",
     "skillType": "hold",
     "skillText": "你不给它付再投资的年份，它不亏钱。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1680,7 +1733,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Roadshow",
     "skillType": "hold",
     "skillText": "你每次增发多得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1712,7 +1766,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Share pledge",
     "skillType": "active",
     "skillText": "得到等于它所在行业倍数的现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1743,7 +1798,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Underwriting",
     "skillType": "hold",
     "skillText": "其他玩家每次发债或增发，你得 3 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1770,7 +1826,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "License",
     "skillType": "hold",
     "skillText": "这家公司可以多放 1 个债务标记，最多 3 个。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1795,8 +1852,9 @@ export const COMPANIES: CompanyCard[] = [
     "skillName": "浮存金",
     "skillEnglish": "Float",
     "skillType": "hold",
-    "skillText": "每年的存款利息多得 3。",
-    "unicorn": false
+    "skillText": "每年财年结算多得 3 现金。",
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1822,7 +1880,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Investment research",
     "skillType": "hold",
     "skillText": "你从牌库调研时，多抽 1 张，多留 1 张。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1848,7 +1907,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Contrarian",
     "skillType": "hold",
     "skillText": "财年结算时，金融业倍数低于基准，它多给 6。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1872,7 +1932,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Salvage value",
     "skillType": "hold",
     "skillText": "你每次出售或清算其他公司时，得 5 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1908,7 +1969,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Subsidy",
     "skillType": "hold",
     "skillText": "它还在初创期时，再投资 −4。",
-    "unicorn": true
+    "unicorn": true,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1939,7 +2001,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Liquidity",
     "skillType": "hold",
     "skillText": "它没有锁定期：买入当年就可以出售。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -1969,7 +2032,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Carve-out",
     "skillType": "exit",
     "skillText": "出售时，抽 2 张牌并多得 4 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2000,7 +2064,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Take rate",
     "skillType": "hold",
     "skillText": "其他玩家每次出售公司，你得 3 现金。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2027,7 +2092,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Financial leverage",
     "skillType": "hold",
     "skillText": "财年结算时，你每有 1 个债务标记，它多给 2，最多 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2053,7 +2119,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Credit rating",
     "skillType": "hold",
     "skillText": "你每年少付 3 点债务利息，最低 0。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2079,7 +2146,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Safe haven",
     "skillType": "hold",
     "skillText": "财年结算时，每有 1 个行业倍数低于基准，它多给 2，最多 4。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2107,7 +2175,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Dividend yield",
     "skillType": "hold",
     "skillText": "你今年没有做「收购」的话，财年结算时它多给 3。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2133,7 +2202,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Deep value",
     "skillType": "hold",
     "skillText": "它的买入价永远按 ×3 读。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2157,7 +2227,8 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Securitization",
     "skillType": "active",
     "skillText": "整局一次：得到等于它清算价值的现金，它的清算价值变为 0。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
   },
   {
     "kind": "company",
@@ -2183,6 +2254,201 @@ export const COMPANIES: CompanyCard[] = [
     "skillEnglish": "Hidden assets",
     "skillType": "exit",
     "skillText": "持有它满一次财年结算之后清算，得到双倍的清算价值。",
-    "unicorn": false
+    "unicorn": false,
+    "flagship": false
+  },
+  {
+    "kind": "company",
+    "id": "c73",
+    "name": "天穹云",
+    "english": "Skyvault Cloud",
+    "industry": "T",
+    "stage": "M",
+    "cashFlow": 14,
+    "risk": 1,
+    "steps1": 0,
+    "steps2": 0,
+    "gains": [],
+    "reinvest": 0,
+    "priceBase": 20,
+    "liquidation": 12,
+    "acquire": null,
+    "needs": [],
+    "provides": [
+      "compute"
+    ],
+    "skill": "link",
+    "skillName": "平台",
+    "skillEnglish": "",
+    "skillType": "link",
+    "skillText": "你其他科技业公司的当前现金流各 +3。",
+    "unicorn": false,
+    "flagship": true,
+    "link": {
+      "scope": "industry",
+      "calms": false
+    }
+  },
+  {
+    "kind": "company",
+    "id": "c74",
+    "name": "济世医药",
+    "english": "Jishi Pharma",
+    "industry": "H",
+    "stage": "M",
+    "cashFlow": 14,
+    "risk": 1,
+    "steps1": 0,
+    "steps2": 0,
+    "gains": [],
+    "reinvest": 0,
+    "priceBase": 20,
+    "liquidation": 12,
+    "acquire": null,
+    "needs": [],
+    "provides": [
+      "rnd"
+    ],
+    "skill": "link",
+    "skillName": "护城河",
+    "skillEnglish": "",
+    "skillType": "link",
+    "skillText": "你其他医药业公司的风险各 −1，当前现金流各 +2。",
+    "unicorn": false,
+    "flagship": true,
+    "link": {
+      "scope": "industry",
+      "calms": true
+    }
+  },
+  {
+    "kind": "company",
+    "id": "c75",
+    "name": "万家零售",
+    "english": "Wanjia Retail",
+    "industry": "C",
+    "stage": "M",
+    "cashFlow": 14,
+    "risk": 1,
+    "steps1": 0,
+    "steps2": 0,
+    "gains": [],
+    "reinvest": 0,
+    "priceBase": 26,
+    "liquidation": 12,
+    "acquire": null,
+    "needs": [],
+    "provides": [],
+    "skill": "link",
+    "skillName": "渠道",
+    "skillEnglish": "",
+    "skillType": "link",
+    "skillText": "你其他消费业公司的当前现金流各 +3。",
+    "unicorn": false,
+    "flagship": true,
+    "link": {
+      "scope": "industry",
+      "calms": false
+    }
+  },
+  {
+    "kind": "company",
+    "id": "c76",
+    "name": "东方重装",
+    "english": "Eastern Heavy Industries",
+    "industry": "I",
+    "stage": "M",
+    "cashFlow": 14,
+    "risk": 1,
+    "steps1": 0,
+    "steps2": 0,
+    "gains": [],
+    "reinvest": 0,
+    "priceBase": 26,
+    "liquidation": 12,
+    "acquire": null,
+    "needs": [
+      "parts",
+      "ore"
+    ],
+    "provides": [
+      "equip"
+    ],
+    "skill": "link",
+    "skillName": "链主",
+    "skillEnglish": "",
+    "skillType": "link",
+    "skillText": "给它配套、或由它配套的你的公司，当前现金流各 +3。",
+    "unicorn": false,
+    "flagship": true,
+    "link": {
+      "scope": "chain",
+      "calms": false
+    }
+  },
+  {
+    "kind": "company",
+    "id": "c77",
+    "name": "汇通银行",
+    "english": "Huitong Bank",
+    "industry": "F",
+    "stage": "M",
+    "cashFlow": 14,
+    "risk": 1,
+    "steps1": 0,
+    "steps2": 0,
+    "gains": [],
+    "reinvest": 0,
+    "priceBase": 26,
+    "liquidation": 12,
+    "acquire": null,
+    "needs": [],
+    "provides": [
+      "capital"
+    ],
+    "skill": "link",
+    "skillName": "信用",
+    "skillEnglish": "",
+    "skillType": "link",
+    "skillText": "你其他金融业公司的风险各 −1，当前现金流各 +2。",
+    "unicorn": false,
+    "flagship": true,
+    "link": {
+      "scope": "industry",
+      "calms": true
+    }
+  },
+  {
+    "kind": "company",
+    "id": "c78",
+    "name": "北方能源",
+    "english": "Northern Energy",
+    "industry": "R",
+    "stage": "M",
+    "cashFlow": 14,
+    "risk": 1,
+    "steps1": 0,
+    "steps2": 0,
+    "gains": [],
+    "reinvest": 0,
+    "priceBase": 26,
+    "liquidation": 12,
+    "acquire": null,
+    "needs": [],
+    "provides": [
+      "energy",
+      "ore"
+    ],
+    "skill": "link",
+    "skillName": "链主",
+    "skillEnglish": "",
+    "skillType": "link",
+    "skillText": "给它配套、或由它配套的你的公司，当前现金流各 +3。",
+    "unicorn": false,
+    "flagship": true,
+    "link": {
+      "scope": "chain",
+      "calms": false
+    }
   }
 ];

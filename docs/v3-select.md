@@ -253,3 +253,40 @@ each is possible. Snapshots must not nest (strip the stack and checkpoint
 from what is stored, as `snapshot` does now), must never reach another
 player's view, and must survive saving and loading a room. Old saved rooms
 without the stack must still load.
+
+
+## What cannot be taken back (2026-12-29)
+
+The server looks one move ahead. Every action in `GameView.options` carries `final` when the
+state it leads to cannot be undone, with the reason (`whyFinal` in `src/v3/game.ts`):
+`others` (another player has to answer: bids, following a report, a hostile offer, a sale
+inquiry), `cards` (a card was drawn or turned up), `rule` (opening a report, 破产重组),
+`turn` (the turn went on), `answer` (it answers a decision that was final already), `over`.
+The client no longer guesses: `finalBecause(action)` turns the reason into words.
+
+A move that only asks its own player to choose (授信 after a purchase, 捡漏 before a market
+card is taken, the efficiency marker of 技术转让) is not final. 撤回上一步 works while the
+choice is open and after it, and leads back to the choice, then to the move before it.
+
+Where it shows: beside the confirm buttons, as a red box with a round "!" (`.pick-notes.final`).
+One line when all the chosen moves are final for the same reason ("要等别的玩家回应，确认之后
+不能撤销。"); otherwise one line for each final move, naming it. A move made with a plain
+button is still asked about once in a box of its own. Answers to a decision are never asked
+about twice.
+
+
+## Why a card cannot be chosen (2026-12-29)
+
+A greyed card answers: pointing at it shows the reason as a tooltip, tapping it shows the
+same sentence in a dark box at the top of the screen for six seconds (`.toast.why-not`;
+gone when tapped or when the choice changes).
+
+The server keeps the engine's message for every candidate move it refused
+(`GameView.refused`, from `surveyMoves`). `whyNot(game, mode, chosen, cardId)` takes the
+refusals of the mode's moves that use the card together with what is already chosen, and
+says them through `src/v3/refusalText.ts`, the same table the server's error toasts use.
+A philosophy ban names its side and the numbers (`acquireBan` in `src/v3/rules.ts`), for
+example "北辰游戏现在不能选。你翻定了「逆向派」：科技倍数比基准高 3 格，高 2 格或更多就不能
+收购。" Moves are named only when different moves are refused for different reasons. When
+no move of the mode uses the card at all: "「收购」里用不到 X。"; when it does not go with
+the cards already chosen: "X 和已经选的牌配不上。"

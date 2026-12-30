@@ -19,7 +19,10 @@ function meansOf(state: GameState, playerIndex: number): number {
   return state.players[playerIndex].cash + stakedBy(state.reports, playerIndex);
 }
 
-/** Whether the player could buy any company in the market or in hand, at today's price. */
+/**
+ * Whether the player could buy any company in the company section or in hand, at today's
+ * price. Flagships do not count, nor does the premium for buying straight from the market.
+ */
 function canAffordAny(state: GameState, playerIndex: number): boolean {
   const player = state.players[playerIndex];
   const means = meansOf(state, playerIndex);
@@ -38,7 +41,6 @@ export function reorganizeBlock(
   playerIndex: number
 ): string | null {
   const player = state.players[playerIndex];
-  if (state.trigger !== null) return 'No reorganization in the last action';
   if (player.holdings.length > 0) return 'You still have companies';
   if (!hasDisc(player)) return 'You have no action disc left';
   return meansOf(state, playerIndex) > P.REORG_CASH &&

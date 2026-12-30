@@ -1,6 +1,6 @@
 import { completed } from '#src/client/v3/select/matching';
 import type { GamePlay } from '#src/client/v3/select/plays';
-import { finalWarning, playText } from '#src/client/v3/select/playText';
+import { finalWarnings, playText } from '#src/client/v3/select/playText';
 import type { GameView } from '#src/v3/view';
 
 type Labelled = { play: GamePlay; label: string };
@@ -51,19 +51,35 @@ export function Confirms({
   );
 }
 
-/** Says so when the chosen move is final. The line keeps its place when there is nothing to say. */
+/**
+ * Says so, loudly, when a chosen move cannot be taken back, and why. The line keeps its
+ * place when there is nothing to say.
+ */
 export function FinalWarning({
   game,
+  me,
   plays,
   chosen,
 }: {
   game: GameView;
+  me: number;
   plays: GamePlay[];
   chosen: string[];
 }) {
+  const lines = finalWarnings({ game, me }, completed(plays, chosen));
+  if (lines.length === 0) return <p className='pick-notes'>{'\u00a0'}</p>;
   return (
-    <p className='pick-notes'>
-      {finalWarning(game, completed(plays, chosen)) || '\u00a0'}
+    <p className='pick-notes final' role='alert'>
+      <span className='final-mark' aria-hidden='true'>
+        !
+      </span>
+      <span>
+        {lines.map(line => (
+          <span key={line} className='final-line'>
+            {line}
+          </span>
+        ))}
+      </span>
     </p>
   );
 }

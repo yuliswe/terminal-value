@@ -47,8 +47,12 @@ export function discardDriver(
 }
 
 /** What a card played along with another action costs this player; most are printed at 0. */
-export function sideCardCost(seat: Seat, type: DriverType): number {
-  return driverCost(seat, driverSpecOf(type).cost);
+export function sideCardCost(
+  table: Pick<Table, 'macro'>,
+  seat: Seat,
+  type: DriverType
+): number {
+  return driverCost(table, seat, driverSpecOf(type).cost);
 }
 
 /** Plays a driver card along with an exit or a purchase: pays for it and discards it. */
@@ -56,11 +60,9 @@ export function playSideCard(
   state: GameState,
   player: Player,
   type: DriverType
-): number {
-  const cost = sideCardCost(player, type);
-  pay(player, cost);
+): void {
+  pay(player, sideCardCost(state, player, type));
   discardDriver(state, player, type);
-  return cost;
 }
 
 /** 协同: 3 cash for every supplied need among your companies that involves the new one. */
@@ -117,7 +119,61 @@ function acquireEffect(
     case 'dividend':
       player.cash += Math.ceil(Math.max(card.cashFlow, 0) / 2);
       break;
+    // A flagship sets nothing off.
+    case null:
+      break;
   }
+}
+
+/** Checks everything about a buyer but the money: room for the company and philosophy. */
+export function checkBuyer(state: GameState, player: Player, cardId: string): void {
+  if (!hasRoom(player)) throw new Error('You have no room for another company');
+  if (!mayAcquire(state, player, companyOf(cardId)))
+    throw new Error('Your philosophy does not allow buying that company now');
+}
+
+/**
+ * Puts a company just bought in front of its buyer, who has paid for it: the multiple goes
+ * up a cell and everything a purchase sets off happens. The price is what it counts as
+ * having cost.
+ */
+export function placeBought(
+  state: GameState,
+  playerIndex: number,
+  cardId: string,
+  price: number
+): void {
+  const player = state.players[playerIndex];
+  const card = companyOf(cardId);
+  const hot = state.multiples[card.industry] > state.bases[card.industry];
+  const holding = newHolding(cardId, price);
+  player.holdings.push(holding);
+  moveMultiple(state, card.industry, 1);
+  for (const [index, other] of state.players.entries()) {
+    const sector = skillHolder(other, 'sector');
+    if (index !== playerIndex && sector)
+      if (companyOf(sector.cardId).industry === card.industry) other.cash += 3;
+  }
+  if (hot && hasSide(player, 'MOM')) player.cash += P.MOM_CASH;
+  acquireEffect(state, playerIndex, holding);
+}
+
+/** Pays what buying right after an exit costs on top. */
+export function payRotation(state: GameState, playerIndex: number, fee: number): void {
+  if (fee === 0) return;
+  pay(state.players[playerIndex], fee);
+  note(state, playerIndex, `资产轮动，多付 ${fee} 现金`);
+}
+
+/** Uses up the purchase an exit allowed, or else spends the turn on the acquire action. */
+export function claimPurchase(state: GameState, playerIndex: number): void {
+  const turn = turnOf(state, playerIndex);
+  if (turn.freeAcquire) {
+    turn.freeAcquire = false;
+    return;
+  }
+  claimSlot(state, playerIndex, 'acquire').closed = true;
+  state.players[playerIndex].acquiredThisYear = true;
 }
 
 /**
@@ -135,42 +191,26 @@ export function acquireFromHand(
   if (!player.hand.includes(cardId) || !isCompany(cardId))
     throw new Error('That company card is not in your hand');
   const card = companyOf(cardId);
-  if (!hasRoom(player)) throw new Error('You have no room for another company');
-  if (!mayAcquire(state, player, card))
-    throw new Error('Your philosophy does not allow buying that company now');
+  checkBuyer(state, player, cardId);
   const price = purchasePrice(state, player, card, illiquidity);
-  const cardCost = illiquidity ? sideCardCost(player, 'illiq') : 0;
-  if (price + cardCost > player.cash) throw new Error('Not enough cash');
-  const hot = state.multiples[card.industry] > state.bases[card.industry];
+  const cardCost = illiquidity ? sideCardCost(state, player, 'illiq') : 0;
+  const fee = turn.freeAcquire ? turn.freeAcquireFee : 0;
+  if (price + cardCost + fee > player.cash) throw new Error('Not enough cash');
 
-  if (turn.freeAcquire) turn.freeAcquire = false;
-  else {
-    claimSlot(state, playerIndex, 'acquire').closed = true;
-    player.acquiredThisYear = true;
-  }
+  claimPurchase(state, playerIndex);
+  payRotation(state, playerIndex, fee);
   if (illiquidity) playSideCard(state, player, 'illiq');
   player.hand = player.hand.filter(id => id !== cardId);
   player.cash -= price;
-  const holding = newHolding(cardId, price);
-  holding.paid += cardCost;
-  player.holdings.push(holding);
   note(state, playerIndex, `以 ${price} 现金收购${card.name}`);
-
-  moveMultiple(state, card.industry, 1);
-  for (const [index, other] of state.players.entries()) {
-    const sector = skillHolder(other, 'sector');
-    if (index !== playerIndex && sector)
-      if (companyOf(sector.cardId).industry === card.industry) other.cash += 3;
-  }
-  if (hot && hasSide(player, 'MOM')) player.cash += P.MOM_CASH;
-  acquireEffect(state, playerIndex, holding);
+  placeBought(state, playerIndex, cardId, price);
 }
 
-/** 捡漏: take a market card straight into hand, or null to leave the market alone. */
+/** 捡漏: take a card of the company section straight into hand, or null to leave the market alone. */
 export function pickMarket(state: GameState, marketIndex: number | null): void {
   const { playerIndex } = decisionOf(state, 'pickMarket');
   if (marketIndex !== null) {
-    const cardId = takeFromMarket(state, marketIndex, playerIndex);
+    const cardId = takeFromMarket(state, 'companies', marketIndex, playerIndex);
     note(state, playerIndex, `捡漏：从公开市场拿走${nameOf(cardId)}`);
   }
   state.pending.shift();
@@ -246,11 +286,11 @@ export function hostileOffer(
     throw new Error('Your philosophy does not allow buying that company now');
   if (!Number.isInteger(offer) || offer < hostileFloor(state, state.players[owner], target))
     throw new Error('The offer is below the minimum');
-  if (offer + sideCardCost(player, 'raid') > player.cash)
+  if (offer + sideCardCost(state, player, 'raid') > player.cash)
     throw new Error('Not enough cash');
   const pillMarkers = pillMarkersFor(state, state.players[owner], target, offer);
   claimSlot(state, playerIndex, 'acquire').closed = true;
-  const cardCost = playSideCard(state, player, 'raid');
+  playSideCard(state, player, 'raid');
   player.acquiredThisYear = true;
   note(state, playerIndex, `打出「恶意收购」，出价 ${offer} 收购${nameOf(cardId)}`);
   state.pending.unshift({
@@ -260,7 +300,6 @@ export function hostileOffer(
     cardId,
     offer,
     pillMarkers,
-    cardCost,
   });
 }
 
@@ -276,7 +315,6 @@ export function discardRaid(state: GameState, playerIndex: number): void {
 export function answerTakeover(state: GameState, accept: boolean): void {
   const decision = decisionOf(state, 'takeover');
   const { playerIndex: ownerIndex, attacker, cardId, offer, pillMarkers } = decision;
-  const { cardCost = 0 } = decision;
   const owner = state.players[ownerIndex];
   const buyer = state.players[attacker];
   state.pending.shift();
@@ -299,7 +337,7 @@ export function answerTakeover(state: GameState, accept: boolean): void {
   Object.assign(holding, {
     isNew: true,
     age: 0,
-    paid: offer + cardCost,
+    raisedHere: false,
     pricePaid: offer,
     lowestOffer,
     stepsThisYear: 0,

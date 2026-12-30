@@ -52,7 +52,7 @@ function Refuse({ decision, ask }: DecisionProps<'takeover'>) {
           ask(
             { kind: 'takeover', accept: false },
             `启动毒丸，放 ${pillMarkers} 个毒丸标记，留下「${name}」`,
-            '标记放下之后，只有「回购」能拿掉'
+            '毒丸标记以后可以在「融资」里回购掉，价格见「回购」'
           )
         }
       >

@@ -41,18 +41,15 @@ export function dilutionLoss(
 ): number {
   const seat = game.players[playerIndex];
   const holding = findHolding(seat, company.cardId);
-  if (!holding || company.atCost) return 0;
+  if (!holding) return 0;
   return undilutedValue(game, seat, holding) - company.value;
 }
 
 export type ScoreRows = {
-  cash: number;
   value: number;
   dilution: number;
   debt: number;
-  milestones: number;
   bonus: number;
-  owed: number;
   reorg: number;
 };
 
@@ -64,31 +61,25 @@ export function scoreRows(game: GameView, line: ScoreLine): ScoreRows {
     dilutionLoss(game, line.playerIndex, company)
   );
   return {
-    cash: line.cash,
     value: add(company => company.value) + dilution,
     dilution: 0 - dilution,
     debt: 0 - line.debt,
-    milestones: line.milestonePoints,
     bonus: add(company => company.bonus),
-    owed: 0 - line.owed,
     reorg: 0 - line.reorgPenalty,
   };
 }
 
 export const ROW_NAMES: Record<keyof ScoreRows, string> = {
-  cash: '① 现金',
-  value: '② 终值',
-  dilution: '③ 稀释',
-  debt: '④ 债务',
-  milestones: '⑤ 里程碑',
-  bonus: '⑥ 长线派加分',
-  owed: '⑦ 欠款',
-  reorg: '⑧ 破产重组',
+  value: '① 终值',
+  dilution: '② 稀释',
+  debt: '③ 债务',
+  bonus: '④ 长线派加分',
+  reorg: '⑤ 破产重组',
 };
 
-/** The name of row two: a 市场定价派 player is scored by price, not by terminal value. */
+/** The name of row one: a 市场定价派 player is scored by price, not by terminal value. */
 export function rowName(row: keyof ScoreRows, line: ScoreLine): string {
-  return row === 'value' && line.marketPricing ? '② 市场定价' : ROW_NAMES[row];
+  return row === 'value' && line.marketPricing ? '① 市场定价' : ROW_NAMES[row];
 }
 
 /** What a company scores before its dilution markers, which have a row of their own. */
@@ -102,14 +93,13 @@ export function grossValue(
 
 /** How a company's points come about, in words. */
 export function companySum(company: CompanyLine): string {
-  if (company.atCost) return '今年新购，按付出的现金';
   if (company.multiple === 0) return '衰退期，按清算价值';
   if (company.cashFlow <= 0) return `现金流 ${plain(company.cashFlow)}，记 0`;
   return `现金流 ${company.cashFlow} × ${company.multiple}`;
 }
 
 /** Rows a score always has; the others only show when they are not 0. */
-const ALWAYS: (keyof ScoreRows)[] = ['cash', 'value', 'milestones'];
+const ALWAYS: (keyof ScoreRows)[] = ['value'];
 
 export function shownRows(rows: ScoreRows): (keyof ScoreRows)[] {
   const all = Object.keys(ROW_NAMES) as (keyof ScoreRows)[];
@@ -131,7 +121,7 @@ function scoreLines(game: GameView, line: ScoreLine): string[] {
   const rows = scoreRows(game, line);
   return [
     ...shownRows(rows).flatMap(row => [
-      `${rowName(row, line)} ${row === 'cash' || row === 'value' ? plain(rows[row]) : signed(rows[row])}`,
+      `${rowName(row, line)} ${row === 'value' ? plain(rows[row]) : signed(rows[row])}`,
       ...(row === 'value'
         ? line.companies.map(company =>
             companyDetail(game, line.playerIndex, company)

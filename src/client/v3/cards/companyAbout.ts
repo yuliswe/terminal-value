@@ -1,12 +1,13 @@
 import type { About } from '#src/client/help/about';
 import { skillExplained } from '#src/client/help/text/skills';
-import { FIGURES, STAGE_ABOUT } from '#src/client/help/text/things';
+import { FIGURES, FLAGSHIP_BUY, LINK_RULE, STAGE_ABOUT } from '#src/client/help/text/things';
 import {
   baseDetail,
   cashFlowDetail,
   growthDetail,
   heldLines,
   liquidationDetail,
+  type LinkWork,
   type Owned,
   purchaseDetail,
   reinvestDetail,
@@ -15,7 +16,7 @@ import {
   stripDetail,
   terminalDetail,
 } from '#src/client/v3/cards/companyDetail';
-import { SKILL_KINDS } from '#src/client/v3/labels';
+import { FLAGSHIP_LABEL, SKILL_KINDS } from '#src/client/v3/labels';
 import { needStates } from '#src/client/v3/table';
 import { companyOf } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
@@ -27,7 +28,7 @@ import {
   TRAITS,
 } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
-import { stageOf, supplyIndependent } from '#src/v3/rules';
+import { hasReward, stageOf, supplyIndependent } from '#src/v3/rules';
 import type { CompanyCard, Element, Industry, Seat } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
@@ -43,8 +44,30 @@ export function skillAbout(card: CompanyCard, owned?: Owned): About {
   };
 }
 
+/** The link of a flagship, which takes the place of a skill on its card. */
+export function linkAbout(card: CompanyCard): About {
+  return {
+    title: card.skillName,
+    kind: `龙头联动 · ${card.name}`,
+    explain: [card.skillText, LINK_RULE],
+  };
+}
+
+/** The tag on a company that a flagship is helping. */
+export function linkedAbout({ flagship }: LinkWork): About {
+  return {
+    title: flagship.skillName,
+    kind: '联动',
+    explain: [
+      `${flagship.name}的「${flagship.skillName}」在起作用。龙头离开你的公司时，它就没有了。`,
+    ],
+  };
+}
+
 export function acquireAbout(card: CompanyCard): About {
-  const { name, text } = ACQUIRE_EFFECTS[card.acquire];
+  const { name, text } = card.acquire
+    ? ACQUIRE_EFFECTS[card.acquire]
+    : { name: '', text: '' };
   return {
     title: name,
     kind: `收购时效果 · ${card.name}`,
@@ -56,7 +79,7 @@ export function stageAbout(card: CompanyCard, owned?: Owned): About {
   const now = owned ? stageOf(owned.holding) : card.stage;
   const grown = now !== card.stage;
   return {
-    title: `${STAGE_NAME[now]}期`,
+    title: card.flagship ? FLAGSHIP_LABEL : `${STAGE_NAME[now]}期`,
     kind: `生命周期阶段 · ${card.name}`,
     explain: [STAGE_ABOUT[now]],
     state: [
@@ -181,13 +204,21 @@ export function buyAbout(
   game: GameView,
   card: CompanyCard,
   buyer: Seat,
-  title: string
+  title: string,
+  atPremium = false
 ): About {
+  // Somebody with 溢价收购 has two prices for a company of the market: by way of the hand,
+  // which stands on the card, and on the spot.
+  const both =
+    !atPremium && game.market.includes(card.id) && hasReward(buyer, 'premium');
   return {
     title,
     kind: card.name,
-    explain: [FIGURES.buy],
-    state: purchaseDetail(game, card, buyer),
+    explain: [card.flagship ? FLAGSHIP_BUY : FIGURES.buy],
+    state: [
+      ...purchaseDetail(game, card, buyer, atPremium),
+      ...(both ? purchaseDetail(game, card, buyer, true) : []),
+    ],
   };
 }
 

@@ -1,6 +1,6 @@
 import { DRIVER_CARDS, companyOf } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
-import { MILESTONES } from '#src/v3/data/milestones';
+import { MILESTONES, REWARDS } from '#src/v3/data/milestones';
 import { P } from '#src/v3/data/params';
 import { pooled } from '#src/v3/reports';
 import { INDUSTRIES } from '#src/v3/rules';
@@ -31,17 +31,29 @@ export function checkInvariants(state: GameState): void {
   );
   const covered = state.reports.map(report => report.cardId);
   const companyIds = new Set(COMPANIES.map(card => card.id));
+  const lying = (cards: (string | null)[]): string[] =>
+    cards.filter((id): id is string => id !== null);
+  sameSet(
+    [
+      ...lying(state.flagshipMarket),
+      ...state.flagshipDeck,
+      ...state.removedFlagships,
+      ...held.filter(id => companyOf(id).flagship),
+    ],
+    COMPANIES.filter(card => card.flagship).map(card => card.id),
+    'flagships'
+  );
   sameSet(
     [
       ...state.companyDeck,
       ...state.companyDiscard,
-      ...state.market.filter((id): id is string => id !== null),
+      ...lying(state.market),
       ...hands.filter(id => companyIds.has(id)),
-      ...held,
+      ...held.filter(id => !companyOf(id).flagship),
       ...offered,
       ...covered.filter(id => companyIds.has(id)),
     ],
-    COMPANIES.map(card => card.id),
+    COMPANIES.filter(card => !card.flagship).map(card => card.id),
     'company cards'
   );
   assert(DRIVER_CARDS.length === 46, 'there are 46 driver cards');
@@ -50,6 +62,7 @@ export function checkInvariants(state: GameState): void {
     [
       ...state.driverDeck,
       ...state.driverDiscard,
+      ...lying(state.driverMarket),
       ...hands.filter(id => !companyIds.has(id)),
       ...kept,
       ...covered.filter(id => !companyIds.has(id)),
@@ -59,16 +72,12 @@ export function checkInvariants(state: GameState): void {
     DRIVER_CARDS.map(card => card.id),
     'driver cards'
   );
-  sameSet(
-    [
-      ...state.milestoneRow,
-      ...state.milestoneDeck,
-      ...state.milestoneDiscard,
-      ...state.players.flatMap(player => player.milestones),
-    ],
-    MILESTONES.map(spec => spec.id),
-    'milestones'
+  const rewards = state.milestoneRow.map(
+    id => MILESTONES.find(spec => spec.id === id)?.reward ?? ''
   );
+  sameSet(rewards, REWARDS.map(reward => reward.id), 'rewards on the table');
+  assert(state.driverMarket.length === P.MKT_DRV, 'the driver section changed size');
+  assert(state.flagshipMarket.length === P.MKT_FLAG, 'the flagship section changed size');
   for (const industry of INDUSTRIES) {
     const multiple = state.multiples[industry];
     const base = state.bases[industry];
@@ -80,7 +89,7 @@ export function checkInvariants(state: GameState): void {
     const money = pooled(report);
     assert(report.cells === Math.floor(money / P.CELL_CASH), 'cells do not match the money');
     assert(report.moved <= report.cells, 'the multiple moved further than the money');
-    assert(state.phase === 'playing' && state.trigger === null, 'a report left open');
+    assert(state.phase === 'playing', 'a report left open');
   }
   assert(
     new Set(state.reports.map(report => report.direction)).size === state.reports.length,
@@ -92,6 +101,12 @@ export function checkInvariants(state: GameState): void {
       assert(player.cash >= 0, `${player.name} has ${player.cash} cash`);
     assert(player.owed >= 0, `${player.name} is owed money`);
     assert(player.holdings.length <= P.HOLD + 1, `${player.name} holds too many`);
+    assert(player.usedSlots.length <= P.NACT, `${player.name} placed too many discs`);
+    assert(
+      player.milestones.every(id => state.milestoneRow.includes(id)) &&
+        new Set(player.milestones).size === player.milestones.length,
+      'a milestone met twice, or not of this game'
+    );
     for (const holding of player.holdings) {
       assert(holding.debt >= 0 && holding.debt <= 3, 'debt markers out of range');
       assert(
@@ -115,5 +130,4 @@ export function checkInvariants(state: GameState): void {
     }
   }
   assert(new Set(ordered).size === ordered.length, 'a supplier with two orders');
-  assert(state.milestoneRow.length <= P.MSR_ROW[state.players.length], 'row too long');
 }

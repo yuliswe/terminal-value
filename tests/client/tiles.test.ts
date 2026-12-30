@@ -1,7 +1,7 @@
 import { faceOf, fixedSideOf, tileOf } from '#src/client/v3/cards/tileAbout';
 import { completed, selectable } from '#src/client/v3/select/matching';
 import { playsOf } from '#src/client/v3/select/plays';
-import { finalWarning, playText } from '#src/client/v3/select/playText';
+import { finalWarnings, playText } from '#src/client/v3/select/playText';
 import { TILES } from '#src/v3/data/tiles';
 import { toView } from '#src/v3/view';
 import { scenario, settle } from '#tests/v3/scenario';
@@ -32,6 +32,6 @@ describe('fixing a tile', () => {
     expect(selectable(plays, ['LONG']).size).toBe(0);
     const ready = completed(plays, ['LONG']);
     expect(ready.map(play => playText({ game: view, me: 0 }, play))).toEqual(['翻定 长线派']);
-    expect(finalWarning(view, ready)).toBe('确认之后不能撤销');
+    expect(finalWarnings({ game: view, me: 0 }, ready)).toHaveLength(1);
   });
 });

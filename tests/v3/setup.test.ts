@@ -23,11 +23,14 @@ function buyFounders(state: GameState): void {
   }
 }
 
-describe('setting up a third edition game', () => {
+describe('setting up a game', () => {
   it.each([2, 3, 4])('lays out the table for %i players', playerCount => {
     const state = newGame(playerCount);
     expect(state.market).toHaveLength(playerCount + 2);
-    expect(state.milestoneRow).toHaveLength(playerCount - 1);
+    expect(state.driverMarket).toHaveLength(3);
+    expect(state.flagshipMarket).toHaveLength(3);
+    expect(state.flagshipDeck).toHaveLength(3);
+    expect(state.milestoneRow).toHaveLength(3);
     expect(state.macroDeck).toHaveLength(29);
     for (const player of state.players) {
       expect(player.hand).toHaveLength(P.HAND0);

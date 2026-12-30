@@ -2,6 +2,7 @@ import { Help } from '#src/client/help/Help';
 import {
   acquireAbout,
   baseAbout,
+  linkAbout,
   buyAbout,
   listedAbout,
   cashFlowAbout,
@@ -14,13 +15,14 @@ import {
   terminalAbout,
   unicornAbout,
 } from '#src/client/v3/cards/companyAbout';
-import type { Owned } from '#src/client/v3/cards/companyDetail';
+import { type Owned, skillSpent } from '#src/client/v3/cards/companyDetail';
 import { CardFrame } from '#src/client/v3/cards/CardFrame';
 import { GrowthTrack, ReinvestCost } from '#src/client/v3/cards/GrowthTrack';
 import { Markers } from '#src/client/v3/cards/Markers';
 import { Needs, Provides } from '#src/client/v3/cards/Supply';
 import {
   classes,
+  FLAGSHIP_LABEL,
   INDUSTRY_CLASS,
   MULTIPLES,
   plain,
@@ -49,13 +51,14 @@ function Stage({ card, owned }: Omit<PartProps, 'game'>) {
   const now = owned ? stageOf(owned.holding) : card.stage;
   const printed = STAGE_NAME[card.stage];
   const grown = now !== card.stage;
+  const text = grown ? `${printed} → ${STAGE_NAME[now]}期` : `${printed}期`;
   return (
     <Help
-      topic='stage'
+      topic={card.flagship ? 'flagship' : 'stage'}
       className='stage'
       about={stageAbout(card, owned)}
     >
-      {grown ? `${printed} → ${STAGE_NAME[now]}期` : `${printed}期`}
+      {card.flagship ? FLAGSHIP_LABEL : text}
     </Help>
   );
 }
@@ -119,18 +122,20 @@ function BuyPrice({
   game,
   card,
   buyer,
+  atPremium,
 }: {
   game: GameView;
   card: Card;
   buyer: number;
+  atPremium?: boolean;
 }) {
   const seat = game.players[buyer];
-  const text = `${buyer === game.you ? '' : '他的'}收购价 ${purchasePrice(game, seat, card)}`;
+  const text = `${buyer === game.you ? '' : '他的'}收购价 ${purchasePrice(game, seat, card, false, atPremium)}`;
   return (
     <Help
       topic='price'
       className='money'
-      about={buyAbout(game, card, seat, text)}
+      about={buyAbout(game, card, seat, text, atPremium)}
     >
       {text}
     </Help>
@@ -167,7 +172,12 @@ function RiskLine({
   owned,
   buyer,
   listed,
-}: PartProps & { buyer: number | null; listed?: boolean }) {
+  atPremium,
+}: PartProps & {
+  buyer: number | null;
+  listed?: boolean;
+  atPremium?: boolean;
+}) {
   const risk = owned ? riskOf(owned.seat, owned.holding) : card.risk;
   return (
     <div className='card-line'>
@@ -180,7 +190,12 @@ function RiskLine({
       {owned && <ValueNow game={game} owned={owned} />}
       {listed && <ListedPrice game={game} card={card} />}
       {!owned && !listed && buyer !== null && (
-        <BuyPrice game={game} card={card} buyer={buyer} />
+        <BuyPrice
+          game={game}
+          card={card}
+          buyer={buyer}
+          atPremium={atPremium}
+        />
       )}
     </div>
   );
@@ -199,6 +214,7 @@ function GrowthLine({ game, card, owned }: PartProps) {
 
 /** What buying the card sets off, drawn like the skill under it. */
 function AcquireEffect({ card }: Pick<PartProps, 'card'>) {
+  if (!card.acquire) return null;
   const effect = ACQUIRE_EFFECTS[card.acquire];
   return (
     <Help
@@ -223,17 +239,23 @@ function skillWorks(card: Card, owned?: Owned, holder?: Seat): boolean {
   return !holder || skillActive(holder, newHolding(card.id));
 }
 
+/** The skill at the foot of the card; on a flagship its link stands there. */
 function Skill({
   card,
   owned,
   holder,
 }: Omit<PartProps, 'game'> & { holder?: Seat }) {
   const active = skillWorks(card, owned, holder);
+  const spent = owned !== undefined && skillSpent(owned) !== null;
   return (
     <Help
-      topic='skill'
-      className={classes('card-skill', !active && 'off')}
-      about={skillAbout(card, owned)}
+      topic={card.flagship ? 'flagship' : 'skill'}
+      className={classes(
+        'card-skill',
+        card.flagship && 'flagship-link',
+        spent ? 'spent' : !active && 'off'
+      )}
+      about={card.flagship ? linkAbout(card) : skillAbout(card, owned)}
     >
       <span>
         <span className={classes('skill-kind', card.skillType)}>
@@ -270,6 +292,7 @@ export function CompanyCard({
   playerIndex,
   buyer = game.you,
   listed,
+  atPremium,
   still,
   inHand,
 }: {
@@ -282,6 +305,8 @@ export function CompanyCard({
   buyer?: number | null;
   /** Shows what it costs with no discount and no skill, whoever buys it. */
   listed?: boolean;
+  /** Shows what it costs bought straight from the company section. */
+  atPremium?: boolean;
   /** A second picture of a card that lies elsewhere too; it takes no part in animations. */
   still?: boolean;
   /** The card is in the viewer's hand: its skill is drawn as it would work once bought. */
@@ -309,6 +334,7 @@ export function CompanyCard({
         owned={owned}
         buyer={buyer}
         listed={listed}
+        atPremium={atPremium}
       />
       <GrowthLine game={game} card={card} owned={owned} />
       <AcquireEffect card={card} />

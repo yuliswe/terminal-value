@@ -7,6 +7,7 @@ export function newHolding(cardId: string, pricePaid = 0): Holding {
   return {
     cardId,
     growth: 0,
+    raisedHere: false,
     stepsThisYear: 0,
     efficiency: 0,
     brandMarkers: 0,
@@ -15,7 +16,6 @@ export function newHolding(cardId: string, pricePaid = 0): Holding {
     moat: false,
     restructured: false,
     isNew: true,
-    paid: pricePaid,
     pricePaid,
     age: 0,
     debt: 0,

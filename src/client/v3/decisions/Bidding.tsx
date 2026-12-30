@@ -1,32 +1,31 @@
 import { useState } from 'react';
 import { HelpMark } from '#src/client/help/Help';
-import { CompanyCard } from '#src/client/v3/cards/CompanyCard';
+import { CardCopy } from '#src/client/v3/cards/CardCopy';
 import { AmountStepper } from '#src/client/v3/decisions/AmountStepper';
 import type { DecisionProps } from '#src/client/v3/decisions/form';
 import { optionsOf } from '#src/client/v3/options';
-import { companyOf } from '#src/v3/cards';
+import { cardNameOf } from '#src/v3/cards';
+import { sectionOf } from '#src/v3/effects';
+import type { MarketSection } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
 
-/** The market card the bidding is about. It still lies in the market, so this is a copy. */
-function CardAtStake({
-  game,
-  marketIndex,
-}: {
-  game: GameView;
-  marketIndex: number;
-}) {
-  const cardId = game.market[marketIndex];
-  if (!cardId) return null;
-  return (
-    <div className='cards'>
-      <CompanyCard game={game} cardId={cardId} still />
-    </div>
-  );
+/** Where in the public market the card lies. */
+type Spot = { section: MarketSection; marketIndex: number };
+
+function cardAt(game: GameView, { section, marketIndex }: Spot): string | null {
+  return sectionOf(game, section)[marketIndex];
 }
 
-function nameAt(game: GameView, marketIndex: number): string {
-  const cardId = game.market[marketIndex];
-  return cardId ? companyOf(cardId).name : '';
+/** The market card the bidding is about. It still lies in the market, so this is a copy. */
+function CardAtStake({ game, at }: { game: GameView; at: Spot }) {
+  const cardId = cardAt(game, at);
+  if (!cardId) return null;
+  return <CardCopy game={game} cardId={cardId} />;
+}
+
+function nameAt(game: GameView, at: Spot): string {
+  const cardId = cardAt(game, at);
+  return cardId ? cardNameOf(cardId) : '';
 }
 
 function AmountForm({ game, me, send }: Omit<DecisionProps<'bid'>, 'ask'>) {
@@ -58,11 +57,11 @@ function AmountForm({ game, me, send }: Omit<DecisionProps<'bid'>, 'ask'>) {
 
 export function Bid(props: DecisionProps<'bid'>) {
   const { game, me, decision, send } = props;
-  const { high, initiator, marketIndex } = decision;
+  const { high, initiator } = decision;
   return (
     <div className='form'>
       <h4>
-        {game.players[initiator].name} 在调研「{nameAt(game, marketIndex)}
+        {game.players[initiator].name} 在调研「{nameAt(game, decision)}
         」，要不要出价抢？ <HelpMark topic='bid' />
       </h4>
       <p>
@@ -77,14 +76,14 @@ export function Bid(props: DecisionProps<'bid'>) {
           不出价
         </button>
       </div>
-      <CardAtStake game={game} marketIndex={marketIndex} />
+      <CardAtStake game={game} at={decision} />
     </div>
   );
 }
 
 export function AnswerBid({ game, me, decision, ask }: DecisionProps<'answerBid'>) {
-  const { amount, bidder, marketIndex } = decision;
-  const card = nameAt(game, marketIndex);
+  const { amount, bidder } = decision;
+  const card = nameAt(game, decision);
   const rival = game.players[bidder].name;
   const match = optionsOf(game, 'answerBid').find(option => option.match);
   return (
@@ -117,7 +116,7 @@ export function AnswerBid({ game, me, decision, ask }: DecisionProps<'answerBid'
       <p className='muted'>
         你有 {game.players[me].cash} 现金。无论选哪个，你都照常抽 1 张驱动牌。
       </p>
-      <CardAtStake game={game} marketIndex={marketIndex} />
+      <CardAtStake game={game} at={decision} />
     </div>
   );
 }

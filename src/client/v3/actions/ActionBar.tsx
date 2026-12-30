@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { HelpMark } from '#src/client/help/Help';
 import { BackButtons } from '#src/client/v3/actions/BackButtons';
-import { claimable, EndTurn } from '#src/client/v3/actions/EndTurn';
+import { EndTurn } from '#src/client/v3/actions/EndTurn';
 import { ReorgButton, ReorgQuestion } from '#src/client/v3/actions/Reorganize';
 import { classes, SLOT_NAMES, SLOTS } from '#src/client/v3/labels';
 import { type OnAction, optionsOf } from '#src/client/v3/options';
@@ -30,7 +30,7 @@ function SlotButtons({
 }) {
   const current = unfinished(game);
   const open = openSlots(game);
-  const used = game.trigger === null ? game.players[me].usedSlots : [];
+  const used = game.players[me].usedSlots;
   const noteOf = (slot: ActionSlot): string => {
     if (slot === current) return '继续';
     return used.includes(slot) || slot === game.turn?.slot ? '已用' : '';
@@ -61,9 +61,7 @@ function BarHead({ game, me }: { game: GameView; me: number }) {
       <span className='bar-tag your-turn'>轮到你了</span>
       <span className='bar-cash'>
         现金 <b>{game.players[me].cash}</b> ·{' '}
-        {game.trigger === null
-          ? `今年第 ${roundOf(game)} / ${P.NACT} 个行动`
-          : '终局已触发，最后一个行动，五种任选'}
+        {`今年第 ${roundOf(game)} / ${P.NACT} 个行动`}
       </span>
     </>
   );
@@ -102,7 +100,6 @@ function TurnButtons({
         onClick={onEnd}
       >
         结束回合
-        {claimable(game).length > 0 && <small> 可拿里程碑</small>}
       </button>
     </div>
   );

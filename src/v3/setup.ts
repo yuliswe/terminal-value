@@ -7,7 +7,7 @@ import { TILES } from '#src/v3/data/tiles';
 import { drawCompany } from '#src/v3/decks';
 import { newHolding } from '#src/v3/holding';
 import { flipMacro } from '#src/v3/macro';
-import { fillMilestoneRow } from '#src/v3/milestones';
+import { dealMilestones } from '#src/v3/milestones';
 import { decisionOf, newTurn } from '#src/v3/state';
 import type { GameState } from '#src/v3/state';
 import type { Player, Table } from '#src/v3/types';
@@ -31,6 +31,10 @@ function askFounder(state: GameState, playerIndex: number): void {
   state.pending = [{ kind: 'founder', playerIndex, options }];
 }
 
+/** Company cards that make up the deck; flagships lie in a pile of their own. */
+const ORDINARY = COMPANIES.filter(card => !card.flagship).map(card => card.id);
+export const FLAGSHIPS = COMPANIES.filter(card => card.flagship).map(card => card.id);
+
 export function createGame(args: {
   players: NewPlayer[];
   seed: number;
@@ -38,10 +42,7 @@ export function createGame(args: {
   const count = args.players.length;
   if (count < 2 || count > 4) throw new Error('The game takes 2 to 4 players');
 
-  const companyShuffle = shuffled(
-    COMPANIES.map(card => card.id),
-    args.seed
-  );
+  const companyShuffle = shuffled(ORDINARY, args.seed);
   const reports = shuffled(
     REPORT_CARDS.map(card => card.id),
     companyShuffle.seed
@@ -87,6 +88,10 @@ export function createGame(args: {
     };
   });
 
+  const flagships = shuffled(FLAGSHIPS, seed);
+  seed = flagships.seed;
+  const flagshipDeck = flagships.items;
+
   const state: GameState = {
     rng: seed,
     players,
@@ -95,6 +100,10 @@ export function createGame(args: {
     driverDeck,
     driverDiscard: [],
     market: companyDeck.splice(-(count + P.MKT_ADD)),
+    driverMarket: driverDeck.splice(-P.MKT_DRV),
+    flagshipMarket: flagshipDeck.splice(-P.MKT_FLAG),
+    flagshipDeck,
+    removedFlagships: [],
     reports: [],
     settledReports: [],
     boxedReports,
@@ -112,11 +121,7 @@ export function createGame(args: {
     turn: null,
     pending: [],
     settlement: null,
-    milestoneRow: [],
-    milestoneDeck: milestoneShuffle.items,
-    milestoneDiscard: [],
-    trigger: null,
-    finalQueue: [],
+    milestoneRow: dealMilestones(milestoneShuffle.items),
     log: [],
     checkpoint: null,
     steps: [],
@@ -124,7 +129,6 @@ export function createGame(args: {
     canRestart: false,
   };
   flipMacro(state);
-  fillMilestoneRow(state);
   askFounder(state, state.startIndex);
   return state;
 }

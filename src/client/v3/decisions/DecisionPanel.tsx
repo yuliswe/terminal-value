@@ -5,6 +5,7 @@ import { AnswerBid, Bid } from '#src/client/v3/decisions/Bidding';
 import { CardView } from '#src/client/v3/cards/CardView';
 import { CompanyCard } from '#src/client/v3/cards/CompanyCard';
 import { ChooseCards } from '#src/client/v3/decisions/ChooseCards';
+import { AnswerRaise, Raise } from '#src/client/v3/decisions/Raising';
 import { Follow } from '#src/client/v3/decisions/Follow';
 import { Reinvest } from '#src/client/v3/decisions/Reinvest';
 import { Offer, PickOffer } from '#src/client/v3/decisions/SaleInquiry';
@@ -32,6 +33,10 @@ function DecisionForm({ decision, ...rest }: AnyDecision) {
       return <Bid {...rest} decision={decision} />;
     case 'answerBid':
       return <AnswerBid {...rest} decision={decision} />;
+    case 'raise':
+      return <Raise {...rest} decision={decision} />;
+    case 'answerRaise':
+      return <AnswerRaise {...rest} decision={decision} />;
     case 'takeover':
       return <Takeover {...rest} decision={decision} />;
     case 'reinvest':

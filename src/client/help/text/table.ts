@@ -2,7 +2,6 @@ import type { HelpTopic, TableTopic } from '#src/client/help/types';
 import { DRIVER_CARDS, REPORT_CARDS } from '#src/v3/cards';
 import { COMPANIES } from '#src/v3/data/companies';
 import { MACROS } from '#src/v3/data/macros';
-import { MILESTONES } from '#src/v3/data/milestones';
 import { INDUSTRY_NAME, TRAITS } from '#src/v3/data/names';
 import { P } from '#src/v3/data/params';
 import { TILES } from '#src/v3/data/tiles';
@@ -12,8 +11,6 @@ const TRAIT_LINES = INDUSTRIES.map(
   industry =>
     `${INDUSTRY_NAME[industry]} · ${TRAITS[industry].name}：${TRAITS[industry].text}`
 );
-
-const MILESTONE_LINES = MILESTONES.map(spec => `「${spec.name}」${spec.text}`);
 
 const TILE_LINES = TILES.map(
   tile =>
@@ -29,9 +26,8 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
       '深色的格子是现在的倍数，虚线框的格子是基准。两个在同一格时，深色格子带虚线边。点行业名看这个行业的特性。',
       '它决定买入价、售价、恶意收购的最低报价和增发能拿多少钱。它不影响公司的现金流，也不影响终值。',
       '倍数低于基准的行业融资变难：再投资每格多付 2，增发拿不到售价基数那一份。',
-      '什么会让它动：年初的宏观牌；有人收购 +1 格，出售给银行 −1 格，卖给玩家和清算不动；扣着的研究报告上每押满 12 走 1 格，翻开是真的再走 2 格，是假的走回去；年末公开市场弃掉的每张公司牌 +1 格；少数技能和收购时效果；每年结算向基准回 1 格。',
+      '什么会让它动：年初的宏观牌；有人收购 +1 格，出售给银行 −1 格，卖给玩家和清算不动；扣着的研究报告上每押满 12 走 1 格，翻开是真的再走 2 格，是假的走回去；少数技能和收购时效果；每年结算向基准回 1 格。',
       `基准开局时科技和医药是 ×${P.BASE.T}，其余是 ×${P.BASE.C}。宏观牌可以永久移动它，范围是 ×${P.BMIN} 到 ×${P.BMAX}。`,
-      '终局触发时桌上扣着的报告立刻翻开结清，之后倍数不再变动。',
     ],
     related: ['price', 'macro', 'reinvest', 'finance'],
   },
@@ -79,9 +75,11 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
   market: {
     title: '公开市场',
     body: [
-      `摆在桌上的「人数 + ${P.MKT_ADD}」张公司牌，所有人都看得到。做「调研」时可以拿，别人可以竞购。`,
-      `每年年末弃掉最左边 ${P.ROT} 张（2 人局 ${P.ROT2} 张），每张让它的行业倍数 +1 格，其余左移，在右边补满。`,
-      `调研：从这里拿 1 张公司牌，再抽 1 张驱动牌。竞购：其他玩家依次出价，最低 ${P.BID_MIN}，后出的要更高；拿牌的人可以付同样的钱把牌留下，也可以收下这笔钱放手。`,
+      '公开市场分三段，所有人都看得到。',
+      `公司段：「人数 + ${P.MKT_ADD}」张公司牌。做「调研」时可以拿进手牌，别人可以竞购。每年年末弃掉最左边 ${P.ROT} 张（2 人局 ${P.ROT2} 张），其余左移，在右边补满。`,
+      `驱动段：${P.MKT_DRV} 张驱动牌。做「调研」时可以拿进手牌，别人可以竞购。每年年末弃掉最左边 ${P.ROT_DRV} 张。`,
+      `龙头段：${P.MKT_FLAG} 张龙头。不能用调研拿，只能在「收购」时当场买。年末不弃，买走才补。`,
+      '年末弃牌不影响行业倍数。',
       '牌上的「收购价」是你现在买它要付的价格，点开看它怎么算。切换到别的玩家时，它换成那位玩家的价格，写作「他的收购价」。',
     ],
     related: ['research', 'bid', 'supply', 'multiple'],
@@ -89,19 +87,20 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
   deck: {
     title: '牌库与弃牌堆',
     body: [
-      `公司牌 ${COMPANIES.length} 张单独一叠，只用来补公开市场。驱动牌 ${DRIVER_CARDS.length - REPORT_CARDS.length} 张，加上 ${REPORT_CARDS.length} 张研究报告里随机的 ${P.REPORTS} 张，是抽牌用的牌库。`,
-      '哪一叠抽完了，就把它的弃牌洗匀接着用。两边都空了就不再抽。',
+      `公司牌 ${COMPANIES.filter(card => !card.flagship).length} 张单独一叠，只用来补公开市场。驱动牌 ${DRIVER_CARDS.length - REPORT_CARDS.length} 张，加上 ${REPORT_CARDS.length} 张研究报告里随机的 ${P.REPORTS} 张，是抽牌用的牌库，也用来补公开市场的驱动段。`,
+      `龙头 ${COMPANIES.filter(card => card.flagship).length} 张另成一叠，只用来补公开市场的龙头段，补完就留空位。卖给银行或清算的龙头移出游戏。`,
+      '公司牌库和驱动牌库哪一叠抽完了，就把它的弃牌洗匀接着用。两边都空了就不再抽。',
     ],
     related: ['research', 'market', 'driver'],
   },
   milestone: {
     title: '里程碑',
     body: [
-      `一共 ${MILESTONES.length} 张，每张 ${P.MSR_PTS} 分，只有一个人能拿。同时只亮出几张：2 人 ${P.MSR_ROW[2]} 张，3 人 ${P.MSR_ROW[3]} 张，4 人 ${P.MSR_ROW[4]} 张。`,
-      '在自己的回合结束时，满足一张亮着的里程碑的全部条件，就可以拿走它。每回合最多拿 1 张，也可以不拿。拿走之后立刻翻一张新的补上。',
-      '每年结算的最后，亮得最久的那张没人拿的换成新的。',
-      '拿到手的不会再失去，之后不再满足条件也一样。',
-      ...MILESTONE_LINES,
+      '桌上一直摆着三张里程碑，一局里不换。每张对应一种奖励：溢价收购、资产轮动、组合经营。',
+      '在自己的回合结束时，满足哪一张的条件就解锁它的奖励，从下一个回合起可以用。',
+      '每个人都可以各自达成同一张，不分先后。解锁后一直有效，之后不再满足条件也不收回。',
+      '里程碑不给分，也不会让游戏结束。',
+      '三种奖励都是把原来要分几步做的事合成一步，但要多付钱。原来的做法一直可以用。',
     ],
     related: ['endgame', 'exits', 'scoring'],
   },
@@ -118,11 +117,10 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
   },
   cash: {
     title: '现金',
-    english: 'Time value of money',
     body: [
-      '现金用来收购、竞购、再投资、付驱动牌费用和利息。终局时 1 比 1 算分。',
-      `存款利息：每年财年结算第 1 步，手里每满 ${P.DEP} 现金得 1。早到手的钱更值钱，这就是货币的时间价值。「通货膨胀」那一年没有。`,
+      '现金用来收购、竞购、加价、再投资、还债、回购、付驱动牌费用和利息。',
       `开局每人 ${P.START_CASH} 现金。`,
+      '现金不算分，也不生利息。留在手里的钱到终局只用来分平局，所以后期要把它变成公司，或者拿去还债和回购。',
     ],
     related: ['settlement', 'finance', 'scoring', 'default'],
   },
@@ -167,7 +165,7 @@ export const TABLE: Record<TableTopic, HelpTopic> = {
   exits: {
     title: '退出次数',
     body: [
-      '主动出售或清算公司的次数。「成功退出」和「交易高手」两张里程碑数的就是它。',
+      '主动出售或清算公司的次数。',
       '违约时被迫清算和被恶意收购都不算。',
     ],
     related: ['exit', 'milestone'],

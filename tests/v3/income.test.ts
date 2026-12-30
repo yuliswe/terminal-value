@@ -55,10 +55,10 @@ describe('yearly income', () => {
     expect(amountOf(state, 0, 'cashFlow')).toBe(15);
     expect(amountOf(state, 0, 'orders')).toBe(-4);
     expect(amountOf(state, 1, 'supply')).toBe(4);
-    expect(amountOf(state, 0, 'deposit')).toBe(5);
-    // 分红派 adds 4 and 浮存金 3 to the 5.
-    expect(amountOf(state, 1, 'deposit')).toBe(12);
+    // 被动派 without an operate action; 分红派 every year; 浮存金 is a skill like any other.
     expect(amountOf(state, 0, 'tile')).toBe(10);
+    expect(amountOf(state, 1, 'tile')).toBe(4);
+    expect(amountOf(state, 1, 'skill')).toBe(3);
     // One marker on a company of risk 2: 1 + 2.
     expect(amountOf(state, 0, 'interest')).toBe(-3);
     // Two resource companies or fewer on the table.

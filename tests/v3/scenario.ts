@@ -14,9 +14,19 @@ import type {
   SideId,
 } from '#src/v3/types';
 
+/** Everything lying in the driver and flagship sections goes back to its pile. */
+function clearSections(state: GameState): void {
+  const lying = (cards: (string | null)[]): string[] =>
+    cards.filter((cardId): cardId is string => cardId !== null);
+  state.driverDeck.push(...lying(state.driverMarket));
+  state.driverMarket = state.driverMarket.map(() => null);
+  state.flagshipDeck.push(...lying(state.flagshipMarket));
+  state.flagshipMarket = state.flagshipMarket.map(() => null);
+}
+
 /**
  * A table in the first year with nothing on it: no companies, empty hands, an empty
- * market, 100 cash each, a calm macro card and every multiple on its baseline.
+ * market in all three sections, 100 cash each, a calm macro card and every multiple on its baseline.
  */
 export function scenario(playerCount = 2, cash = 100): GameState {
   const players = Array.from({ length: playerCount }, (_, index) => ({
@@ -31,6 +41,7 @@ export function scenario(playerCount = 2, cash = 100): GameState {
   state.companyDeck.push(...founders);
   state.companyDeck.push(...state.market.filter((id): id is string => id !== null));
   state.market = state.market.map(() => null);
+  clearSections(state);
   for (const player of state.players) {
     state.driverDeck.push(...player.hand);
     player.hand = [];
@@ -55,6 +66,8 @@ function takeCompany(state: GameState, name: string): string {
   state.companyDeck = state.companyDeck.filter(cardId => cardId !== id);
   state.companyDiscard = state.companyDiscard.filter(cardId => cardId !== id);
   state.market = state.market.map(cardId => (cardId === id ? null : cardId));
+  state.flagshipDeck = state.flagshipDeck.filter(cardId => cardId !== id);
+  state.flagshipMarket = state.flagshipMarket.map(cardId => (cardId === id ? null : cardId));
   for (const player of state.players) {
     player.hand = player.hand.filter(cardId => cardId !== id);
     player.holdings = player.holdings.filter(holding => holding.cardId !== id);
@@ -99,6 +112,20 @@ export function dealDriver(
 export function showInMarket(state: GameState, marketIndex: number, name: string): string {
   const cardId = takeCompany(state, name);
   state.market[marketIndex] = cardId;
+  return cardId;
+}
+
+export function showFlagship(state: GameState, marketIndex: number, name: string): string {
+  const cardId = takeCompany(state, name);
+  state.flagshipMarket[marketIndex] = cardId;
+  return cardId;
+}
+
+/** Lays a driver card of this kind out in the driver section. */
+export function showDriver(state: GameState, marketIndex: number, type: DriverType): string {
+  const cardId = dealDriver(state, 0, type);
+  state.players[0].hand = state.players[0].hand.filter(id => id !== cardId);
+  state.driverMarket[marketIndex] = cardId;
   return cardId;
 }
 
@@ -166,12 +193,9 @@ export function passToSettlement(state: GameState): GameState {
   return current;
 }
 
-/** Lays the named milestones out as the face-up row. */
+/** Lays the named milestones out as the three of this game. */
 export function showMilestones(state: GameState, ...ids: MilestoneId[]): void {
-  const all = [...state.milestoneRow, ...state.milestoneDeck, ...state.milestoneDiscard];
   state.milestoneRow = ids;
-  state.milestoneDeck = all.filter(candidate => !ids.includes(candidate));
-  state.milestoneDiscard = [];
 }
 
 /** Plays the year out with passes and stops at the first decision of the settlement, if any. */

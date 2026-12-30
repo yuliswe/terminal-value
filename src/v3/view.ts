@@ -1,6 +1,6 @@
 import { awaitedPlayer } from '#src/v3/game';
-import type { Action } from '#src/v3/game';
-import { legalOptions } from '#src/v3/options';
+import type { Offered } from '#src/v3/game';
+import { type Refused, surveyMoves } from '#src/v3/options';
 import { scoreOf } from '#src/v3/rules';
 import { openTiles } from '#src/v3/settlement';
 import type { Decision, GameState } from '#src/v3/state';
@@ -24,7 +24,7 @@ export type GameView = Omit<
   | 'driverDiscard'
   | 'boxedReports'
   | 'reports'
-  | 'milestoneDeck'
+  | 'flagshipDeck'
   | 'macroDeck'
   | 'players'
   | 'checkpoint'
@@ -33,6 +33,7 @@ export type GameView = Omit<
   players: PlayerView[];
   companyDeckCount: number;
   driverDeckCount: number;
+  flagshipDeckCount: number;
   /** The driver discards lie face down: only their number is known. */
   driverDiscardCount: number;
   reports: ReportView[];
@@ -42,7 +43,10 @@ export type GameView = Omit<
   /** The seat the game is waiting for. */
   awaited: number | null;
   /** What the viewer may do right now; empty unless the game is waiting for them. */
-  options: Action[];
+  /** What the viewer may do now; each says beforehand when it could not be taken back. */
+  options: Offered[];
+  /** What the viewer may not do now though it could be tried, with the engine's reason. */
+  refused: Refused[];
   scores: ScoreLine[];
 };
 
@@ -71,7 +75,7 @@ export function toView(state: GameState, viewer: number | null): GameView {
     driverDiscard,
     boxedReports,
     reports,
-    milestoneDeck,
+    flagshipDeck,
     macroDeck,
     players,
     checkpoint,
@@ -79,12 +83,12 @@ export function toView(state: GameState, viewer: number | null): GameView {
     ...shared
   } = state;
   void rng;
-  void milestoneDeck;
   void boxedReports;
   void checkpoint;
   void steps;
   const awaited = awaitedPlayer(state);
   const mine = viewer !== null && viewer === awaited;
+  const moves = mine ? surveyMoves(state) : { options: [], refused: [] };
   return {
     ...shared,
     pending: shared.pending.map(decision => hideDrawn(decision, viewer)),
@@ -98,12 +102,14 @@ export function toView(state: GameState, viewer: number | null): GameView {
     })),
     companyDeckCount: companyDeck.length,
     driverDeckCount: driverDeck.length,
+    flagshipDeckCount: flagshipDeck.length,
     driverDiscardCount: driverDiscard.length,
     reports: reports.map(report => hideReport(report, viewer)),
     macrosLeft: macroDeck.length,
     you: viewer,
     awaited,
-    options: mine ? legalOptions(state).map(option => option.action) : [],
+    options: moves.options.map(option => option.action),
+    refused: moves.refused,
     scores: players.map((_, index) => scoreOf(state, index)),
   };
 }

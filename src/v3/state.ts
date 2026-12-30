@@ -1,7 +1,9 @@
 import type {
   ActionSlot,
+  DirectSection,
   Industry,
   MacroId,
+  MarketSection,
   MilestoneId,
   Player,
   RateRegime,
@@ -19,6 +21,7 @@ export type Decision =
       kind: 'bid';
       playerIndex: number;
       initiator: number;
+      section: MarketSection;
       marketIndex: number;
       /** Players still to be asked after this one, in order. */
       queue: number[];
@@ -28,8 +31,26 @@ export type Decision =
   | {
       kind: 'answerBid';
       playerIndex: number;
+      section: MarketSection;
       marketIndex: number;
       bidder: number;
+      amount: number;
+    }
+  /** Offer to pay extra for the card another player is buying from the market, or let it be. */
+  | {
+      kind: 'raise';
+      playerIndex: number;
+      purchase: DirectPurchase;
+      /** Players still to be asked after this one, in order. */
+      queue: number[];
+      high: Stake | null;
+    }
+  /** The buyer pays as much extra to the bank, or lets the highest raiser have the card. */
+  | {
+      kind: 'answerRaise';
+      playerIndex: number;
+      purchase: DirectPurchase;
+      raiser: number;
       amount: number;
     }
   /** Keep some of the driver cards just drawn; the rest are discarded. */
@@ -47,8 +68,6 @@ export type Decision =
       offer: number;
       /** Poison pill markers a refusal costs, fixed by the offer. */
       pillMarkers: number;
-      /** What playing the card cost; rooms saved before cards of 0 could cost lack it. */
-      cardCost?: number;
     }
   /** Put money on the report just opened, or stay out. */
   | {
@@ -83,14 +102,30 @@ export type Decision =
   | { kind: 'reorgBuy'; playerIndex: number; options: string[] }
   /** 技术转让: put an efficiency marker on another of your companies. */
   | { kind: 'spinout'; playerIndex: number; sourceCardId: string }
-  /** Fiscal settlement, step 4: pay reinvestments one at a time, then finish. */
+  /** Fiscal settlement, step 3: pay reinvestments one at a time, then finish. */
   | { kind: 'reinvest'; playerIndex: number }
-  /** Step 6: liquidate companies until the cash on hand is no longer negative. */
+  /** Step 5: liquidate companies until the cash on hand is no longer negative. */
   | { kind: 'default'; playerIndex: number }
-  /** Step 9: commit one philosophy tile to one of its sides. */
+  /** Step 8: commit one philosophy tile to one of its sides. */
   | { kind: 'tile'; playerIndex: number }
-  /** Step 10: discard down to the hand limit. */
+  /** Step 9: discard down to the hand limit. */
   | { kind: 'discard'; playerIndex: number; count: number };
+
+/** A card being bought straight from the public market, as its buyer announced it. */
+export type DirectPurchase = {
+  buyer: number;
+  section: DirectSection;
+  marketIndex: number;
+  cardId: string;
+  /** The buyer's price by the rules, before anybody raises. */
+  price: number;
+  /** 流动性折价 is shown with the announcement and played when the purchase goes through. */
+  illiquidity: boolean;
+  /** Bought with the purchase an exit allows, not with the acquire action. */
+  afterExit: boolean;
+  /** What buying after an exit costs on top, paid with the price. */
+  fee: number;
+};
 
 export type DecisionKind = Decision['kind'];
 
@@ -105,8 +140,13 @@ export type Turn = {
   skillsUsed: number;
   accelerated: boolean;
   issued: boolean;
-  /** An exit this turn opened the way to buy one company from hand at once. */
+  /** Companies this finance action issued equity on, and those it bought a marker back on. */
+  issuedOn: string[];
+  boughtBack: string[];
+  /** An exit this turn opened the way to buy one company at once. */
   freeAcquire: boolean;
+  /** What that purchase costs on top: 资产轮动 pays, the older ways to it do not. */
+  freeAcquireFee: number;
 };
 
 /** Where the fiscal settlement stands; it stops whenever a player has to choose. */
@@ -114,7 +154,7 @@ export type Settlement = {
   step: number;
   /** Players already through this step, counted from the start player. */
   offset: number;
-  /** What each company paid its owner in step 3, by card. */
+  /** What each company paid its owner in step 2, by card. */
   incomes: Record<string, number>;
   /** Players who have used their once-a-year reinvestment discounts. */
   compoundUsed: number[];
@@ -137,7 +177,13 @@ export type GameState = {
   /** Driver cards are what a research action draws. */
   driverDeck: string[];
   driverDiscard: string[];
+  /** The public market: companies, driver cards and flagships, each a section of its own. */
   market: (string | null)[];
+  driverMarket: (string | null)[];
+  flagshipMarket: (string | null)[];
+  /** Flagships only come from here, and never come back once they leave a player. */
+  flagshipDeck: string[];
+  removedFlagships: string[];
   /** Research reports lying face down, in the order they were opened this year. */
   reports: Report[];
   /** Reports revealed as real; they are out of the game for good. */
@@ -160,13 +206,8 @@ export type GameState = {
   /** Choices being waited for; the first one must be answered before anything else. */
   pending: Decision[];
   settlement: Settlement | null;
-  /** Milestones face up, the one that has lain longest first. */
+  /** The three milestones of this game, one for each reward; they never change. */
   milestoneRow: MilestoneId[];
-  milestoneDeck: MilestoneId[];
-  milestoneDiscard: MilestoneId[];
-  trigger: number | null;
-  /** After the end is triggered: players who still have their one last action. */
-  finalQueue: number[];
   log: LogEntry[];
   /**
    * The turn as it stood at the last point that cannot be taken back: its start, a card
@@ -195,7 +236,10 @@ export function newTurn(playerIndex: number): Turn {
     skillsUsed: 0,
     accelerated: false,
     issued: false,
+    issuedOn: [],
+    boughtBack: [],
     freeAcquire: false,
+    freeAcquireFee: 0,
   };
 }
 

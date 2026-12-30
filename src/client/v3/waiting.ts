@@ -6,6 +6,8 @@ const DECIDING: Record<DecisionKind, string> = {
   founder: '选创始公司',
   bid: '决定要不要出价竞购',
   answerBid: '决定跟价还是放手',
+  raise: '决定要不要加价',
+  answerRaise: '决定跟价还是放手',
   keep: '选留下哪些牌',
   follow: '决定跟不跟',
   offer: '决定出不出价',

@@ -6,6 +6,7 @@ import { ScoreSheet } from '#src/client/v3/score/ScoreSheet';
 import { winnersText } from '#src/client/v3/score/score';
 import type { TurnStart } from '#src/client/v3/score/turnStart';
 import { isTableDecision, stageKey } from '#src/client/v3/select/mode';
+import { waysBack } from '#src/client/v3/select/goBack';
 import { PausedBar, SelectBar } from '#src/client/v3/select/SelectBar';
 import type { Selection } from '#src/client/v3/select/useSelection';
 import { SlotPanel } from '#src/client/v3/SlotPanel';
@@ -123,6 +124,7 @@ export function ActionSlot(props: SlotProps) {
         me={game.you}
         mode={kind}
         onResume={() => selection.enter(kind)}
+        ways={waysBack(game, selection, onAction)}
       />
     );
   }

@@ -1,4 +1,5 @@
 import { companyOf, macroOf } from '#src/v3/cards';
+import { MILESTONES } from '#src/v3/data/milestones';
 import { P } from '#src/v3/data/params';
 import type {
   CompanyCard,
@@ -6,6 +7,7 @@ import type {
   Holding,
   Industry,
   MilestoneId,
+  RewardId,
   ScoreLine,
   Seat,
   SideId,
@@ -21,6 +23,13 @@ const clamp = (value: number, low: number, high: number): number =>
 
 export function hasSide(seat: Seat, side: SideId): boolean {
   return seat.sides.includes(side);
+}
+
+/** Whether one of the milestones the seat has met unlocks this reward. */
+export function hasReward(seat: Seat, reward: RewardId): boolean {
+  return MILESTONES.some(
+    spec => spec.reward === reward && seat.milestones.includes(spec.id)
+  );
 }
 
 export function findHolding(seat: Seat, cardId: string): Holding | undefined {
@@ -76,9 +85,12 @@ export function supplyOf(seat: Seat, holding: Holding): Supply {
   return { own, outsourced, complete: own + outsourced >= card.needs.length };
 }
 
-/** The two skills that are about supply itself and work with needs still missing. */
-export function supplyIndependent(skill: SkillId): boolean {
-  return skill === 'pivot' || skill === 'earlyrev';
+/**
+ * The two skills that are about supply itself and work with needs still missing, and the
+ * link of a flagship, which is no skill and always works.
+ */
+export function supplyIndependent(skill: CompanyCard['skill']): boolean {
+  return skill === 'pivot' || skill === 'earlyrev' || skill === 'link';
 }
 
 /** Skills only work while every need is supplied; two skills are about supply itself and always work. */
@@ -130,6 +142,50 @@ export function customersOf(seat: Seat, supplier: Holding): Holding[] {
   );
 }
 
+/** What a flagship does for one of its owner's other companies. */
+export type LinkGain = { flagshipId: string; cash: number; risk: number };
+
+function reaches(seat: Seat, flagship: Holding, holding: Holding): boolean {
+  const { link, industry } = companyOf(flagship.cardId);
+  if (link?.scope === 'industry')
+    return companyOf(holding.cardId).industry === industry;
+  return (
+    customersOf(seat, flagship).includes(holding) ||
+    customersOf(seat, holding).includes(flagship)
+  );
+}
+
+/** Every flagship of the seat that helps this company; flagships do not help each other. */
+function linksTo(seat: Seat, holding: Holding): LinkGain[] {
+  const flagships = seat.holdings.filter(held => companyOf(held.cardId).flagship);
+  // Asked for every cash flow and risk there is, so the usual case is told apart first.
+  if (flagships.length === 0 || companyOf(holding.cardId).flagship) return [];
+  return flagships
+    .filter(flagship => reaches(seat, flagship, holding))
+    .map(({ cardId }) =>
+      companyOf(cardId).link?.calms
+        ? { flagshipId: cardId, cash: P.FLAG_GUARD, risk: P.FLAG_CALM }
+        : { flagshipId: cardId, cash: P.FLAG_LINK, risk: 0 }
+    );
+}
+
+/** The terminal value a company would have with this much help, by which two are compared. */
+function helpedValue(seat: Seat, holding: Holding, gain: LinkGain): number {
+  const cashFlow = Math.max(0, flowBeforeLink(seat, holding) + gain.cash);
+  const byRisk = !hasSide(seat, 'K') && !scoresLiquidation(holding);
+  const risk = Math.max(0, ownRiskOf(seat, holding) - gain.risk);
+  return cashFlow * (P.TB - (byRisk ? risk : 0));
+}
+
+/** The one flagship link that works on this company: of two, the one that helps it more. */
+export function linkOf(seat: Seat, holding: Holding): LinkGain | null {
+  return linksTo(seat, holding).reduce<LinkGain | null>((top, gain) => {
+    if (!top) return gain;
+    const lead = helpedValue(seat, holding, gain) - helpedValue(seat, holding, top);
+    return lead > 0 || (lead === 0 && gain.cash > top.cash) ? gain : top;
+  }, null);
+}
+
 /** Cells on the card's growth track. */
 export function trackLength(seat: Seat, holding: Holding): number {
   const card = companyOf(holding.cardId);
@@ -149,35 +205,46 @@ export type CashFlowParts = {
   focus: number;
   /** What the company's own skill adds to those links. */
   skill: number;
+  /** What a flagship of the same owner adds. */
+  flagship: number;
   /** What lifts a mature or declining card back to 0. */
   floor: number;
   total: number;
 };
 
-export function cashFlowParts(seat: Seat, holding: Holding): CashFlowParts {
+type FlowParts = Omit<CashFlowParts, 'flagship' | 'floor' | 'total'>;
+
+/** Everything in a company's cash flow but the help of a flagship. */
+function ownFlowParts(seat: Seat, holding: Holding): FlowParts {
   const card = companyOf(holding.cardId);
   const { own } = supplyOf(seat, holding);
-  const growth = card.gains[holding.growth] ?? card.gains.at(-1) ?? 0;
-  const efficiency = 2 * holding.efficiency;
-  const impairment = 0 - 2 * holding.impairment;
-  const links = own * P.LINK;
-  const focus = hasSide(seat, 'FOC') ? own * P.FOC_ADD : 0;
-  const skill = card.skill === 'earlyrev' ? own * 2 : 0;
-  const sum =
-    card.cashFlow + growth + efficiency + impairment + links + focus + skill;
-  const mayLose = card.stage === 'S' || card.stage === 'G';
-  const total = mayLose ? sum : Math.max(sum, 0);
   return {
     printed: card.cashFlow,
-    growth,
-    efficiency,
-    impairment,
-    links,
-    focus,
-    skill,
-    floor: total - sum,
-    total,
+    growth: card.gains[holding.growth] ?? card.gains.at(-1) ?? 0,
+    efficiency: 2 * holding.efficiency,
+    impairment: 0 - 2 * holding.impairment,
+    links: own * P.LINK,
+    focus: hasSide(seat, 'FOC') ? own * P.FOC_ADD : 0,
+    skill: card.skill === 'earlyrev' ? own * 2 : 0,
   };
+}
+
+function sumOfFlow(parts: FlowParts): number {
+  return Object.values(parts).reduce((sum, amount) => sum + amount, 0);
+}
+
+function flowBeforeLink(seat: Seat, holding: Holding): number {
+  return sumOfFlow(ownFlowParts(seat, holding));
+}
+
+export function cashFlowParts(seat: Seat, holding: Holding): CashFlowParts {
+  const { stage } = companyOf(holding.cardId);
+  const own = ownFlowParts(seat, holding);
+  const flagship = linkOf(seat, holding)?.cash ?? 0;
+  const sum = sumOfFlow(own) + flagship;
+  const mayLose = stage === 'S' || stage === 'G';
+  const total = mayLose ? sum : Math.max(sum, 0);
+  return { ...own, flagship, floor: total - sum, total };
 }
 
 /** Current cash flow: what the card yields a year before traits, macro cards and yearly skills. */
@@ -185,11 +252,21 @@ export function cashFlowOf(seat: Seat, holding: Holding): number {
   return cashFlowParts(seat, holding).total;
 }
 
-export function riskOf(seat: Seat, holding: Holding): number {
+/** The printed risk with markers and upgrades, before it is held to the 0 to 4 it can be. */
+function riskSum(seat: Seat, holding: Holding): number {
   const card = companyOf(holding.cardId);
   let drop = upgradesOf(holding);
   if (drop >= 1 && has(seat, holding, 'survival')) drop += 1;
-  return clamp(card.risk + holding.riskMod - drop, 0, 4);
+  return card.risk + holding.riskMod - drop;
+}
+
+/** The company's risk without what a flagship takes off it. */
+export function ownRiskOf(seat: Seat, holding: Holding): number {
+  return clamp(riskSum(seat, holding), 0, 4);
+}
+
+export function riskOf(seat: Seat, holding: Holding): number {
+  return Math.max(0, ownRiskOf(seat, holding) - (linkOf(seat, holding)?.risk ?? 0));
 }
 
 export function holdingLimit(seat: Seat): number {
@@ -198,16 +275,19 @@ export function holdingLimit(seat: Seat): number {
   );
 }
 
-/** The philosophy bans on buying a card, whether from hand or by takeover. */
-export function mayAcquire(table: Table, seat: Seat, card: CompanyCard): boolean {
+/** The philosophy side that bans buying a card, whether from hand or by takeover; null when none does. */
+export function acquireBan(table: Table, seat: Seat, card: CompanyCard): SideId | null {
   const multiple = table.multiples[card.industry];
   const base = table.bases[card.industry];
-  if (hasSide(seat, 'G') && card.stage === 'D') return false;
-  if (hasSide(seat, 'V') && card.stage === 'S') return false;
-  if (hasSide(seat, 'CON') && multiple > base + P.CON_TOL * P.MSTEP)
-    return false;
-  if (hasSide(seat, 'MOM') && multiple < base) return false;
-  return true;
+  if (hasSide(seat, 'G') && card.stage === 'D') return 'G';
+  if (hasSide(seat, 'V') && card.stage === 'S') return 'V';
+  if (hasSide(seat, 'CON') && multiple > base + P.CON_TOL * P.MSTEP) return 'CON';
+  if (hasSide(seat, 'MOM') && multiple < base) return 'MOM';
+  return null;
+}
+
+export function mayAcquire(table: Table, seat: Seat, card: CompanyCard): boolean {
+  return acquireBan(table, seat, card) === null;
 }
 
 export function hasRoom(seat: Seat): boolean {
@@ -226,7 +306,9 @@ export type PriceParts = {
   market: number;
   /** The multiple this card is read at; the card's own skill can lower it. */
   multiple: number;
-  /** `base` times `multiple`, the price before any cut. */
+  /** What buying straight from the company section adds to the multiple. */
+  premium: number;
+  /** `base` times the multiple with the premium, the price before any cut. */
   list: number;
   cuts: PriceCut[];
   /** The cuts never take the price below this. */
@@ -268,17 +350,20 @@ function priceCuts(
 }
 
 /**
- * How the price of buying the card from hand comes about. Conditions read the multiple
- * before the purchase moves it.
+ * How the price of buying the card comes about. Conditions read the multiple before the
+ * purchase moves it. With `premium` it is read a cell higher than from hand, past the end
+ * of the track if need be.
  */
 export function purchaseParts(
   table: Table,
   seat: Seat,
   card: CompanyCard,
-  illiquidity = false
+  illiquidity = false,
+  atPremium = false
 ): PriceParts {
   const multiple = readMultiple(table, card);
-  const list = card.priceBase * multiple;
+  const premium = atPremium ? P.PREM_COLS * P.MSTEP : 0;
+  const list = card.priceBase * (multiple + premium);
   const cuts = priceCuts(table, seat, card, illiquidity);
   const floor = Math.max(1, Math.ceil(list / 2));
   const cut = cuts.reduce((sum, { amount }) => sum + amount, 0);
@@ -286,6 +371,7 @@ export function purchaseParts(
     base: card.priceBase,
     market: table.multiples[card.industry],
     multiple,
+    premium,
     list,
     cuts,
     floor,
@@ -293,14 +379,15 @@ export function purchaseParts(
   };
 }
 
-/** What buying the card from hand costs. */
+/** What buying the card costs, from hand or, at a premium, from the company section. */
 export function purchasePrice(
   table: Table,
   seat: Seat,
   card: CompanyCard,
-  illiquidity = false
+  illiquidity = false,
+  atPremium = false
 ): number {
-  return purchaseParts(table, seat, card, illiquidity).price;
+  return purchaseParts(table, seat, card, illiquidity, atPremium).price;
 }
 
 /** The base the market prices a held company on when it is sold, taken over or diluted. */
@@ -406,6 +493,11 @@ export function dilutionMarkers(holding: Holding): number {
   return (holding.diluted ? 1 : 0) + holding.pillMarkers;
 }
 
+/** Whether the company scores its liquidation value, being in decline and not restructured. */
+function scoresLiquidation(holding: Holding): boolean {
+  return stageOf(holding) === 'D' && !holding.restructured;
+}
+
 /** An unrestructured declining company: half its liquidation value with one marker, 0 with more. */
 function dilutedLiquidation(holding: Holding): number {
   const value = printedLiquidation(holding);
@@ -456,7 +548,7 @@ export function terminalParts(
   const cashFlow = cashFlowOf(seat, holding);
   const markers = dilutionMarkers(holding);
   const risk = riskOf(seat, holding);
-  if (stageOf(holding) === 'D' && !holding.restructured)
+  if (scoresLiquidation(holding))
     return {
       by: 'liquidation',
       cashFlow,
@@ -551,6 +643,23 @@ export function equityProceeds(
   );
 }
 
+/**
+ * What buying back one dilution marker costs: the sale base read a cell below the industry
+ * multiple, and more for a company still growing. 回购计划 takes some off, down to a floor
+ * that never makes a cheap one dearer.
+ */
+export function buybackPrice(table: Table, seat: Seat, holding: Holding): number {
+  const { industry } = companyOf(holding.cardId);
+  const stage = stageOf(holding);
+  const multiple = Math.max(P.MMIN, table.multiples[industry] - P.BB_COLS * P.MSTEP);
+  const full =
+    Math.max(saleBase(seat, holding), 1) * multiple +
+    (stage === 'S' || stage === 'G' ? P.BB_SG : 0);
+  return skillHolder(seat, 'buyback')
+    ? Math.min(full, Math.max(P.BB_MIN, full - P.BB_CUT))
+    : full;
+}
+
 /** What one reinvestment payment on this company costs right now; 0 when an effect waives it. */
 export function reinvestCost(table: Table, seat: Seat, holding: Holding): number {
   const card = companyOf(holding.cardId);
@@ -585,8 +694,13 @@ export function orderFee(table: Table, seat: Seat): number {
 }
 
 /** What playing a driver card costs, with whichever action. All changes are added up before the floor. */
-export function driverCost(seat: Seat, printed: number): number {
+export function driverCost(
+  table: Pick<Table, 'macro'>,
+  seat: Seat,
+  printed: number
+): number {
   const change =
+    (table.macro === 'infl' ? P.INFL_DRIVER : 0) +
     (hasSide(seat, 'PAS') ? P.PAS_DRIVER : 0) -
     (hasSide(seat, 'ACT') ? 2 : 0) -
     (skillHolder(seat, 'costLead') ? 2 : 0);
@@ -704,6 +818,8 @@ export function skillIncome(table: Table, seat: Seat, holding: Holding): number 
       return macro.appetite < 0 ? 4 : 0;
     case 'yield':
       return seat.acquiredThisYear ? 0 : 3;
+    case 'float':
+      return P.FLOAT_CASH;
     default:
       return 0;
   }
@@ -789,131 +905,73 @@ export function milestoneMet(
 ): boolean {
   const seat = table.players[playerIndex];
   const { holdings } = seat;
-  const flows = holdings.map(holding => cashFlowOf(seat, holding));
-  const total = flows.reduce((sum, flow) => sum + flow, 0);
-  const noLoss = flows.every(flow => flow >= 0);
-  const debt = totalDebt(seat);
   const sum = (pick: (holding: Holding) => number): number =>
     holdings.reduce((acc, holding) => acc + pick(holding), 0);
   switch (id) {
-    case 'scale':
-      return (
-        holdings.length >= holdingLimit(seat) &&
-        flows.every(flow => flow >= P.N_SCALE)
-      );
-    case 'capital':
-      return (
-        seat.cash >= P.N_CAPITAL &&
-        debt === 0 &&
-        holdings.every(holding => dilutionMarkers(holding) === 0)
-      );
-    case 'cow':
-      return total >= P.N_COW && noLoss;
-    case 'engine': {
-      const raised = holdings.filter(holding => {
-        const printed = companyOf(holding.cardId).stage;
-        return (
-          (printed === 'S' || printed === 'G') && stageOf(holding) === 'M'
-        );
-      });
-      return (
-        sum(holding => holding.growth) >= P.N_ENGINE && raised.length >= 2
-      );
-    }
-    case 'steady':
-      return (
-        holdings.length >= 4 &&
-        sum(holding => riskOf(seat, holding)) <= P.N_STEADY &&
-        debt === 0
-      );
-    case 'leader':
-      return INDUSTRIES.some(industry => {
-        const group = holdings.filter(
-          holding => companyOf(holding.cardId).industry === industry
-        );
-        const flow = group.reduce(
-          (acc, holding) => acc + cashFlowOf(seat, holding),
-          0
-        );
-        return group.length >= 3 && flow >= P.N_LEADER;
-      });
-    case 'divers':
+    case 'tripod':
       return (
         new Set(holdings.map(holding => companyOf(holding.cardId).industry))
-          .size >= 5 && noLoss
+          .size >= P.N_TRIPOD
+      );
+    case 'cashcow':
+      return (
+        totalCashFlow(seat) >= P.N_FLOW &&
+        holdings.every(holding => cashFlowOf(seat, holding) >= 0)
+      );
+    case 'chain':
+      return sum(holding => supplyOf(seat, holding).own) >= P.N_CHAIN;
+    case 'exits':
+      return seat.exits >= P.N_EXITS && holdings.length >= P.N_EXITHOLD;
+    case 'clean':
+      return (
+        holdings.length >= P.N_CLEAN &&
+        holdings.every(
+          holding => holding.debt === 0 && dilutionMarkers(holding) === 0
+        )
       );
     case 'cycle':
+      return new Set(holdings.map(stageOf)).size >= P.N_STAGES;
+    case 'lean':
+      return sum(holding => holding.efficiency) >= P.N_EFF;
+    case 'raised':
+      return holdings.some(holding => holding.raisedHere);
+    case 'ballast':
       return (
-        new Set(holdings.map(stageOf)).size >= 3 &&
-        holdings.length >= P.N_CYCLE &&
-        noLoss
+        holdings.filter(holding => ownRiskOf(seat, holding) <= P.N_SAFERISK)
+          .length >= P.N_SAFE
       );
-    case 'star':
-      return holdings.some(holding => {
-        const needs = companyOf(holding.cardId).needs.length;
-        return (
-          cashFlowOf(seat, holding) >= P.N_STAR &&
-          needs > 0 &&
-          supplyOf(seat, holding).own >= needs
-        );
-      });
-    case 'cover':
-      return debt >= P.N_COVERD && total >= P.N_COVER;
-    case 'exit4':
-      return seat.exits >= P.N_EXIT4 && seat.cash >= P.N_EXITCASH;
-    case 'exit6':
-      return seat.exits >= P.N_EXIT6 && holdings.length >= 3;
-    case 'chain':
-      return (
-        sum(holding => supplyOf(seat, holding).own) >= P.N_CHAIN &&
-        holdings.every(holding => Object.keys(holding.orders).length === 0)
-      );
-    case 'unicorn':
-      return holdings.some(
-        holding =>
-          companyOf(holding.cardId).stage === 'S' &&
-          stageOf(holding) === 'M' &&
-          cashFlowOf(seat, holding) >= P.N_UNI
-      );
-    default:
-      return false;
   }
 }
 
-/** The score sheet, in the order of a discounted cash flow valuation. */
+/**
+ * The value of the portfolio: terminal values less debt, with what cards add at the end and
+ * what reorganizations take off. Cash is not part of it and only breaks ties.
+ */
 export function scoreOf(table: Table, playerIndex: number): ScoreLine {
   const seat = table.players[playerIndex];
   const companies = seat.holdings.map(holding => {
-    const atCost = holding.isNew && table.trigger !== null;
     const { value, multiple } = terminalValue(table, seat, holding);
     const bonus = hasSide(seat, 'LONG') && holding.age >= 4 ? P.LONG_PTS : 0;
     return {
       cardId: holding.cardId,
       cashFlow: cashFlowOf(seat, holding),
       multiple,
-      value: atCost ? holding.paid : value,
-      atCost,
+      value,
       bonus,
     };
   });
   const debt = P.DEBT * totalDebt(seat);
-  const milestonePoints = P.MSR_PTS * seat.milestones.length;
   const reorgPenalty = P.REORG_PTS * seat.reorgs;
   const total =
-    seat.cash -
-    seat.owed +
     companies.reduce((sum, line) => sum + line.value + line.bonus, 0) -
-    debt +
-    milestonePoints -
+    debt -
     reorgPenalty;
   return {
     playerIndex,
     cash: seat.cash,
-    owed: seat.owed,
     marketPricing: hasSide(seat, 'K'),
     companies,
     debt,
-    milestonePoints,
     reorgPenalty,
     total,
   };

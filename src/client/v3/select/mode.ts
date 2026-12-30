@@ -1,5 +1,6 @@
 import { hasOptionsIn, optionsOf, SLOT_KINDS } from '#src/client/v3/options';
 import { type GamePlay, playsOf } from '#src/client/v3/select/plays';
+import type { Action } from '#src/v3/game';
 import type { DecisionKind } from '#src/v3/state';
 import type { ActionSlot } from '#src/v3/types';
 import type { GameView } from '#src/v3/view';
@@ -62,25 +63,28 @@ export function modeAllowed(game: GameView, mode: Mode): boolean {
   return !isTableDecision(mode) && openSlots(game).includes(mode);
 }
 
+/** Which moves a mode chooses among. */
+export function wantedIn(game: GameView, mode: Mode): (action: Action) => boolean {
+  if (mode === 'orders')
+    return ({ kind }) => kind === 'order' || kind === 'cancelOrder';
+  if (mode === 'opening') return ({ kind }) => kind === 'openReport';
+  if (isTableDecision(mode)) return ({ kind }) => kind === mode;
+  const kinds = game.turn?.freeAcquire
+    ? ['acquire', 'buyDirect']
+    : SLOT_KINDS[mode];
+  return action =>
+    kinds.includes(action.kind) ||
+    (action.kind === 'pass' && action.slot === mode);
+}
+
 /** The moves a mode chooses among. */
 export function playsIn(game: GameView, mode: Mode): GamePlay[] {
-  if (mode === 'orders')
-    return playsOf(game, ({ kind }) => kind === 'order' || kind === 'cancelOrder');
-  if (mode === 'opening')
-    return playsOf(game, ({ kind }) => kind === 'openReport');
-  if (isTableDecision(mode)) return playsOf(game, ({ kind }) => kind === mode);
-  const kinds = game.turn?.freeAcquire ? ['acquire'] : SLOT_KINDS[mode];
-  return playsOf(
-    game,
-    action =>
-      kinds.includes(action.kind) ||
-      (action.kind === 'pass' && action.slot === mode)
-  );
+  return playsOf(game, wantedIn(game, mode));
 }
 
 /** Names one turn, action or decision, so that what was chosen in the last one is dropped. */
 export function stageKey(game: GameView): string {
   const [decision] = game.pending;
   if (decision) return `${decision.kind}-${game.year}-${game.log.length}`;
-  return `${game.year}-${game.turnNumber}-${game.finalQueue.length}-${game.turn?.playerIndex ?? 'none'}-${game.turn?.slot ?? 'none'}`;
+  return `${game.year}-${game.turnNumber}-${game.turn?.playerIndex ?? 'none'}-${game.turn?.slot ?? 'none'}`;
 }

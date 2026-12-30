@@ -1,9 +1,10 @@
 import { applyAction } from '#src/v3/game';
 import type { Action } from '#src/v3/game';
 import { legalOptions } from '#src/v3/options';
-import { askOf, liquidationValue, milestoneMet, scoreOf } from '#src/v3/rules';
+import { askOf, liquidationValue, milestoneMet } from '#src/v3/rules';
 import type { GameState } from '#src/v3/state';
 import type { ActionSlot } from '#src/v3/types';
+import { offeredActions } from '#tests/v3/helpers';
 import {
   dealCompany,
   dealDriver,
@@ -125,12 +126,7 @@ describe('who is asked for an offer', () => {
     expect(asked(momentum)).toBeNull();
   });
 
-  it('is nobody in the last action, nor for a liquidation', () => {
-    const state = forSale();
-    state.trigger = 1;
-    const sold = announce(state, '磐石软件');
-    expect(sold.pending).toEqual([]);
-    expect(sold.players[0].cash).toBe(254);
+  it('is nobody for a liquidation', () => {
     const out = step(forSale(), { kind: 'liquidate', cardId: id('磐石软件') });
     expect(out.pending).toEqual([]);
   });
@@ -154,9 +150,7 @@ describe('making and taking offers', () => {
     for (const wrong of [54, 79, 60.5]) expect(() => step(asked, offer(wrong))).toThrow('An offer is');
     expect(step(asked, offer(55)).pending[0]).toMatchObject({ kind: 'pickOffer' });
     expect(step(asked, offer(78)).pending[0]).toMatchObject({ kind: 'pickOffer' });
-    expect(legalOptions(asked).map(({ action }) => action)).toEqual(
-      [null, 55, 66, 78].map(offer)
-    );
+    expect(offeredActions(asked)).toEqual([null, 55, 66, 78].map(offer));
   });
 
   it('allows at least 10 above the ask, and never more than the bidder has', () => {
@@ -235,7 +229,6 @@ describe('a sale to another player', () => {
       age: 0,
       pricePaid: 94,
       ask: 90,
-      paid: 90,
       orders: {},
     });
     expect(sold.players[1].holdings[0].orders).toEqual({});
@@ -325,24 +318,21 @@ describe('a sale to another player', () => {
 
   it('lets the buyer take a milestone only at the end of their own next turn', () => {
     const state = forSale();
-    state.milestoneRow = ['steady'];
+    state.milestoneRow = ['ballast'];
     for (const name of ['四方包装', '同仁医院', '泰和保险']) give(state, 1, name);
     const sold = play(announce(state, '磐石软件'), offer(60), pick(1));
-    expect(milestoneMet(sold, 1, 'steady')).toBe(true);
+    expect(milestoneMet(sold, 1, 'ballast')).toBe(true);
     expect(sold.players[1].milestones).toEqual([]);
     const claimed = play(
       sold,
       { kind: 'endTurn' },
       { kind: 'pass', slot: 'research' },
-      { kind: 'endTurn', claim: 'steady' }
+      { kind: 'endTurn' }
     );
-    expect(claimed.players[1].milestones).toEqual(['steady']);
+    expect(claimed.players[1].milestones).toEqual(['ballast']);
   });
 
-  it('counts only up to the ask in the year the game ends, and for 重置成本', () => {
-    const sold = play(announce(forSale(), '磐石软件'), offer(78), pick(1));
-    sold.trigger = 0;
-    expect(scoreOf(sold, 1).companies[0]).toMatchObject({ atCost: true, value: 54 });
+  it('counts only up to the ask for 重置成本', () => {
     const state = scenario(2, 200);
     give(state, 0, '河西水泥');
     const cement = play(announce(state, '河西水泥'), offer(24), pick(1));

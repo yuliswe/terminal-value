@@ -3,6 +3,7 @@ import { isTableDecision, type Mode } from '#src/client/v3/select/mode';
 import { cardName } from '#src/client/v3/select/playText';
 import type { Selection } from '#src/client/v3/select/useSelection';
 import { handLimit } from '#src/v3/settlement';
+import { hasReward } from '#src/v3/rules';
 import type { GameView } from '#src/v3/view';
 
 export function modeName(game: GameView, mode: Mode): string {
@@ -16,15 +17,35 @@ function has(selection: Selection, kind: string): boolean {
   return selection.plays.some(({ action }) => action.kind === kind);
 }
 
+/** What the purchase an exit allows can be spent on, and what it costs on top. */
+function afterExitStep(game: GameView): string {
+  const me = game.players[game.you ?? 0];
+  const fee = game.turn?.freeAcquireFee ?? 0;
+  const extra = fee > 0 ? `。这次多付 ${fee}。` : '';
+  if (!hasReward(me, 'rotation')) return `可以立刻从手牌收购一家，点要买的公司${extra}`;
+  return hasReward(me, 'premium')
+    ? `可以立刻收购一家，点手牌里的公司，或公开市场上的公司和龙头${extra}`
+    : `可以立刻收购一家，点手牌里的公司或公开市场上的龙头${extra}`;
+}
+
+function buyStep(game: GameView): string {
+  return hasReward(game.players[game.you ?? 0], 'premium')
+    ? '点手牌里要买的公司，或公开市场上的公司和龙头'
+    : '点手牌里要买的公司，或公开市场上的龙头';
+}
+
 function firstStep(game: GameView, mode: Mode, selection: Selection): string {
   const me = game.players[game.you ?? 0];
   switch (mode) {
     case 'research':
-      return '点公开市场里要拿的公司，或者从牌库抽牌';
+      return '点公开市场上要拿的公司牌或驱动牌';
     case 'opening':
       return '起手：点一张手牌扣出去，再选方向、行业和押多少';
     case 'acquire': {
-      const buy = has(selection, 'acquire') ? ['点手牌里要买的公司'] : [];
+      const buy =
+        has(selection, 'acquire') || has(selection, 'buyDirect')
+          ? [buyStep(game)]
+          : [];
       const raid = has(selection, 'hostile')
         ? ['点「恶意收购」和别的玩家的一家公司']
         : [];
@@ -33,10 +54,10 @@ function firstStep(game: GameView, mode: Mode, selection: Selection): string {
     case 'operate':
       return '点手牌里的驱动牌，或者点你的一家公司';
     case 'finance':
-      return '点你的一家公司';
+      return '点要发债、增发、还债或回购的公司';
     case 'exit':
       return game.turn?.freeAcquire
-        ? '可以立即从手牌收购一家公司，不占行动'
+        ? afterExitStep(game)
         : '点要出售或清算的公司';
     case 'orders':
       return '点你缺要素的公司，再点别的玩家的供货公司。已有订单的可以取消';

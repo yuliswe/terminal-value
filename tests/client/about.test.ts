@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { About } from '#src/client/help/about';
 import { SKILL_TEXTS, skillExplained } from '#src/client/help/text/skills';
+import { LINK_RULE } from '#src/client/help/text/things';
 import { HELP } from '#src/client/help/topics';
 import {
   acquireAbout,
@@ -10,6 +11,7 @@ import {
   growthAbout,
   industryAbout,
   liquidationAbout,
+  linkAbout,
   needAbout,
   reinvestAbout,
   riskAbout,
@@ -50,9 +52,9 @@ describe('the explanation of a skill', () => {
       readFileSync('docs/v3-skill-notes.json', 'utf8')
     );
     expect(SKILL_TEXTS).toEqual(notes);
-    const skills = COMPANIES.map(({ skill }) => skill);
+    const skills = COMPANIES.filter(card => !card.flagship).map(({ skill }) => skill);
     expect(Object.keys(SKILL_TEXTS).sort()).toEqual([...skills].sort());
-    for (const card of COMPANIES)
+    for (const card of COMPANIES.filter(({ flagship }) => !flagship))
       for (const part of skillExplained(card))
         expect(typeof part === 'string' ? 0 : part.text.length).toBeGreaterThan(0);
   });
@@ -90,7 +92,7 @@ describe('popups about one thing on a company card', () => {
       const view = toView(state, 0);
       const owned = { holding, seat: view.players[0], playerIndex: 0 };
       const abouts = [undefined, owned].flatMap(own => [
-        skillAbout(card, own),
+        card.flagship ? linkAbout(card) : skillAbout(card, own),
         stageAbout(card, own),
         cashFlowAbout(view, card, own),
         stripAbout(view, card, own),
@@ -103,7 +105,7 @@ describe('popups about one thing on a company card', () => {
         ...card.needs.map(need => needAbout(view, card, need, own)),
       ]);
       abouts.push(
-        acquireAbout(card),
+        ...(card.acquire ? [acquireAbout(card)] : []),
         industryAbout(view, card),
         terminalAbout(view, owned, '当前终值'),
         ...card.provides.map(element => giveAbout(card, element))
@@ -113,7 +115,8 @@ describe('popups about one thing on a company card', () => {
         expect(about.kind).toContain(card.name);
         for (const words of wordsOf(about)) {
           expect(/undefined|NaN|null/.test(words)).toBe(false);
-          expect(rules.has(words)).toBe(false);
+          // What a link is stands in both; the fold leaves out what is said above it.
+          expect(words !== LINK_RULE && rules.has(words)).toBe(false);
         }
       }
     }

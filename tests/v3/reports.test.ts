@@ -8,6 +8,7 @@ import { createGame } from '#src/v3/setup';
 import type { GameState } from '#src/v3/state';
 import type { Industry, ReportDirection } from '#src/v3/types';
 import { toView } from '#src/v3/view';
+import { offeredActions } from '#tests/v3/helpers';
 import {
   dealCompany,
   dealDriver,
@@ -16,8 +17,6 @@ import {
   passToSettlement,
   play,
   scenario,
-  sellToBank,
-  showMilestones,
   step,
 } from '#tests/v3/scenario';
 
@@ -73,11 +72,6 @@ function revealed(state: GameState): GameState {
   return passToSettlement({ ...state, year: 2 });
 }
 
-/** What the reveal alone left everybody with; step 1 pays 1 for every 20 on top. */
-function withInterest(amounts: number[]): number[] {
-  return amounts.map(amount => amount + Math.floor(amount / P.DEP));
-}
-
 describe('the report cards', () => {
   it('are twelve, of which three are shuffled into a driver deck of 37', () => {
     expect(REPORT_CARDS).toHaveLength(12);
@@ -86,7 +80,7 @@ describe('the report cards', () => {
     const inPlay = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
       const state = createGame({ players, seed });
-      const cards = [...state.driverDeck, ...state.players.flatMap(player => player.hand)];
+      const cards = [...state.driverDeck, ...state.driverMarket.flatMap(card => card ?? []), ...state.players.flatMap(player => player.hand)];
       expect(cards).toHaveLength(37);
       expect(state.boxedReports).toHaveLength(9);
       const reports = cards.filter(card => REPORT_CARDS.some(report => report.id === card));
@@ -221,7 +215,7 @@ describe('following a report', () => {
     start.players[2].cash = 7;
     const asked = step(start, open(card));
     expect(asked.pending[0]).toMatchObject({ playerIndex: 2, queue: [3] });
-    expect(legalOptions(asked).map(({ action }) => action)).toEqual([follow(null), follow(4)]);
+    expect(offeredActions(asked)).toEqual([follow(null), follow(4)]);
     expect(() => step(asked, follow(8))).toThrow('Not enough cash');
     expect(() => step(asked, follow(6))).toThrow('4, 8 or 12');
     const state = play(asked, follow(4), follow(null));
@@ -266,7 +260,7 @@ describe('the reveal at year end', () => {
     it(`pays everyone on a real report by the head count: ${players} players, ${answers.join()}`, () => {
       const all = Array.from({ length: players - 1 }, (_, i) => answers[i] ?? null);
       const state = revealed(opened(players, true, all));
-      expect(cash(state)).toEqual(withInterest(after));
+      expect(cash(state)).toEqual(after);
       expect(state.settledReports).toEqual(['d-short-T']);
       expect([...state.driverDeck, ...state.driverDiscard, ...state.players[0].hand]).not.toContain('d-short-T');
     });
@@ -281,15 +275,15 @@ describe('the reveal at year end', () => {
     it(`gives half back on a fake, the followers’ other half to the opener: ${players} players, ${answers.join()}`, () => {
       const all = Array.from({ length: players - 1 }, (_, i) => answers[i] ?? null);
       const state = revealed(opened(players, false, all));
-      expect(cash(state)).toEqual(withInterest(after));
+      expect(cash(state)).toEqual(after);
       expect(state.settledReports).toEqual([]);
       expect(state.players[0].hand.some(card => card.startsWith('d-margin'))).toBe(true);
     });
 
   it('costs the opener of a fake only a quarter with two players', () => {
-    const lost = P.STAKES.map(stake => 100 - cashBeforeInterest(opened(2, false, [null], { stake }))[0]);
+    const lost = P.STAKES.map(stake => 100 - cashAfter(opened(2, false, [null], { stake }))[0]);
     expect(lost).toEqual([1, 2, 3]);
-    expect(cashBeforeInterest(opened(2, false, [12]))).toEqual([100 - 3 + 6, 94]);
+    expect(cashAfter(opened(2, false, [12]))).toEqual([100 - 3 + 6, 94]);
   });
 
   it('moves two more cells for a real one and walks a fake back', () => {
@@ -345,7 +339,7 @@ describe('the reveal at year end', () => {
       kind: 'settlement',
       text: '翻开 玩家1 的牌：假的，是提升利润率。科技倍数回升 2 格。玩家2 被骗走 6；玩家1 退回 6，收下 6。',
     });
-    expect(state.log[at + 1].text).toContain('存款利息');
+    expect(state.log[at + 1].text).toContain('自由现金流');
   });
 
   it('returns the card before the hand limit is checked', () => {
@@ -359,55 +353,9 @@ function textOf(state: GameState): string {
   return revealed(state).log.find(entry => entry.text.startsWith('翻开'))?.text ?? '';
 }
 
-/** Cash after the reveal, with the year's interest taken off again. */
-function cashBeforeInterest(state: GameState): number[] {
-  const after = revealed(state);
-  const interest = after.players.map((_, index) =>
-    after.log
-      .filter(entry => entry.playerIndex === index)
-      .reduce((sum, { text }) => sum + Number(/存款利息 \+(\d+)/.exec(text)?.[1] ?? 0), 0)
-  );
-  return after.players.map((player, index) => player.cash - interest[index]);
+function cashAfter(state: GameState): number[] {
+  return cash(revealed(state));
 }
-
-describe('the reveal when the end is triggered', () => {
-  function triggered(real: boolean): GameState {
-    const start = scenario(3, 260);
-    showMilestones(start, 'capital', 'scale');
-    start.milestoneDeck = start.milestoneDeck.filter(m => m !== 'cow' && m !== 'steady');
-    start.players[1].milestones = ['cow', 'steady'];
-    give(start, 2, '磐石软件');
-    const card = real ? dealReport(start, 0, 'T', 'short') : dealDriver(start, 0, 'margin');
-    return play(
-      start,
-      open(card),
-      follow(null),
-      follow(12),
-      { kind: 'endTurn' },
-      { kind: 'pass', slot: 'exit' },
-      { kind: 'endTurn', claim: 'capital' }
-    );
-  }
-
-  it('comes at once and still moves the multiple', () => {
-    const state = triggered(true);
-    expect(state.trigger).toBe(1);
-    expect(state.reports).toEqual([]);
-    // Two cells for the money, one more before the end of the track.
-    expect(state.multiples.T).toBe(3);
-    expect(cash(state)).toEqual([260 - 12 + 36, 260, 260 - 12 + 24]);
-    expect(triggered(false).multiples.T).toBe(9);
-  });
-
-  it('leaves last actions that move nothing and cannot open a report', () => {
-    const state = triggered(false);
-    expect(state.turn?.playerIndex).toBe(2);
-    const card = dealDriver(state, 2, 'margin');
-    expect(() => step(state, open(card))).toThrow('last action');
-    expect(legalOptions(state).some(({ action }) => action.kind === 'openReport')).toBe(false);
-    expect(sellToBank(state, id('磐石软件')).multiples.T).toBe(9);
-  });
-});
 
 describe('what everybody sees of a report', () => {
   it('is the claim and the money, but the card only for its opener', () => {

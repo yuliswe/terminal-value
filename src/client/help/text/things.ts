@@ -6,6 +6,13 @@ import type { Stage } from '#src/v3/types';
 export const PASSIVE_SCOPE =
   '被动派打的每张驱动牌都多付 2：经营时打的，收购时打的「流动性折价」，出售时打的「控制权溢价」，还有「恶意收购」。费用 0 的牌付 2。弃掉「恶意收购」换抽 1 张不算打出，不用付。';
 
+/** What a link is, on the popup of a flagship and in the rules. */
+export const LINK_RULE =
+  '联动不是技能，不用配齐需要，一直生效。一家公司最多吃一份联动，龙头自己不吃联动。';
+
+export const FLAGSHIP_BUY =
+  '公开市场上的龙头只能在收购时当场买：付它的价格，直接放到面前。别人可以加价抢，见「当场买和加价」。';
+
 export const FIGURES = {
   cashFlow: '这家公司每年财年结算给主人的现金。是负数的话，主人每年要付给它这么多。',
   strip:

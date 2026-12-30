@@ -5,7 +5,7 @@ import { legalOptions } from '#src/v3/options';
 import { supplyOf } from '#src/v3/rules';
 import { toView } from '#src/v3/view';
 import { playRandomly } from '#tests/v3/playRandomly';
-import { dealDriver, give, id, scenario } from '#tests/v3/scenario';
+import { dealDriver, give, id, scenario, showInMarket } from '#tests/v3/scenario';
 
 describe('where the needs of a company come from', () => {
   it('names the own supplier, the outsourced one and what is missing', () => {
@@ -58,23 +58,44 @@ describe('moves that are asked about twice', () => {
     const state = scenario(2);
     const dd = dealDriver(state, 0, 'dd');
     const wc = dealDriver(state, 0, 'wc');
-    const view = toView(state, 0);
-    expect(finalBecause(view, { kind: 'researchDeck' })).not.toBeNull();
-    expect(finalBecause(view, { kind: 'discardRaid' })).not.toBeNull();
-    expect(finalBecause(view, { kind: 'playDriver', cardId: dd })).not.toBeNull();
-    expect(finalBecause(view, { kind: 'playDriver', cardId: wc })).toBeNull();
-    expect(finalBecause(view, { kind: 'pass', slot: 'exit' })).toBeNull();
+    dealDriver(state, 0, 'raid');
+    showInMarket(state, 0, '黑石煤业');
+    const { options } = toView(state, 0);
+    const told = (kind: string, cardId?: string) => {
+      const option = options.find(
+        offered => offered.kind === kind && (!cardId || ('cardId' in offered && offered.cardId === cardId))
+      );
+      if (!option) throw new Error(`${kind} is not offered`);
+      return finalBecause(option);
+    };
+    expect(told('researchDeck')).toBe('会翻开或抽到新牌');
+    expect(told('discardRaid')).toBe('会翻开或抽到新牌');
+    expect(told('playDriver', dd)).toBe('会翻开或抽到新牌');
+    expect(told('researchMarket')).toBe('要等别的玩家回应');
+    expect(told('playDriver', wc)).toBeNull();
+    expect(told('pass')).toBeNull();
   });
 
   it('leave out nothing the engine makes final, in whole random games', () => {
     const missed = new Set<string>();
     playRandomly(3, 77, state => {
       if (!state.turn || state.pending.length > 0) return;
-      const view = toView(state, state.turn.playerIndex);
       for (const { action, next } of legalOptions(state))
         if (action.kind !== 'endTurn' && !next.canUndo)
-          if (finalBecause(view, action) === null) missed.add(action.kind);
+          if (finalBecause(action) === null) missed.add(action.kind);
     });
     expect([...missed]).toEqual([]);
+  });
+
+  it('are no others either: a move that can be taken back is never warned about', () => {
+    const wrong = new Set<string>();
+    playRandomly(4, 78, state => {
+      // The many ways to open a report are final by rule and are not worked out one by one.
+      for (const { action, next } of legalOptions(state).filter(
+        option => option.action.kind !== 'openReport'
+      ))
+        if ((action.final === undefined) !== next.canUndo) wrong.add(action.kind);
+    });
+    expect([...wrong]).toEqual([]);
   });
 });

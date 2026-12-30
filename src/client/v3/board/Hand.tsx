@@ -1,6 +1,6 @@
 import { Help } from '#src/client/help/Help';
 import { RaidSwap } from '#src/client/v3/actions/RaidSwap';
-import { Section } from '#src/client/v3/board/Section';
+import { CardRow, Section } from '#src/client/v3/board/Section';
 import { CardView } from '#src/client/v3/cards/CardView';
 import { DriverCard } from '#src/client/v3/cards/DriverCard';
 import type { OnAction } from '#src/client/v3/options';
@@ -58,15 +58,17 @@ export function Hand({
         </Help>
       }
     >
-      {hand.length === 0 && <p className='row-empty'>没有手牌</p>}
-      {hand.map(cardId => (
-        <HandCard
-          key={cardId}
-          game={game}
-          cardId={cardId}
-          onAction={onAction}
-        />
-      ))}
+      <CardRow>
+        {hand.length === 0 && <p className='row-empty'>没有手牌</p>}
+        {hand.map(cardId => (
+          <HandCard
+            key={cardId}
+            game={game}
+            cardId={cardId}
+            onAction={onAction}
+          />
+        ))}
+      </CardRow>
     </Section>
   );
 }

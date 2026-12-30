@@ -102,14 +102,12 @@ describe('moves the engine refuses', () => {
 
   it('are explained for reports, sale inquiries and reorganizations', () => {
     const refusals: [english: string, shown: string][] = [
-      ['No report can be opened in the last action', '不能起手'],
       ['That card is not in your hand', '不在你手里'],
       ['A stake is 4, 8 or 12', '4、8 或 12'],
       ['A report of that direction has been opened this year', '已经有人'],
       ['That multiple is at the end of its track', '到头'],
       ['An offer is more than 54 and at most 78', '高于公布价'],
       ['That player made no offer', '没有出价'],
-      ['No reorganization in the last action', '不能破产重组'],
       ['You still have companies', '还有公司'],
       ['You have no action disc left', '圆片'],
       ['You can still afford a company', '买得起'],
@@ -122,6 +120,28 @@ describe('moves the engine refuses', () => {
       rooms.playAction(room, first, { kind: 'reorganize' })
     );
     expect(refused).toBe('面前还有公司，不能破产重组');
+  });
+
+  it('are explained for everything new in the fourth edition', () => {
+    const refusals: [english: string, shown: string][] = [
+      ['No dilution marker on that company', '这家公司没有稀释标记'],
+      ['Compounding does not buy back', '复利派不能回购'],
+      ['One buyback on a company an action', '一次融资里每家公司只能回购 1 个'],
+      ['No issue and buyback on one company in the same action', '同一家公司不能在同一次融资里又增发又回购'],
+      ['Not enough cash to buy back', '现金不够回购'],
+      ['A flagship cannot be researched', '龙头不能用调研拿，只能在收购时当场买'],
+      ['Buying from the company section is not unlocked', '还没有解锁「溢价收购」，不能直接买公开市场上的公司'],
+      ['This purchase after an exit is only from your hand', '这次立即收购只能买手牌里的公司'],
+      ['A raise is at least 10', '加价至少 10 现金'],
+      ['A later raise has to be higher by at least 5', '加价至少要比前面的人高 5'],
+      ['You cannot pay your own price and that raise', '你付不起这个加价'],
+      ['You may not raise now', '你现在不能加价'],
+      ['You cannot match that raise', '现金不够跟价'],
+      ['At most 2 driver cards an operate action', '这次经营能打的驱动牌已经打完'],
+      ['Not enough cash for the surcharge', '现金不够付多出来的 4'],
+    ];
+    for (const [english, shown] of refusals)
+      expect(engineMessage(new Error(english))).toBe(shown);
   });
 
   it('have a fallback for a message nobody translated', () => {

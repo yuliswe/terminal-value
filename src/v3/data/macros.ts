@@ -71,7 +71,7 @@ export const MACROS: MacroSpec[] = [
     },
     "base": {},
     "lowersMultiples": true,
-    "textNow": "资源 +1 格，消费 −1 格。今年所有人都不得存款利息。",
+    "textNow": "资源 +1 格，消费 −1 格。今年打出驱动牌的费用 +2。",
     "textLasting": "没有长期影响。"
   },
   {
