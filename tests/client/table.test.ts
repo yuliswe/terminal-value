@@ -68,10 +68,10 @@ describe('moves that are asked about twice', () => {
       if (!option) throw new Error(`${kind} is not offered`);
       return finalBecause(option);
     };
-    expect(told('researchDeck')).toBe('会翻开或抽到新牌');
-    expect(told('discardRaid')).toBe('会翻开或抽到新牌');
-    expect(told('playDriver', dd)).toBe('会翻开或抽到新牌');
-    expect(told('researchMarket')).toBe('要等别的玩家回应');
+    expect(told('researchDeck')).toBe('会抽牌，不能撤销');
+    expect(told('discardRaid')).toBe('会抽牌，不能撤销');
+    expect(told('playDriver', dd)).toBe('会抽牌，不能撤销');
+    expect(told('researchMarket')).toBe('别人要回应，不能撤销');
     expect(told('playDriver', wc)).toBeNull();
     expect(told('pass')).toBeNull();
   });

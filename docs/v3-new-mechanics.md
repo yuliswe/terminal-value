@@ -258,7 +258,7 @@ margin. A bot seller takes the highest offer.
 
 - 退出 mode is unchanged: the confirm buttons still read 「出售{name}」 and 「清算{name}」.
   When the sale will ask other players (the option says so; add a flag to the option) the
-  confirm-first step says: 「出售{name}：先向其他玩家询价，宣布后不能收回。」
+  confirm-first step says: 「出售{name}：先询价，不能撤销。」
 - `offer` panel (bidder), modelled on the bid panel: heading
   「{seller} 要出售「{company}」，公布价 {ask}。要不要加价买下？」 with a help mark on topic
   `saleAsk`; one line 「出价要高于 {ask}，最多 {most}。你有 {cash} 现金。买下要用掉你今年的「收购」。」;

@@ -31,7 +31,7 @@ function Question({
         你选了：<strong>{asked.what}</strong>
       </div>
       <div>
-        {asked.why}。确认之后不能撤销。 <HelpMark topic='confirm' />
+        {asked.why}。 <HelpMark topic='confirm' />
       </div>
       <div className='row'>
         <button className='primary' onClick={onConfirm}>

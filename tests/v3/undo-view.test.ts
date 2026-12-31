@@ -1,5 +1,6 @@
 import { DRIVER_CARDS } from '#src/v3/cards';
 import { applyAction } from '#src/v3/game';
+import { legalOptions } from '#src/v3/options';
 import type { GameState } from '#src/v3/state';
 import { toView } from '#src/v3/view';
 import { playRandomly } from '#tests/v3/playRandomly';
@@ -227,5 +228,22 @@ describe('what each player sees', () => {
     expect(other.options).toEqual([]);
     expect(toView(state, null).you).toBeNull();
     expect(own.scores).toHaveLength(3);
+  });
+  it('gives a pick outside a turn its own reason, and "the game ends" only when it does', () => {
+    const reasons = new Map<string, Set<string>>();
+    for (const seed of [3, 17, 29])
+      playRandomly(3, seed, state => {
+        for (const { action, next } of legalOptions(state)) {
+          if (state.phase === 'playing' && next.phase === 'playing') continue;
+          const key = next.phase === 'finished' ? 'finished' : state.phase;
+          reasons.set(key, (reasons.get(key) ?? new Set()).add(String(action.final)));
+        }
+      });
+    // Choosing a founding company, and answering during the year-end settlement.
+    expect([...reasons.get('founding')!]).toEqual(['answer']);
+    expect([...reasons.get('settlement')!]).toEqual(['answer']);
+    // Ending the year's last turn.
+    expect([...reasons.get('playing')!]).toEqual(['turn']);
+    expect([...reasons.get('finished')!]).toEqual(['over']);
   });
 });

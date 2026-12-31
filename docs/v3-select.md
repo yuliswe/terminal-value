@@ -225,7 +225,7 @@ No move may ask the player to confirm twice.
 
 - A move chosen in selection mode is confirmed by its confirm button. There
   is no second question after it. When the move cannot be taken back, the
-  words "确认之后不能撤销" stand beside the button.
+  words "不能撤销", with a short reason before them when there is one, stand beside the button.
 - A move made with a plain button that cannot be taken back (drawing from the
   deck, for example) asks once.
 - Ending the turn asks once.
@@ -261,7 +261,7 @@ The server looks one move ahead. Every action in `GameView.options` carries `fin
 state it leads to cannot be undone, with the reason (`whyFinal` in `src/v3/game.ts`):
 `others` (another player has to answer: bids, following a report, a hostile offer, a sale
 inquiry), `cards` (a card was drawn or turned up), `rule` (opening a report, 破产重组),
-`turn` (the turn went on), `answer` (it answers a decision that was final already), `over`.
+`turn` (the turn went on, also when the year's last turn ends and settlement waits for somebody), `answer` (it answers a decision that was final already, or it is a pick outside any turn: a founding company, an answer during settlement), `over` (only when the move really ends the game).
 The client no longer guesses: `finalBecause(action)` turns the reason into words.
 
 A move that only asks its own player to choose (授信 after a purchase, 捡漏 before a market
@@ -269,8 +269,7 @@ card is taken, the efficiency marker of 技术转让) is not final. 撤回上一
 choice is open and after it, and leads back to the choice, then to the move before it.
 
 Where it shows: beside the confirm buttons, as a red box with a round "!" (`.pick-notes.final`).
-One line when all the chosen moves are final for the same reason ("要等别的玩家回应，确认之后
-不能撤销。"); otherwise one line for each final move, naming it. A move made with a plain
+One line when all the chosen moves are final for the same reason ("别人要回应，不能撤销。"); otherwise one line for each final move, naming it. A move made with a plain
 button is still asked about once in a box of its own. Answers to a decision are never asked
 about twice.
 

@@ -89,7 +89,7 @@ describe('opening a report', () => {
     expect(ready.map(made => playText({ game: view, me: 0 }, made))).toEqual([
       '起手：做空科技，押 12',
     ]);
-    expect(finalWarnings({ game: view, me: 0 }, ready)).toEqual(['要等别的玩家回应，确认之后不能撤销。']);
+    expect(finalWarnings({ game: view, me: 0 }, ready)).toEqual(['别人要回应，不能撤销。']);
   });
 
   it('is not there without a card, or without cash', () => {
@@ -144,7 +144,7 @@ describe('selling a company others may offer for', () => {
       const view = toView(state, 0);
       return finalWarnings({ game: view, me: 0 }, completed(playsIn(view, 'exit'), [id('磐石软件')]));
     };
-    expect(warning()).toEqual(['出售磐石软件：先向其他玩家询价，宣布后不能收回。']);
+    expect(warning()).toEqual(['出售磐石软件：先询价，不能撤销。']);
     state.players[1].cash = 10;
     expect(warning()).toEqual([]);
   });

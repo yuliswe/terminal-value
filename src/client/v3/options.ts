@@ -30,14 +30,14 @@ export function hasOptionsIn(game: GameView, slot: ActionSlot): boolean {
   return game.options.some(option => SLOT_KINDS[slot].includes(option.kind));
 }
 
-/** What the player is told about a move that cannot be taken back, by the engine's reason. */
+/** The whole warning for a move that cannot be taken back, by the engine's reason. Kept short. */
 const FINAL_TEXT: Record<FinalReason, string> = {
-  others: '要等别的玩家回应',
-  cards: '会翻开或抽到新牌',
-  rule: '按规则不能反悔',
-  turn: '这个回合到此为止',
-  answer: '这个决定是定下来的',
-  over: '游戏到此结束',
+  others: '别人要回应，不能撤销',
+  cards: '会抽牌，不能撤销',
+  rule: '不能撤销',
+  turn: '回合结束，不能撤销',
+  answer: '不能撤销',
+  over: '游戏结束，不能撤销',
 };
 
 /**

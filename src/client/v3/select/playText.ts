@@ -137,7 +137,7 @@ export function playText(place: Place, { action }: Pick<GamePlay, 'action'>): st
 /** What happens first when a sale will be put to the other players. */
 function inquiryWarning({ action }: GamePlay): string | null {
   return action.kind === 'sell' && action.asks
-    ? `出售${cardName(action.cardId)}：先向其他玩家询价，宣布后不能收回。`
+    ? `出售${cardName(action.cardId)}：先询价，不能撤销。`
     : null;
 }
 
@@ -152,11 +152,11 @@ export function finalWarnings(place: Place, plays: GamePlay[]): string[] {
     first !== null &&
     reasons.every(reason => reason === first) &&
     plays.every(play => inquiryWarning(play) === null);
-  if (alike) return [`${first}，确认之后不能撤销。`];
+  if (alike) return [`${first}。`];
   const lines = plays.flatMap((play, at) => {
     const reason = reasons[at];
     if (reason === null) return [];
-    return [inquiryWarning(play) ?? `${playText(place, play)}：${reason}，之后不能撤销。`];
+    return [inquiryWarning(play) ?? `${playText(place, play)}：${reason}。`];
   });
   return [...new Set(lines)];
 }

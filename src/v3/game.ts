@@ -326,7 +326,11 @@ export function whyFinal(
   playerIndex: number,
   kind: Action['kind']
 ): FinalReason | null {
-  if (after.phase !== 'playing') return 'over';
+  if (after.phase === 'finished') return 'over';
+  // A founding pick or an answer during settlement: a decision outside any turn.
+  if (before.phase !== 'playing') return 'answer';
+  // The last turn of the year, with settlement waiting for somebody.
+  if (after.phase !== 'playing') return 'turn';
   if (after.pending.some(decision => decision.playerIndex !== playerIndex))
     return 'others';
   if (FINAL.has(kind)) return 'rule';
